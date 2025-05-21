@@ -1,12 +1,13 @@
 import logo from './logo.svg';
+import { BrowserRouter } from 'react-router-dom';
+import RoutesApp from "./router/index";
 import './App.css';
-import Bracket from './Bracket';
 
 function App() {
   return (
-    <div className="App">
-      <Bracket/>     
-    </div>
+      <BrowserRouter>    
+      <RoutesApp />
+    </BrowserRouter>
   );
 }
 
