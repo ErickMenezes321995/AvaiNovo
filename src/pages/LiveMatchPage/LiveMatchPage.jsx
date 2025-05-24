@@ -41,14 +41,14 @@ const LiveMatchPage = () => {
   //----- chamada para o backend-----//
   /*useEffect(() => {
   const interval = setInterval(() => {
-    fetch("/api/match-stats") // URL do seu backend real
+    fetch("/api/match-stats") 
       .then((res) => {
         if (!res.ok) throw new Error("Erro ao buscar dados");
         return res.json();
       })
       .then((data) => {
-        setStats(data.stats);          // Dados de estatísticas atualizadas
-        setShowVideo(data.showVideo);  // Atualiza o vídeo se precisar
+        setStats(data.stats);          
+        setShowVideo(data.showVideo);  
         setVideoUrl(data.videoUrl);
         // Se quiser atualizar o placar e outros dados, atualize aqui também
       })
@@ -57,7 +57,7 @@ const LiveMatchPage = () => {
       });
   }, 5000); // Atualiza a cada 5 segundos
 
-  return () => clearInterval(interval); // Limpa o intervalo ao desmontar
+  return () => clearInterval(interval); 
 }, []);*/
 
 
