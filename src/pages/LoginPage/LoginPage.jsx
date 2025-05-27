@@ -74,7 +74,7 @@ export default function LoginPage() {
     login(data.access_token);
 
     // Redireciona
-    navigate('/PerfilPage');
+    navigate('/Bracket');
   } catch (error) {
     console.error('Erro no login:', error.message);
     setError(error.message);
