@@ -49,9 +49,15 @@ function validarCPF(cpf) {
 
 export default function CadastroTorcedorPage() {
   const navigate = useNavigate();
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [cpfError, setCpfError] = useState('');
+  const [errorMessage, setErrorMessage] = useState('');
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
+
   const [formData, setFormData] = useState({
     nome: '',
     email: '',
@@ -63,108 +69,121 @@ export default function CadastroTorcedorPage() {
   });
 
   const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+    setFormData((old) => ({ ...old, [e.target.name]: e.target.value }));
   };
 
   const togglePasswordVisibility = () => {
-    setShowPassword(!showPassword);
+    setShowPassword((old) => !old);
   };
 
-  const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const handleCloseModal = () => {
+    setShowConfirmModal(false);
+    navigate('/login'); // depois de confirmar, manda para login
+  };
 
+  const handleSubmit = async (e) => {
+    e.preventDefault();
 
-const handleSubmit = async (e) => {
-  e.preventDefault();
-
-  if (!validarCPF(formData.cpf)) {
-    setCpfError('CPF inválido');
-    return;
-  } else {
-    setCpfError('');
-  }
-
-  if (formData.senha !== formData.confirmarSenha) {
-    alert('As senhas não coincidem.');
-    return;
-  }
-
-  setIsLoading(true);
-
-  try {
-    // 1) Criar usuário no auth do Supabase
-    const signupResponse = await fetch('https://yksggzzgvnocuwzmdyda.supabase.co/auth/v1/signup', {
-  method: 'POST',
-  headers: {
-            'apikey': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlrc2dnenpndm5vY3V3em1keWRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDc4NDEwNTYsImV4cCI6MjA2MzQxNzA1Nn0.Ulj2yhrvJarDkCEK4zONq2N8z75tyf6ZcRf8K959H3Q',
-    'Content-Type': 'application/json',
-  },
-  body: JSON.stringify({
-    email: formData.email,
-    password: formData.senha,
-    user_metadata: {
-      full_name: formData.nome,
-      cpf: formData.cpf,
-      telefone: formData.telefone,
-      nascimento: formData.nascimento,
-    }
-  }),
-});
-
-
-    const signupData = await signupResponse.json();
-    console.log('Resposta do signup:', signupData);
-
-    if (!signupResponse.ok) {
-      throw new Error(signupData.error_description || 'Erro ao cadastrar usuário');
+    // Valida CPF
+    if (!validarCPF(formData.cpf)) {
+      setCpfError('CPF inválido');
+      return;
+    } else {
+      setCpfError('');
     }
 
-    if (!signupData.access_token) {
-       setShowConfirmModal(true);
-      return; // Remova o navigate daqui
+    // Confirma senha
+    if (formData.senha !== formData.confirmarSenha) {
+      setErrorMessage('As senhas não coincidem.');
+      return;
+    } else {
+      setErrorMessage('');
+    }
+
+    setIsLoading(true);
+
+    try {
+      // 1) Faz o signup no Supabase
+     const signupResponse = await fetch(
+        'https://yksggzzgvnocuwzmdyda.supabase.co/auth/v1/signup',
+        {
+          method: 'POST',
+          headers: {
+            apikey:
+              'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlrc2dnenpndm5vY3V3em1keWRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDc4NDEwNTYsImV4cCI6MjA2MzQxNzA1Nn0.Ulj2yhrvJarDkCEK4zONq2N8z75tyf6ZcRf8K959H3Q',
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            email: formData.email,
+            password: formData.senha,
+            options: {
+              data: {
+                name: formData.nome,
+                birthday: formData.nascimento,
+                phone: formData.telefone,
+              },
+            },
+          }),
+        }
+      );
+
+
+      const signupData = await signupResponse.json();
+
+      if (!signupResponse.ok) {
+        // Mensagem de erro do Supabase
+        const msg =
+          signupData.error_description ||
+          signupData.error ||
+          'Erro ao cadastrar usuário';
+        throw new Error(msg);
       }
 
-    const userId = signupData.user?.id || signupData.id;
+      // Se o token não veio, mostrar modal de confirmação (caso necessário)
+      if (!signupData.access_token) {
+        setShowConfirmModal(true);
+        setIsLoading(false);
+        return;
+      }
 
-    if (!userId) {
-      throw new Error('ID do usuário não retornado no signup');
+      
+      // 2) Inserir dados adicionais na tabela "users" (perfil)
+      const profileResponse = await fetch(
+        'https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/users',
+        {
+          method: 'POST',
+          headers: {
+            apikey:
+              'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlrc2dnenpndm5vY3V3em1keWRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDc4NDEwNTYsImV4cCI6MjA2MzQxNzA1Nn0.Ulj2yhrvJarDkCEK4zONq2N8z75tyf6ZcRf8K959H3Q',
+            Authorization: `Bearer ${signupData.access_token}`,
+            'Content-Type': 'application/json',
+            Prefer: 'return=representation',
+          },
+            body: JSON.stringify({
+            name: formData.nome,
+            mail: formData.email,
+            birthday: formData.nascimento,
+            phone: formData.telefone,
+            password: formData.senha,
+          }),
+        }
+      );
+
+      if (!profileResponse.ok) {
+        throw new Error('Erro ao salvar dados adicionais do usuário.');
+      }
+
+      // Tudo certo, redirecionar para login ou perfil
+      alert('Cadastro realizado com sucesso! Faça login.');
+      navigate('/login');
+    } catch (error) {
+      setErrorMessage(error.message);
+    } finally {
+      setIsLoading(false);
     }
+  };
 
 
-    const profileResponse = await fetch('https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/torcedores', {
-      method: 'POST',
-      headers: {
-        'apikey': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlrc2dnenpndm5vY3V3em1keWRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDc4NDEwNTYsImV4cCI6MjA2MzQxNzA1Nn0.Ulj2yhrvJarDkCEK4zONq2N8z75tyf6ZcRf8K959H3Q',
-        'Authorization': `Bearer ${signupData.access_token}`,
-        'Content-Type': 'application/json',
-        'Prefer': 'return=representation',
-      },
-      body: JSON.stringify({
-        user_id: userId,
-        nome: formData.nome,
-        email: formData.email,
-        cpf: formData.cpf,
-        nascimento: formData.nascimento,
-        telefone: formData.telefone,
-      }),
-    });
-
-    if (!profileResponse.ok) {
-      const profileError = await profileResponse.json();
-      throw new Error(profileError.message || 'Erro ao salvar dados adicionais');
-    }
-
-    alert('Cadastro realizado com sucesso!');
-    navigate('/');
-
-  } catch (error) {
-    alert(`Erro: ${error.message}`);
-    console.error('Erro no cadastro:', error);
-  } finally {
-    setIsLoading(false);
-  }
-};
-
-  const theme = useTheme();
   const fullScreen = useMediaQuery(theme.breakpoints.down(false));
 
 
