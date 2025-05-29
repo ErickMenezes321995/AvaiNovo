@@ -122,6 +122,7 @@ const LoginPage: React.FC = () => {
       alignItems="center"
       justifyContent="center"
       p={4}
+      marginTop="24px"
     >
       <Box
         w={isMobile ? '100%' : 400}
@@ -186,12 +187,11 @@ const LoginPage: React.FC = () => {
             loadingText="Entrando"
             onClick={handleLogin}
              mt={2}
-                _hover={{
-                  bg: 'blue.700',         
-                  boxShadow: '0 4px 14px rgba(66, 153, 225, 0.3)', 
-                  transform: 'scale(1.03)', 
-                }}
-              
+            _hover={{
+              bg: 'blue.700',         
+              boxShadow: '0 4px 14px rgba(66, 153, 225, 0.3)', 
+              transform: 'scale(1.03)', 
+            }}
             >
             ENTRAR
           </Button>
@@ -214,7 +214,7 @@ const LoginPage: React.FC = () => {
             color="white"
             borderColor="white"
             _hover={{ bg: 'whiteAlpha.300' }}
-            onClick={() => navigate('/Home')}
+            onClick={() => navigate('/CadastroTorcedor')}
           >
             CRIAR MINHA CONTA
           </Button>
