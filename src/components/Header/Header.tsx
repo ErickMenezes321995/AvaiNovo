@@ -18,8 +18,10 @@ import { HiMenu } from "react-icons/hi";
 import { theme } from "../../utils/theme";
 import StoreButton from "./StoreButton";
 import SocialMedia from "../SocialMedia/SocialMedia";
-import CoritibaLogoNotWhite from "../../assets/logo-avai-256.png";
 import { useEffect, useState } from "react";
+
+const CoritibaLogoNotWhite = require("../../assets/logo-avai-256.png");
+
 
 const navLinks = [
   {

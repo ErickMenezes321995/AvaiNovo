@@ -5,15 +5,27 @@ import Footer from "./components/Footer/Footer";
 import { useEffect } from "react";
 
 function App() {
-  let location = useLocation();
+  const location = useLocation();
 
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [location.pathname]);
+useEffect(() => {
+  window.scrollTo(0, 0);
+}, [location.pathname]);
+
+const normalizedPath = location.pathname.toLowerCase().replace(/\/$/, "");
+
+const hideHeaderFooterPaths = [
+  "/bracket",
+  "/cadastrotorcedor",
+  "/loginpage",
+  "/cadastrogamer",
+  "/LiveMatchPage",
+];
+
+const hideHeaderFooter = hideHeaderFooterPaths.includes(normalizedPath);
 
   return (
     <Box minH="100vh" display="grid" gridTemplateRows="auto 1fr auto">
-      <Header />
+      {!hideHeaderFooter && <Header />}
       <Box
         marginTop={
           location.pathname === "/"
@@ -27,9 +39,10 @@ function App() {
       >
         <Outlet />
       </Box>
-      <Footer />
+      {!hideHeaderFooter && <Footer />}
     </Box>
   );
 }
 
 export default App;
+

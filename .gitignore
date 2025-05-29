@@ -2,6 +2,9 @@
 
 # dependencies
 /node_modules
+/coritiba-mailer/node_modules
+coritiba-mailer/node_modules/
+
 /.pnp
 .pnp.js
 
@@ -21,3 +24,7 @@
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+.vercel
+.idea
+
+**/node_modules/

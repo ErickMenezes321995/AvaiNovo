@@ -1,6 +1,8 @@
 import { Box, Flex, Image, Link, Text } from "@chakra-ui/react";
-import CoritibaLogo from "../../assets/logo-avai-256.png";
 import SocialMedia from "../SocialMedia/SocialMedia";
+
+
+const CoritibaLogo = require("../../assets/logo-avai-256.png");
 
 const CommonFlex = ({ children, ...props }: any) => {
   return (
