@@ -7,7 +7,7 @@ import ESports from "./pages/eSports/ESports";
 import Home from "./pages/Home/Home";
 import News from "./pages/News/News";
 import Sponsors from "./pages/Sponsors/Sponsors";
-//import Bracket from "./pages/Bracket";
+import Bracket from "./pages/Bracket";
 import LoginPage from "./pages/LoginPage/LoginPage";
 import CadastroTorcedor from "./pages/CadastroTorcedorPage/CadastroTorcedorPage";
 import CadastroGamer from "./pages/cadastrogamer/index";
@@ -26,7 +26,7 @@ export const AppRoutes = () => {
     <Route path="patrocinadores-parceiros" element={<Sponsors />} />
     <Route path="e-sports" element={<ESports />} />
     <Route path="contato" element={<ContactUs />} />
-    {/*<Route path="Bracket" element={<Bracket />} />*/}
+    <Route path="Bracket" element={<Bracket />} />
     <Route path="LoginPage" element={<LoginPage/>}/>
     <Route path="CadastroTorcedor" element={<CadastroTorcedor/>}/>
     <Route path="CadastroGamer" element={<CadastroGamer/>}/>
