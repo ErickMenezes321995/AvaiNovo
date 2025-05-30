@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState,  useEffect } from "react";
 import {
   Box,
   Text,
@@ -10,6 +10,7 @@ import {
   Flex,
 } from "@chakra-ui/react";
 import { useNavigate } from "react-router-dom";
+import { theme } from "../../utils/theme";
 
 type Match = {
   id: string;
@@ -243,9 +244,24 @@ const Bracket: React.FC = () => {
   const [bracketData, setBracketData] = useState<Round[]>(() =>
     mockLiveMatches(generateBracket(initialTeams))
   );
-  const navigate = useNavigate();
 
+  const navigate = useNavigate();
   const isMobile = useBreakpointValue({ base: true, sm: false });
+
+  const [bgColor, setBgColor] = useState<string>(theme.colors.blue[600]);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      if (window.scrollY > 50) {
+        setBgColor("rgba(41, 5, 247, 0.3)"); // cor ao rolar
+      } else {
+        setBgColor(theme.colors.blue[600]); // cor padrão
+      }               
+    };
+
+    window.addEventListener("scroll", handleScroll);
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
 
   // Vai para a página ao vivo da partida se estiver AO VIVO
   const handleMatchClick = (clickedMatch: Match) => {
@@ -256,6 +272,8 @@ const Bracket: React.FC = () => {
   const cardHeight = "130px";
   const cardMargin = 40;
 
+  
+
   return (
     <>
       <Text
@@ -263,7 +281,7 @@ const Bracket: React.FC = () => {
         position="sticky"
         top={0}
         zIndex={1000}
-        bg="#3c096c"
+        bg={bgColor}
         textAlign="center"
         width="100%"
         py={{ base: 4, sm: 5 }}
@@ -271,6 +289,7 @@ const Bracket: React.FC = () => {
         color="white"
         textShadow="0 0 5px black"
         fontSize={{ base: "1.5rem", sm: "2.125rem" }}
+        transition="background-color 0.5s ease"
       >
         Copa Gamer 2025! 🏆🎮
       </Text>
@@ -284,7 +303,7 @@ const Bracket: React.FC = () => {
         mt={0}
         px={4}
         overflowX="auto"
-        bg="#5a189a"
+        bg={theme.colors.blue[400]}
         minHeight="600px"
         borderRadius="md"
         py={4}
