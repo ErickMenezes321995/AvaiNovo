@@ -46,11 +46,11 @@ interface Player {
   created_at?: string;
 }
 
-const PlayersList: React.FC = () => {
-  const [players, setPlayers] = useState<Player[]>([]);
-  const [loading, setLoading] = useState(true);
-  const { isOpen, onOpen, onClose } = useDisclosure();
-  const [selectedPlayer, setSelectedPlayer] = useState<Player | null>(null);
+    const PlayersList: React.FC = () => {
+    const [players, setPlayers] = useState<Player[]>([]);
+    const [loading, setLoading] = useState(true);
+    const { isOpen, onOpen, onClose } = useDisclosure();
+    const [selectedPlayer, setSelectedPlayer] = useState<Player | null>(null);
  // Chakra hooks
     const { isOpen: isEditModalOpen, onOpen: onEditOpen, onClose: onEditClose } = useDisclosure();
     const {isOpen: isAddModalOpen, onOpen: onAddOpen, onClose: onAddClose } = useDisclosure();
@@ -62,14 +62,36 @@ const PlayersList: React.FC = () => {
     mail: "",
     birthday: "",
     phone: "",
-  });
+     });
 
-  const bg = useColorModeValue("#003366", "#001f4d");
-  const tableBg = useColorModeValue("#0055a4", "#003366");
-  const accent = "#FFFFFF";
-  const buttonBg = "#cc0033";
-  const buttonHover = "#99002a";
-  const borderColor = "#FFFFFF";
+    const bg = useColorModeValue("#003366", "#001f4d");
+    const tableBg = useColorModeValue("#0055a4", "#003366");
+    const accent = "#FFFFFF";
+    const buttonBg = "#cc0033";
+    const buttonHover = "#99002a";
+    const borderColor = "#FFFFFF";
+
+
+  function validateEmail(email: string): boolean {
+  const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  return re.test(email);
+}
+
+
+const formatPhone = (value: string): string => {
+  let numbers = value.replace(/\D/g, "").substring(0, 11);
+
+  if (numbers.length > 6) {
+    return `(${numbers.substring(0, 2)}) ${numbers.substring(2, 7)}-${numbers.substring(7, 11)}`;
+  } else if (numbers.length > 2) {
+    return `(${numbers.substring(0, 2)}) ${numbers.substring(2)}`;
+  } else if (numbers.length > 0) {
+    return `(${numbers}`;
+  }
+  return "";
+};
+
+
 
   useEffect(() => {
     const fetchUsers = async () => {
@@ -108,6 +130,20 @@ const PlayersList: React.FC = () => {
     return;
   }
 
+   // Valida email
+  if (!validateEmail(newPlayer.mail)) {
+    toast({
+      title: "Email inválido",
+      description: "Por favor, insira um email válido.",
+      status: "warning",
+      duration: 4000,
+      isClosable: true,
+    });
+    return;
+  }
+     // Remove máscara do telefone para enviar só números
+  const phoneNumbersOnly = newPlayer.phone.replace(/\D/g, "");
+
   try {
     const response = await axios.post(
       `https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/users`,
@@ -115,7 +151,7 @@ const PlayersList: React.FC = () => {
         name: newPlayer.name,
         mail: newPlayer.mail,
         birthday: newPlayer.birthday,
-        phone: newPlayer.phone,
+        phone:phoneNumbersOnly,
       },
       {
         headers: {
@@ -155,6 +191,23 @@ const PlayersList: React.FC = () => {
 
   const handleSave = async () => {
     if (!selectedPlayer) return;
+
+      // Valida email
+  if (!selectedPlayer.mail || !validateEmail(selectedPlayer.mail)) {
+  toast({
+    title: "Email inválido",
+    description: "Por favor, insira um email válido.",
+    status: "warning",
+    duration: 4000,
+    isClosable: true,
+  });
+  return;
+}
+
+     // Remove máscara do telefone para enviar só números
+  const phoneNumbersOnly = (selectedPlayer.phone ?? "").replace(/\D/g, "");
+
+
     try {
       await axios.patch(
         `https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/users?id=eq.${selectedPlayer.id}`,
@@ -162,7 +215,7 @@ const PlayersList: React.FC = () => {
           name: selectedPlayer.name,
           mail: selectedPlayer.mail,
           birthday: selectedPlayer.birthday,
-          phone: selectedPlayer.phone,
+          phone: phoneNumbersOnly,
         },
         {
           headers: {
@@ -173,8 +226,13 @@ const PlayersList: React.FC = () => {
         }
       );
 
+      const updatedPlayer = {
+        ...selectedPlayer,
+        phone: phoneNumbersOnly,
+      };
+
       const updatedPlayers = players.map((p) =>
-        p.id === selectedPlayer.id ? selectedPlayer : p
+        p.id === selectedPlayer.id ? updatedPlayer : p
       );
       setPlayers(updatedPlayers);
       onClose();
@@ -184,9 +242,9 @@ const PlayersList: React.FC = () => {
       status: "success",
       duration: 4000,
       isClosable: true,
-    });
-  } catch (error) {
-    console.error("Erro ao salvar jogador:", error);
+        });
+      } catch (error) {
+        console.error("Erro ao salvar jogador:", error);
 
     toast({
       title: "Erro ao salvar",
@@ -386,11 +444,15 @@ const PlayersList: React.FC = () => {
               </FormControl>
               <FormControl>
                 <FormLabel>Telefone</FormLabel>
-                <Input
-                  value={selectedPlayer?.phone || ""}
-                  onChange={(e) =>
-                    setSelectedPlayer((prev) => prev ? { ...prev, phone: e.target.value } : null)
-                  }
+                 <Input 
+                  type="text"
+                  value={selectedPlayer?.phone ?? ""}
+                  onChange={(e) => {
+                    const formatted = formatPhone(e.target.value);
+                    console.log("Formatted phone:", formatted);
+                    setSelectedPlayer((prev) => prev ? { ...prev, phone: formatted } : null);
+                  }}
+                  maxLength={15}
                 />
               </FormControl>
             </ModalBody>
@@ -437,9 +499,15 @@ const PlayersList: React.FC = () => {
             <FormControl>
               <FormLabel>Telefone</FormLabel>
               <Input
-                value={newPlayer.phone}
-                onChange={(e) => setNewPlayer(prev => ({ ...prev, phone: e.target.value }))}
-              />
+                  type="text"
+                  value={newPlayer.phone}
+                  onChange={(e) => {
+                    const formatted = formatPhone(e.target.value);
+                    console.log("Formatted phone:", formatted);
+                    setNewPlayer((prev) => ({ ...prev, phone: formatted }));
+                  }}
+                  maxLength={15}
+                />
             </FormControl>
           </ModalBody>
           <ModalFooter>
@@ -449,37 +517,35 @@ const PlayersList: React.FC = () => {
       </Modal>
 
       <AlertDialog isOpen={isDeleteAlertOpen} leastDestructiveRef={cancelRef} onClose={onDeleteAlertClose}>
-  <AlertDialogOverlay>
-    <AlertDialogContent>
-      <AlertDialogHeader fontSize="lg" fontWeight="bold">
-        Confirmar Exclusão
-      </AlertDialogHeader>
+          <AlertDialogOverlay>
+            <AlertDialogContent>
+              <AlertDialogHeader fontSize="lg" fontWeight="bold">
+                Confirmar Exclusão
+              </AlertDialogHeader>
 
-      <AlertDialogBody>
-        Tem certeza que deseja excluir este usuário? Essa ação não pode ser desfeita.
-      </AlertDialogBody>
+              <AlertDialogBody>
+                Tem certeza que deseja excluir este usuário? Essa ação não pode ser desfeita.
+              </AlertDialogBody>
 
-      <AlertDialogFooter>
-        <Button ref={cancelRef} onClick={onDeleteAlertClose}>
-          Cancelar
-        </Button>
-       <Button
-          colorScheme="red"
-          ml={3}
-          onClick={async () => {
-            await handleDelete(); 
-            onDeleteAlertClose();
-            onClose();
-          }}
-        >
-          Deletar
-        </Button>
-      </AlertDialogFooter>
-    </AlertDialogContent>
-  </AlertDialogOverlay>
-</AlertDialog>
-
-
+              <AlertDialogFooter>
+                <Button ref={cancelRef} onClick={onDeleteAlertClose}>
+                  Cancelar
+                </Button>
+              <Button
+                  colorScheme="red"
+                  ml={3}
+                  onClick={async () => {
+                    await handleDelete(); 
+                    onDeleteAlertClose();
+                    onClose();
+                  }}
+                >
+                  Deletar
+                </Button>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialogOverlay>
+        </AlertDialog>
       </Box>
     </Sidebar>
   );
