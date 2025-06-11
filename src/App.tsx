@@ -19,6 +19,7 @@ const hideHeaderFooterPaths = [
   "/loginpage",
   "/cadastrogamer",
   "/LiveMatchPage",
+  "/playerslist",
 ];
 
 const hideHeaderFooter = hideHeaderFooterPaths.includes(normalizedPath);

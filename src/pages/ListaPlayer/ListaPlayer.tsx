@@ -1,0 +1,488 @@
+import React, { useEffect, useState, useRef } from "react";
+import axios from "axios";
+import {
+  Heading,
+  Table,
+  Thead,
+  Tbody,
+  Tr,
+  Th,
+  Td,
+  Flex,
+  useColorModeValue,
+  Text,
+  Box,
+  Spinner,
+  Modal,
+  ModalOverlay,
+  ModalContent,
+  ModalHeader,
+  ModalFooter,
+  ModalBody,
+  ModalCloseButton,
+  useDisclosure,
+  FormControl,
+  FormLabel,
+  Input,
+  Button,
+  useToast,
+  AlertDialog,
+  AlertDialogOverlay,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogBody,
+  AlertDialogFooter
+} from "@chakra-ui/react";
+import { AddIcon } from "@chakra-ui/icons";
+import Sidebar from "../../components/Sidebar/Sidebar";
+
+// Tipagem do jogador
+interface Player {
+  id: string;
+  name: string;
+  mail?: string;
+  birthday?: string;
+  phone?: string;
+  created_at?: string;
+}
+
+const PlayersList: React.FC = () => {
+  const [players, setPlayers] = useState<Player[]>([]);
+  const [loading, setLoading] = useState(true);
+  const { isOpen, onOpen, onClose } = useDisclosure();
+  const [selectedPlayer, setSelectedPlayer] = useState<Player | null>(null);
+ // Chakra hooks
+    const { isOpen: isEditModalOpen, onOpen: onEditOpen, onClose: onEditClose } = useDisclosure();
+    const {isOpen: isAddModalOpen, onOpen: onAddOpen, onClose: onAddClose } = useDisclosure();
+    const { isOpen: isDeleteAlertOpen, onOpen: onDeleteAlertOpen, onClose: onDeleteAlertClose } = useDisclosure();
+    const cancelRef = useRef(null);
+    const toast = useToast();
+    const [newPlayer, setNewPlayer] = useState<Omit<Player, "id" | "created_at">>({
+    name: "",
+    mail: "",
+    birthday: "",
+    phone: "",
+  });
+
+  const bg = useColorModeValue("#003366", "#001f4d");
+  const tableBg = useColorModeValue("#0055a4", "#003366");
+  const accent = "#FFFFFF";
+  const buttonBg = "#cc0033";
+  const buttonHover = "#99002a";
+  const borderColor = "#FFFFFF";
+
+  useEffect(() => {
+    const fetchUsers = async () => {
+      try {
+        const response = await axios.get(
+          "https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/users",
+          {
+            headers: {
+              apikey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlrc2dnenpndm5vY3V3em1keWRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDc4NDEwNTYsImV4cCI6MjA2MzQxNzA1Nn0.Ulj2yhrvJarDkCEK4zONq2N8z75tyf6ZcRf8K959H3Q",
+              "Content-Type": "application/json",
+              Prefer: "return=representation",
+            },
+          }
+        );
+        setPlayers(response.data);
+      } catch (error) {
+        console.error("Erro ao buscar usuários:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchUsers();
+  }, []);
+
+    const handleAddSave = async () => {
+  // Validação simples antes da requisição
+  if (!newPlayer.name || !newPlayer.mail || !newPlayer.birthday || !newPlayer.phone) {
+    toast({
+      title: "Campos obrigatórios",
+      description: "Preencha todos os campos antes de adicionar.",
+      status: "warning",
+      duration: 4000,
+      isClosable: true,
+    });
+    return;
+  }
+
+  try {
+    const response = await axios.post(
+      `https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/users`,
+      {
+        name: newPlayer.name,
+        mail: newPlayer.mail,
+        birthday: newPlayer.birthday,
+        phone: newPlayer.phone,
+      },
+      {
+        headers: {
+          apikey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlrc2dnenpndm5vY3V3em1keWRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDc4NDEwNTYsImV4cCI6MjA2MzQxNzA1Nn0.Ulj2yhrvJarDkCEK4zONq2N8z75tyf6ZcRf8K959H3Q",
+          "Content-Type": "application/json",
+          Prefer: "return=representation",
+        },
+      }
+    );
+
+    // Sucesso
+    toast({
+      title: "Usuário adicionado com sucesso!",
+      description: `${newPlayer.name} foi registrado.`,
+      status: "success",
+      duration: 4000,
+      isClosable: true,
+    });
+
+    // Atualiza lista e limpa campos
+    setPlayers((prev) => [...prev, response.data[0]]);
+    setNewPlayer({ name: "", mail: "", birthday: "", phone: "" });
+    onAddClose();
+  } catch (error) {
+    console.error("Erro ao adicionar jogador:", error);
+
+    toast({
+      title: "Erro ao adicionar usuário",
+      description: "Verifique sua conexão ou tente novamente.",
+      status: "error",
+      duration: 4000,
+      isClosable: true,
+    });
+  }
+};
+  
+
+  const handleSave = async () => {
+    if (!selectedPlayer) return;
+    try {
+      await axios.patch(
+        `https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/users?id=eq.${selectedPlayer.id}`,
+        {
+          name: selectedPlayer.name,
+          mail: selectedPlayer.mail,
+          birthday: selectedPlayer.birthday,
+          phone: selectedPlayer.phone,
+        },
+        {
+          headers: {
+            apikey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlrc2dnenpndm5vY3V3em1keWRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDc4NDEwNTYsImV4cCI6MjA2MzQxNzA1Nn0.Ulj2yhrvJarDkCEK4zONq2N8z75tyf6ZcRf8K959H3Q",
+            "Content-Type": "application/json",
+            Prefer: "return=representation",
+          },
+        }
+      );
+
+      const updatedPlayers = players.map((p) =>
+        p.id === selectedPlayer.id ? selectedPlayer : p
+      );
+      setPlayers(updatedPlayers);
+      onClose();
+     toast({
+      title: "Usuário atualizado",
+      description: "As informações foram salvas com sucesso.",
+      status: "success",
+      duration: 4000,
+      isClosable: true,
+    });
+  } catch (error) {
+    console.error("Erro ao salvar jogador:", error);
+
+    toast({
+      title: "Erro ao salvar",
+      description: "Não foi possível atualizar o jogador.",
+      status: "error",
+      duration: 4000,
+      isClosable: true,
+    });
+  }
+  };
+
+  const handleDelete = async () => {
+    if (!selectedPlayer) return;
+    try {
+      // 1. Deleta os registros relacionados em "players"
+      await axios.delete(
+      `https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/players?user_id=eq.${selectedPlayer.id}`,
+      {
+        headers: {
+          apikey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlrc2dnenpndm5vY3V3em1keWRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDc4NDEwNTYsImV4cCI6MjA2MzQxNzA1Nn0.Ulj2yhrvJarDkCEK4zONq2N8z75tyf6ZcRf8K959H3Q",
+          "Content-Type": "application/json",
+          Prefer: "return=representation",
+        },
+      }
+    );
+   
+    // 2. Agora deleta o usuário
+      await axios.delete(
+        `https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/users?id=eq.${selectedPlayer.id}`,
+        {
+          headers: {
+            apikey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlrc2dnenpndm5vY3V3em1keWRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDc4NDEwNTYsImV4cCI6MjA2MzQxNzA1Nn0.Ulj2yhrvJarDkCEK4zONq2N8z75tyf6ZcRf8K959H3Q",
+            "Content-Type": "application/json",
+          },
+        }
+      );
+
+      setPlayers(players.filter((p) => p.id !== selectedPlayer.id));
+      setSelectedPlayer(null);
+      onClose();
+     toast({
+      title: "Usuário deletado",
+      description: "O usuário foi removido com sucesso.",
+      status: "success",
+      duration: 4000,
+      isClosable: true,
+    });
+  } catch (error) {
+    console.error("Erro ao deletar jogador:", error);
+
+    toast({
+      title: "Erro ao deletar",
+      description: "Ocorreu um problema ao remover o usuário.",
+      status: "error",
+      duration: 4000,
+      isClosable: true,
+    });
+  }
+  };
+
+  return (
+    <Sidebar>
+      <Box
+        p={8}
+        bg={bg}
+        minHeight="100vh"
+        width="100vw"
+        color={accent}
+        fontFamily="'Orbitron', sans-serif"
+        marginTop="30px"
+      >
+        <Flex
+          direction={{ base: "column", md: "row" }}
+          justify="space-between"
+          align={{ base: "flex-start", md: "center" }}
+          mb={6}
+          gap={4}
+        >
+         <Heading
+            fontSize={{ base: "2xl", md: "4xl" }}
+            letterSpacing="widest"
+            color={accent}
+            fontWeight="extrabold"
+            textTransform="uppercase"
+            textShadow="2px 2px 4px rgba(0, 0, 0, 0.4)"
+            fontFamily="'Orbitron', sans-serif"
+          >
+            Avaí Sports
+          </Heading>
+
+            <Button
+          leftIcon={<AddIcon />}
+          bg={buttonBg}
+          color={accent}
+          _hover={{ bg: buttonHover }}
+          size="md"
+          fontWeight="bold"
+          boxShadow={`0 0 10px ${buttonBg}aa`}
+          onClick={onAddOpen}  // Abrir modal adicionar aqui
+        >
+          Novo Usuario
+        </Button>
+        </Flex>
+
+        <Box borderWidth="1px" borderRadius="lg" overflow="hidden" bg={tableBg} borderColor={borderColor} boxShadow={`0 0 20px ${accent}55`}>
+          <Box overflowX="auto">
+            {loading ? (
+              <Flex justify="center" align="center" p={8}>
+                <Spinner size="xl" color={accent} />
+              </Flex>
+            ) : (
+              <Table variant="simple" size="md">
+                <Thead bg={accent + "22"} borderBottom={`2px solid ${accent}`}>
+                  <Tr>
+                    <Th color={accent}>ID</Th>
+                    <Th color={accent}>Nome</Th>
+                    <Th color={accent}>Email</Th>
+                    <Th color={accent}>Data de Nascimento</Th>
+                    <Th color={accent}>Telefone</Th>
+                    <Th color={accent}>Criado em</Th>
+                    <Th color={accent}>Ações</Th>
+                  </Tr>
+                </Thead>
+                <Tbody>
+                  {players.map((player, idx) => (
+                    <Tr
+                      key={player.id}
+                      _hover={{ bg: accent + "22", cursor: "pointer" }}
+                      bg={idx % 2 === 0 ? "#004080" : "transparent"}
+                      transition="background-color 0.3s"
+                    >
+                      <Td>{player.id}</Td>
+                      <Td fontWeight="semibold" color={accent}>{player.name}</Td>
+                      <Td>{player.mail || "-"}</Td>
+                      <Td>{player.birthday || "-"}</Td>
+                      <Td>{player.phone || "-"}</Td>
+                      <Td>{player.created_at ? player.created_at.slice(0, 16).replace("T", " ") : "-"}</Td>
+                      <Td>
+                        <Button
+                          size="sm"
+                          colorScheme="red"
+                          onClick={() => {
+                            setSelectedPlayer(player);
+                            onOpen();
+                          }}
+                        >
+                          Editar
+                        </Button>
+                      </Td>
+                    </Tr>
+                  ))}
+                </Tbody>
+              </Table>
+            )}
+          </Box>
+        </Box>
+
+        <Text mt={4} fontSize="sm" color={accent + "cc"} textAlign="center">
+          &copy; 2025 Campeonato Avaí Sports. Todos os direitos reservados.
+        </Text>
+
+        <Modal isOpen={isOpen} onClose={onClose} isCentered>
+          <ModalOverlay />
+          <ModalContent borderRadius="lg" p={4}>
+            <ModalHeader bg="rgba(7, 111, 214, 0.7)" color="white" borderTopRadius="lg">
+              Editar Usuario
+            </ModalHeader>
+            <ModalCloseButton color="white" />
+            <ModalBody mt={4}>
+              <FormControl mb={4}>
+                <FormLabel>Nome</FormLabel>
+                <Input
+                  value={selectedPlayer?.name || ""}
+                  onChange={(e) =>
+                    setSelectedPlayer((prev) => prev ? { ...prev, name: e.target.value } : null)
+                  }
+                />
+              </FormControl>
+              <FormControl mb={4}>
+                <FormLabel>E-mail</FormLabel>
+                <Input
+                  value={selectedPlayer?.mail || ""}
+                  onChange={(e) =>
+                    setSelectedPlayer((prev) => prev ? { ...prev, mail: e.target.value } : null)
+                  }
+                />
+              </FormControl>
+              <FormControl mb={4}>
+                <FormLabel>Data de Nascimento</FormLabel>
+                <Input
+                  type="date"
+                  value={selectedPlayer?.birthday || ""}
+                  onChange={(e) =>
+                    setSelectedPlayer((prev) => prev ? { ...prev, birthday: e.target.value } : null)
+                  }
+                />
+              </FormControl>
+              <FormControl>
+                <FormLabel>Telefone</FormLabel>
+                <Input
+                  value={selectedPlayer?.phone || ""}
+                  onChange={(e) =>
+                    setSelectedPlayer((prev) => prev ? { ...prev, phone: e.target.value } : null)
+                  }
+                />
+              </FormControl>
+            </ModalBody>
+            <ModalFooter gap={3}>
+              <Button colorScheme="blue" onClick={handleSave}>Salvar</Button>
+              <Button colorScheme="red" onClick={onDeleteAlertOpen}>
+              Deletar Usuário
+            </Button>
+            </ModalFooter>
+          </ModalContent>
+        </Modal>
+
+     {/* Modal para adicionar novo jogador */}
+      <Modal isOpen={isAddModalOpen} onClose={onAddClose} isCentered>
+        <ModalOverlay />
+        <ModalContent borderRadius="lg" p={4}>
+          <ModalHeader bg="rgba(7, 111, 214, 0.7)" color="white" borderTopRadius="lg">
+            Adicionar Usuario
+          </ModalHeader>
+          <ModalCloseButton color="white" />
+          <ModalBody mt={4}>
+            <FormControl mb={4}>
+              <FormLabel>Nome</FormLabel>
+              <Input
+                value={newPlayer.name}
+                onChange={(e) => setNewPlayer(prev => ({ ...prev, name: e.target.value }))}
+              />
+            </FormControl>
+            <FormControl mb={4}>
+              <FormLabel>E-mail</FormLabel>
+              <Input
+                value={newPlayer.mail}
+                onChange={(e) => setNewPlayer(prev => ({ ...prev, mail: e.target.value }))}
+              />
+            </FormControl>
+            <FormControl mb={4}>
+              <FormLabel>Data de Nascimento</FormLabel>
+              <Input
+                type="date"
+                value={newPlayer.birthday}
+                onChange={(e) => setNewPlayer(prev => ({ ...prev, birthday: e.target.value }))}
+              />
+            </FormControl>
+            <FormControl>
+              <FormLabel>Telefone</FormLabel>
+              <Input
+                value={newPlayer.phone}
+                onChange={(e) => setNewPlayer(prev => ({ ...prev, phone: e.target.value }))}
+              />
+            </FormControl>
+          </ModalBody>
+          <ModalFooter>
+            <Button colorScheme="blue" onClick={handleAddSave}>Adicionar</Button>
+          </ModalFooter>
+        </ModalContent>
+      </Modal>
+
+      <AlertDialog isOpen={isDeleteAlertOpen} leastDestructiveRef={cancelRef} onClose={onDeleteAlertClose}>
+  <AlertDialogOverlay>
+    <AlertDialogContent>
+      <AlertDialogHeader fontSize="lg" fontWeight="bold">
+        Confirmar Exclusão
+      </AlertDialogHeader>
+
+      <AlertDialogBody>
+        Tem certeza que deseja excluir este usuário? Essa ação não pode ser desfeita.
+      </AlertDialogBody>
+
+      <AlertDialogFooter>
+        <Button ref={cancelRef} onClick={onDeleteAlertClose}>
+          Cancelar
+        </Button>
+       <Button
+          colorScheme="red"
+          ml={3}
+          onClick={async () => {
+            await handleDelete(); 
+            onDeleteAlertClose();
+            onClose();
+          }}
+        >
+          Deletar
+        </Button>
+      </AlertDialogFooter>
+    </AlertDialogContent>
+  </AlertDialogOverlay>
+</AlertDialog>
+
+
+      </Box>
+    </Sidebar>
+  );
+};
+
+export default PlayersList;

@@ -12,6 +12,7 @@ import LoginPage from "./pages/LoginPage/LoginPage";
 import CadastroTorcedor from "./pages/CadastroTorcedorPage/CadastroTorcedorPage";
 import CadastroGamer from "./pages/cadastrogamer/index";
 import LiveMatchPage from "./pages/LiveMatchPage/LiveMatchPage";
+import PlayersList from "./pages/ListaPlayer/ListaPlayer";
 // import Teams from "./pages/Teams/Teams";
 
 export const AppRoutes = () => {
@@ -31,6 +32,7 @@ export const AppRoutes = () => {
     <Route path="CadastroTorcedor" element={<CadastroTorcedor/>}/>
     <Route path="CadastroGamer" element={<CadastroGamer/>}/>
     <Route path="LiveMatchPage" element={<LiveMatchPage/>}/>
+     <Route path="PlayersList" element={<PlayersList/>}/>
     <Route path="*" element={<Navigate to="/" />} />
   </Route>
 </Routes>
