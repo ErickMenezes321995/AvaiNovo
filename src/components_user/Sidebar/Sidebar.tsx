@@ -1,4 +1,5 @@
 // components/Sidebar.tsx
+import { useContext } from "react";
 import {
   Box,
   Drawer,
@@ -12,7 +13,8 @@ import {
   Flex,
   Avatar,
   Spacer,
-  Image
+  Image,
+  Button
 } from "@chakra-ui/react";
 import {
   HamburgerIcon,
@@ -25,24 +27,47 @@ import {
   FaUsers,
   FaTable,
   FaFutbol,
+  FaGamepad,
+  FaUserCircle,
+  FaCalendarAlt,
+  FaTrophy,
+  FaSignOutAlt,
+  FaMedal
 } from "react-icons/fa";
 import Logo from "../../assets/logo-avai-256.png";
+import { AuthContext } from "../../Context/AuthContext";
+import { useNavigate } from "react-router-dom";
 
 type SidebarProps = {
   children: ReactNode;
 };
 
-const navItems = [
-  { icon: FaFutbol, label: "Usuáios", href: "#" },
-  { icon: FaUsers, label: "Times", href: "#" },
-  { icon: FaTable, label: "Tabela", href: "#" },
-];
+
 
 const Sidebar = ({ children }: SidebarProps) => {
   const { isOpen, onOpen, onClose } = useDisclosure();
   const [collapsed, setCollapsed] = useState(false);
 
   const toggleCollapse = () => setCollapsed(!collapsed);
+
+  const { logout } = useContext(AuthContext);
+  const navigate = useNavigate();
+     
+  const handleLogout = () => {
+    logout();          // já limpa token e redireciona
+    navigate("/LoginPage"); // opcional, se você quiser garantir o redirecionamento
+  };
+
+  const navItems = [
+  { icon: FaUserCircle, label: "Usuario", href: "/PlayersList" },
+  { icon: FaGamepad, label: "Jogadores", href: "/GamerList" },
+  { icon: FaUsers, label: "Times", href: "/ListTimes" },
+  { icon: FaTrophy, label: "Campeonatos", href: "/Bracket" },
+  { icon: FaMedal, label: "Ranking", href: "#" },
+  { icon: FaCalendarAlt, label: "Partidas", href: "#" },
+  { icon: FaTable, label: "Tabela", href: "#" },
+ { icon: FaSignOutAlt, label: "Sair",  onClick: handleLogout },
+];
 
   const SidebarContent = ({ isMobile = false }: { isMobile?: boolean }) => (
     <Box
@@ -77,29 +102,47 @@ const Sidebar = ({ children }: SidebarProps) => {
         )}
       </Flex>
 
-      <VStack align="start" spacing={4}>
-        {navItems.map((item) => (
-          <Link
-            href={item.href}
-            key={item.label}
-            w="full"
-            display="flex"
-            alignItems="center"
-            gap={collapsed && !isMobile ? 0 : 3}
-            px={3}
-            py={2}
-            borderRadius="md"
-            transition="all 0.2s"
-            _hover={{ bg: "#cc0033", color: "white" }}
-            justifyContent={collapsed && !isMobile ? "center" : "flex-start"}
-          >
-            <Tooltip label={item.label} placement="right" isDisabled={!collapsed || isMobile}>
-              <Box as={item.icon} fontSize="lg" />
-            </Tooltip>
-            {(!collapsed || isMobile) && <Text fontSize="md">{item.label}</Text>}
-          </Link>
-        ))}
-      </VStack>
+     <VStack align="start" spacing={4}>
+  {navItems.map((item) =>
+    item.onClick ? (
+      <Button
+        key={item.label}
+        leftIcon={<item.icon />}
+        colorScheme="red"
+        variant="ghost"
+        justifyContent={collapsed && !isMobile ? "center" : "flex-start"}
+        w="full"
+        px={collapsed && !isMobile ? 2 : 4}
+        minH="40px"
+        aria-label={item.label}
+        onClick={item.onClick}
+        _hover={{ bg: "#cc0033", color: "white" }}
+      >
+        {!collapsed || isMobile ? item.label : null}
+      </Button>
+    ) : (
+      <Link
+        href={item.href}
+        key={item.label}
+        w="full"
+        display="flex"
+        alignItems="center"
+        gap={collapsed && !isMobile ? 0 : 3}
+        px={3}
+        py={2}
+        borderRadius="md"
+        transition="all 0.2s"
+        _hover={{ bg: "#cc0033", color: "white" }}
+        justifyContent={collapsed && !isMobile ? "center" : "flex-start"}
+      >
+        <Tooltip label={item.label} placement="right" isDisabled={!collapsed || isMobile}>
+          <Box as={item.icon} fontSize="lg" />
+        </Tooltip>
+        {(!collapsed || isMobile) && <Text fontSize="md">{item.label}</Text>}
+      </Link>
+    )
+  )}
+</VStack>
     </Box>
   );
 

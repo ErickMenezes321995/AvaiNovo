@@ -34,7 +34,7 @@ import {
   AlertDialogFooter
 } from "@chakra-ui/react";
 import { AddIcon } from "@chakra-ui/icons";
-import Sidebar from "../../components/Sidebar/Sidebar";
+import Sidebar from "../../components_user/Sidebar/Sidebar";
 
 // Tipagem do jogador
 interface Player {

@@ -86,10 +86,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 };
 
   const logout = () => {
-    setToken(null);
-    localStorage.removeItem("token");
-    window.location.href = "/";
-  };
+  setToken(null);
+  localStorage.removeItem("token");
+
+  setTimeout(() => {
+   window.location.href = "/LoginPage";
+  }, 400); // Pequeno delay para transição suave
+};
 
   return (
     <AuthContext.Provider value={{ token, user, login, logout }}>

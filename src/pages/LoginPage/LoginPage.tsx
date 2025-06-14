@@ -69,7 +69,7 @@ const LoginPage: React.FC = () => {
 
        login(data.access_token);
 
-      navigate('/sobre');
+      navigate('/PlayersList');
     } catch (err) {
       const error = err as Error;
       toast({
