@@ -8,13 +8,13 @@ let schema = yup.object().shape({
 });
 
 export const validation = async (values: any) => {
-  console.log("Valores para validação:", values); // 👈 teste erick
+  console.log("Valores para validação:", values); 
   return schema
     .validate(values, { abortEarly: false })
     .then(() => undefined)
     .catch((error: yup.ValidationError) => {
       if (Array.isArray(error.inner)) {
-        console.log("Erros de validação:", error.inner); // 👈 teste erick
+        console.log("Erros de validação:", error.inner); 
         return error.inner.reduce((acc, cur) => {
           return {
             ...acc,

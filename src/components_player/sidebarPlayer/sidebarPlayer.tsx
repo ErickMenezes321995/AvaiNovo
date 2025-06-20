@@ -1,5 +1,5 @@
 // components/Sidebar.tsx
-import { useContext, ReactNode, useState } from "react";
+import { ReactNode, useState } from "react";
 import {
   Box,
   Drawer,
@@ -11,61 +11,54 @@ import {
   Link,
   Tooltip,
   Flex,
-  Avatar,
-  Spacer,
   Image,
-  Button
 } from "@chakra-ui/react";
 import {
   HamburgerIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
-  BellIcon,
 } from "@chakra-ui/icons";
 import {
   FaUsers,
-  FaTable,
-  FaFutbol,
   FaUserCircle,
   FaGamepad,
   FaTrophy,
-  FaMedal,
-  FaCalendarAlt,
-  FaSignOutAlt,
+  FaNewspaper
 } from "react-icons/fa";
 import Logo from "../../assets/logo-avai-256.png";
-import { AuthContext } from "../../Context/AuthContext";
 import { useNavigate } from "react-router-dom";
+import { MdPerson } from "react-icons/md";
+import AvatarLogin from "../../components/Header/AvatarLogin";
+import { useAuth } from "../../Context/AuthContext";
 
 type SidebarProps = {
   children: ReactNode;
 };
 
-
 const Sidebar = ({ children }: SidebarProps) => {
   const { isOpen, onOpen, onClose } = useDisclosure();
   const [collapsed, setCollapsed] = useState(false);
+  const { user } = useAuth();
+  const role = user?.role;
 
   const toggleCollapse = () => setCollapsed(!collapsed);
 
-   const { logout } = useContext(AuthContext);
-    const navigate = useNavigate();
-       
-    const handleLogout = () => {
-      logout();         
-      navigate("/LoginPage"); 
-    };
-  
-    const navItems = [
-    { icon: FaUserCircle, label: "Usuario", href: "/PlayersList" },
-    { icon: FaGamepad, label: "Jogadores", href: "/GamerList" },
-    { icon: FaUsers, label: "Times", href: "/ListTimes" },
-    { icon: FaTrophy, label: "Campeonatos", href: "/Bracket" },
-    { icon: FaMedal, label: "Ranking", href: "#" },
-    { icon: FaCalendarAlt, label: "Partidas", href: "#" },
-    { icon: FaTable, label: "Tabela", href: "#" },
-   { icon: FaSignOutAlt, label: "Sair",  onClick: handleLogout },
+  const navigate = useNavigate();
+
+  const navItems = [
+     { icon: MdPerson, label: "Perfil", href: "/perfil" },
+    { icon: FaUserCircle, label: "Usuario", href: "/usuarios", adminOnly: true },
+    { icon: FaGamepad, label: "Jogadores", href: "/jogadores", adminOnly: true },
+    { icon: FaUsers, label: "Times", href: "/times", adminOnly: true },
+    { icon: FaTrophy, label: "Campeonatos", href: "/torneio", adminOnly: true },
+    // { icon: FaMedal, label: "Ranking", href: "#" },
+    // { icon: FaCalendarAlt, label: "Partidas", href: "#" },
+    // { icon: FaTable, label: "Tabela", href: "#" },
   ];
+
+  const filteredNavItems = navItems.filter(
+    (item) => !(item.adminOnly && role === "player")
+  );
 
   const SidebarContent = ({ isMobile = false }: { isMobile?: boolean }) => (
     <Box
@@ -82,11 +75,6 @@ const Sidebar = ({ children }: SidebarProps) => {
       transition="width 0.3s"
     >
       <Flex align="center" justify={collapsed && !isMobile ? "center" : "space-between"} mb={8}>
-        {/* {!collapsed || isMobile ? (
-          <Text fontSize="xl" fontWeight="bold" color="white">
-            Avaí
-          </Text>
-        ) : null} */}
         {!isMobile && (
           <IconButton
             icon={collapsed ? <ChevronRightIcon /> : <ChevronLeftIcon />}
@@ -94,116 +82,89 @@ const Sidebar = ({ children }: SidebarProps) => {
             size="sm"
             bg="transparent"
             color="white"
-            _hover={{ bg: "#cc0033" }}
+            _hover={{ bg: "yellow.400", color: "black" }}
             onClick={toggleCollapse}
           />
         )}
       </Flex>
 
       <VStack align="start" spacing={4}>
-       {navItems.map((item) =>
-         item.onClick ? (
-           <Button
-             key={item.label}
-             leftIcon={<item.icon />}
-             colorScheme="red"
-             variant="ghost"
-             justifyContent={collapsed && !isMobile ? "center" : "flex-start"}
-             w="full"
-             px={collapsed && !isMobile ? 2 : 4}
-             minH="40px"
-             aria-label={item.label}
-             onClick={item.onClick}
-             _hover={{ bg: "#cc0033", color: "white" }}
-           >
-             {!collapsed || isMobile ? item.label : null}
-           </Button>
-         ) : (
-           <Link
-             href={item.href}
-             key={item.label}
-             w="full"
-             display="flex"
-             alignItems="center"
-             gap={collapsed && !isMobile ? 0 : 3}
-             px={3}
-             py={2}
-             borderRadius="md"
-             transition="all 0.2s"
-             _hover={{ bg: "#cc0033", color: "white" }}
-             justifyContent={collapsed && !isMobile ? "center" : "flex-start"}
-           >
-             <Tooltip label={item.label} placement="right" isDisabled={!collapsed || isMobile}>
-               <Box as={item.icon} fontSize="lg" />
-             </Tooltip>
-             {(!collapsed || isMobile) && <Text fontSize="md">{item.label}</Text>}
-           </Link>
-         )
-       )}
-     </VStack>
+        {filteredNavItems
+          .filter((item) => item.href)
+          .map((item) => (
+            <Link
+              href={item.href}
+              key={item.label}
+              w="full"
+              display="flex"
+              alignItems="center"
+              gap={collapsed && !isMobile ? 0 : 3}
+              px={3}
+              py={2}
+              borderRadius="md"
+              transition="all 0.2s"
+              _hover={{ bg: "yellow.400", color: "black" }}
+              justifyContent={collapsed && !isMobile ? "center" : "flex-start"}
+            >
+              <Tooltip label={item.label} placement="right" isDisabled={!collapsed || isMobile}>
+                <Box as={item.icon} fontSize="lg" />
+              </Tooltip>
+              {(!collapsed || isMobile) && <Text fontSize="md">{item.label}</Text>}
+            </Link>
+          ))}
+      </VStack>
     </Box>
   );
 
-      const Header = () => (
-        <Box
-          as="header"
-          position="fixed"
-          top={0}
-          left={0}
-          right={0}
-          height="60px"
-          maxWidth="100vw"              // Evita overflow horizontal
-          bg="rgba(7, 111, 214, 0.7)"   // Azul escuro com leve opacidade
-          backdropFilter="blur(8px)"
-          color="white"
-          zIndex={15}
-          px={{ base: 3, md: 4 }}       // Padding menor no mobile
-          display="flex"
-          alignItems="center"
-          justifyContent="space-between"
-          boxShadow="0 0 10px #00000055"
-          fontFamily="'Orbitron', sans-serif"
-        >
-          <Flex align="center" gap={{ base: 2, md: 4 }}>
-            {/* Botão mobile para abrir menu */}
-            <IconButton
-              display={{ base: "flex", md: "none" }}
-              onClick={onOpen}
-              icon={<HamburgerIcon />}
-              aria-label="Abrir menu"
-              size="sm"
-              bg="transparent"
-              color="#cc0033"           // Vermelho Avaí para ícone
-              _hover={{ bg: "#cc0033", color: "white" }}
-            />
-           <Image
-            src={Logo}
-            alt="Logo Avaí"
-            marginLeft="20px"
-            height={{ base: "28px", md: "55px"}}
-            objectFit="contain"
-          />
-          </Flex>
+  const Header = () => (
+    <Box
+      as="header"
+      position="fixed"
+      top={0}
+      left={0}
+      right={0}
+      height="60px"
+      maxWidth="100vw"
+      bg="rgba(7, 111, 214, 0.7)"
+      backdropFilter="blur(8px)"
+      color="white"
+      zIndex={15}
+      px={{ base: 3, md: 4 }}
+      display="flex"
+      alignItems="center"
+      justifyContent="space-between"
+      boxShadow="0 0 10px #00000055"
+      fontFamily="'Orbitron', sans-serif"
+    >
+      <Flex align="center" gap={{ base: 2, md: 4 }}>
+        <IconButton
+          display={{ base: "flex", md: "none" }}
+          onClick={onOpen}
+          icon={<HamburgerIcon />}
+          aria-label="Abrir menu"
+          size="sm"
+          bg="transparent"
+          color="#cc0033"
+          _hover={{ bg: "#cc0033", color: "white" }}
+        />
+        <Image
+          src={Logo}
+          alt="Logo Avaí"
+          marginLeft="20px"
+          height={{ base: "28px", md: "55px" }}
+          objectFit="contain"
+        />
+      </Flex>
 
-          <Flex align="center" gap={{ base: 2, md: 4 }}>
-            <IconButton
-              icon={<BellIcon />}
-              aria-label="Notificações"
-              size="sm"
-              bg="transparent"
-              color="white"
-              _hover={{ bg: "#cc0033" }}
-            />
-            <Avatar size="sm" name="Usuário" src="" />
-          </Flex>
-        </Box>
-      );
+      <Flex align="center" gap={{ base: 2, md: 4 }}>
+        <AvatarLogin />
+      </Flex>
+    </Box>
+  );
 
   return (
     <Box minH="100vh" bg="#003366">
       <Header />
-
-      {/* Sidebar fixa em desktop */}
       <Box
         display={{ base: "none", md: "block" }}
         pos="fixed"
@@ -215,14 +176,12 @@ const Sidebar = ({ children }: SidebarProps) => {
         <SidebarContent />
       </Box>
 
-      {/* Sidebar tipo Drawer em mobile */}
       <Drawer isOpen={isOpen} placement="left" onClose={onClose}>
         <DrawerContent p={0}>
           <SidebarContent isMobile />
         </DrawerContent>
       </Drawer>
 
-      {/* Conteúdo principal */}
       <Box
         ml={{ base: 0, md: collapsed ? 20 : 60 }}
         pt="60px"
@@ -236,6 +195,3 @@ const Sidebar = ({ children }: SidebarProps) => {
 };
 
 export default Sidebar;
-   
-
-

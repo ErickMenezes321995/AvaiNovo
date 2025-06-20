@@ -14,14 +14,16 @@ useEffect(() => {
 const normalizedPath = location.pathname.toLowerCase().replace(/\/$/, "");
 
 const hideHeaderFooterPaths = [
-  "/bracket",
-  "/cadastrotorcedor",
-  "/loginpage",
+  "/chaveamento",
+  "/cadastro-torcedor",
+  "/login",
   "/cadastrogamer",
   "/LiveMatchPage",
-  "/playerslist",
-  "/gamerlist",
-  "/listtimes",
+  "/usuarios",
+  "/jogadores",
+  "/times",
+  "/perfil",
+  "/torneio"
 ];
 
 const hideHeaderFooter = hideHeaderFooterPaths.includes(normalizedPath);

@@ -20,6 +20,7 @@ import {
   ModalHeader,
   ModalBody,
   ModalFooter,
+  useToast
 } from '@chakra-ui/react';
 import { useNavigate } from 'react-router-dom';
 import { ViewIcon, ViewOffIcon } from '@chakra-ui/icons';
@@ -71,6 +72,7 @@ export default function CadastroTorcedorPage() {
   // const [cpfError, setCpfError] = useState<string>('');
   const [errorMessage, setErrorMessage] = useState<string>('');
   const { isOpen: showConfirmModal, onOpen, onClose } = useDisclosure();
+  const toast = useToast();
 
   const [formData, setFormData] = useState<FormDataType>({
     nome: '',
@@ -110,7 +112,6 @@ const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
   setIsLoading(true);
 
   try {
-    // // 1 - Signup no Supabase Auth
     // const signupResponse = await fetch("https://yksggzzgvnocuwzmdyda.supabase.co/auth/v1/signup", {
     //   method: "POST",
     //   headers: {
@@ -146,21 +147,19 @@ const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     //   user_id: signupData.user.id,
     // });
 
-    // 2 - Inserir dados na tabela 'users' (dados pessoais)
     const profileResponse = await fetch("https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/users", {
       method: "POST",
       headers: {
         apikey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlrc2dnenpndm5vY3V3em1keWRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDc4NDEwNTYsImV4cCI6MjA2MzQxNzA1Nn0.Ulj2yhrvJarDkCEK4zONq2N8z75tyf6ZcRf8K959H3Q",
-        //Authorization: `Bearer ${signupData.access_token}`,
         "Content-Type": "application/json",
-       // Prefer: "return=representation",
       },
       body: JSON.stringify({
         name: formData.nome,
         mail: formData.email,
         birthday: formData.nascimento,
         phone: formData.telefone,
-        //user_id: signupData.user.id, // <- Salva o vínculo com auth.users
+        password: formData.senha,
+        role: "player",
       }),
     });
 
@@ -177,6 +176,15 @@ const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     if (!profileResponse.ok) {
       throw new Error("Erro ao salvar dados do usuário.");
     }
+
+   toast({
+      title: "Cadastro realizado com sucesso!",
+      description: "Seus dados foram salvos com sucesso.",
+      status: "success",
+      duration: 5000,
+      isClosable: true,
+      position: "bottom", 
+    });
 
     onOpen(); 
 
@@ -359,12 +367,12 @@ const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
 
             <Button
                type="submit"
-                colorScheme="blue"
+               backgroundColor="#FFD700"
                 loadingText="Entrando"
                 mt={2}
                 _hover={{
-                  bg: 'blue.700',
-                  boxShadow: '0 4px 14px rgba(66, 153, 225, 0.3)',
+                  bg: '#e6c200',
+                  boxShadow: '0 4px 14px rgb(236, 234, 88)',
                   transform: 'scale(1.03)',
                 }}
             >
@@ -376,7 +384,7 @@ const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
               color="white"
               borderColor="white"
               _hover={{ bg: 'whiteAlpha.300' }}
-              onClick={() => navigate('/LoginPage')}
+              onClick={() => navigate('/login')}
             >
               Ir para login
             </Button>
@@ -384,7 +392,7 @@ const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
         </Box>
       </Container>
 
-     <Modal isOpen={showConfirmModal} onClose={handleCloseModal} isCentered>
+     {/* <Modal isOpen={showConfirmModal} onClose={handleCloseModal} isCentered>
       <ModalOverlay />
       <ModalContent bg="white">
         <ModalHeader>Confirme seu e-mail</ModalHeader>
@@ -399,7 +407,7 @@ const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
           </Button>
         </ModalFooter>
       </ModalContent>
-    </Modal>
+    </Modal> */}
     </Box>
   );
 }

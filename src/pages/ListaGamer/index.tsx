@@ -68,11 +68,11 @@ import Sidebar from "../../components_player/sidebarPlayer/sidebarPlayer";
     const bg = useColorModeValue("#003366", "#001f4d");
     const tableBg = useColorModeValue("#0055a4", "#003366");
     const accent = "#FFFFFF";
-    const buttonBg = "#cc0033";
-    const buttonHover = "#99002a";
+    const buttonBg = "#FFD700";
+    const buttonHover = "#e6c200";
     const borderColor = "#FFFFFF";
 
-    //--listar jogadores 
+     
     useEffect(() => {
         const fetchUsers = async () => {
         try {
@@ -97,8 +97,6 @@ import Sidebar from "../../components_player/sidebarPlayer/sidebarPlayer";
         fetchUsers();
     }, []);
 
-
-    //--adicionar jogadores
         const handleAddSave = async () => {
         if (
             !newPlayer.nickname ||
@@ -180,7 +178,7 @@ import Sidebar from "../../components_player/sidebarPlayer/sidebarPlayer";
 
 
   
- //---editar jogadores 
+ 
         const handleSave = async () => {
         if (!selectedPlayer) return;
 
@@ -237,7 +235,7 @@ import Sidebar from "../../components_player/sidebarPlayer/sidebarPlayer";
     };
 
 
-        //---deletar jogadores
+      
         const handleDelete = async () => {
         if (!selectedPlayer) return;
 
@@ -328,7 +326,7 @@ import Sidebar from "../../components_player/sidebarPlayer/sidebarPlayer";
         <Button
           leftIcon={<AddIcon />}
           bg={buttonBg}
-          color={accent}
+          color="#003d99"
           _hover={{ bg: buttonHover }}
           size="md"
           fontWeight="bold"
@@ -390,7 +388,9 @@ import Sidebar from "../../components_player/sidebarPlayer/sidebarPlayer";
                     <Td>
                       <Button
                         size="sm"
-                        colorScheme="red"
+                        bg="#FFD700" 
+                        color="#003d99" 
+                        _hover={{ bg: "#e6c200" }} 
                         onClick={() => {
                           setSelectedPlayer(player);
                           onOpen();

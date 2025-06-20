@@ -91,7 +91,7 @@ export function EditTimerModal({
           </FormControl>
         </ModalBody>
         <ModalFooter gap={3}>
-          <Button colorScheme="blue" onClick={handleSave}>
+          <Button colorScheme="yellow" onClick={handleSave}>
             Salvar
           </Button>
           <Button colorScheme="red" onClick={onDeleteAlertOpen}>
@@ -170,7 +170,7 @@ export function AddTimerModal({
           </FormControl>
         </ModalBody>
         <ModalFooter>
-          <Button colorScheme="blue" onClick={handleAddSave}>
+          <Button colorScheme="yellow" onClick={handleAddSave}>
             Adicionar
           </Button>
         </ModalFooter>
@@ -201,7 +201,7 @@ export function DeleteTimerAlert({
             Tem certeza que deseja excluir este Time? Essa ação não pode ser desfeita.
           </AlertDialogBody>
           <AlertDialogFooter>
-            <Button ref={cancelRef} onClick={onClose}>
+            <Button colorScheme="yellow" ref={cancelRef} onClick={onClose}>
               Cancelar
             </Button>
             <Button

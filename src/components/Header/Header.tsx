@@ -18,6 +18,7 @@ import { HiMenu } from "react-icons/hi";
 import { theme } from "../../utils/theme";
 import StoreButton from "./StoreButton";
 import SocialMedia from "../SocialMedia/SocialMedia";
+import AvatarLogin from "../Header/AvatarLogin";
 import { useEffect, useState } from "react";
 
 const CoritibaLogoNotWhite = require("../../assets/logo-avai-256.png");
@@ -75,7 +76,7 @@ const Header = () => {
     return () => {
       window.removeEventListener("scroll", listenScrollEvent);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+
   }, []);
 
   const listenScrollEvent = () => {
@@ -200,6 +201,7 @@ return (
 
                       </GridItem>
                     ))}
+                      
                     <GridItem
                       w="100%"
                       display="flex"
@@ -217,8 +219,8 @@ return (
                       pt="3em"
                     >
                       <SocialMedia iconColor="white" />
-                    </GridItem>
-                  </Grid>
+                    </GridItem> 
+                  </Grid>  
                 </DrawerBody>
               </DrawerContent>
             </Drawer>

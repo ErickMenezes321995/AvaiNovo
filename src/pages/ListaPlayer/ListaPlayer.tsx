@@ -31,48 +31,56 @@ import {
   AlertDialogContent,
   AlertDialogHeader,
   AlertDialogBody,
-  AlertDialogFooter
+  AlertDialogFooter,
+  InputGroup,
+  InputRightElement,
+  IconButton
 } from "@chakra-ui/react";
 import { AddIcon } from "@chakra-ui/icons";
+import { HiEye, HiEyeOff } from "react-icons/hi";
 import Sidebar from "../../components_user/Sidebar/Sidebar";
 
-// Tipagem do jogador
+
+
 interface Player {
   id: string;
   name: string;
   mail?: string;
   birthday?: string;
   phone?: string;
+  password?: string;
   created_at?: string;
 }
 
-    const PlayersList: React.FC = () => {
-    const [players, setPlayers] = useState<Player[]>([]);
-    const [loading, setLoading] = useState(true);
-    const { isOpen, onOpen, onClose } = useDisclosure();
-    const [selectedPlayer, setSelectedPlayer] = useState<Player | null>(null);
- // Chakra hooks
-    const { isOpen: isEditModalOpen, onOpen: onEditOpen, onClose: onEditClose } = useDisclosure();
-    const {isOpen: isAddModalOpen, onOpen: onAddOpen, onClose: onAddClose } = useDisclosure();
-    const { isOpen: isDeleteAlertOpen, onOpen: onDeleteAlertOpen, onClose: onDeleteAlertClose } = useDisclosure();
-    const cancelRef = useRef(null);
-    const toast = useToast();
-    const [newPlayer, setNewPlayer] = useState<Omit<Player, "id" | "created_at">>({
-    name: "",
-    mail: "",
-    birthday: "",
-    phone: "",
-     });
+const PlayersList: React.FC = () => {
+const [players, setPlayers] = useState<Player[]>([]);
+const [loading, setLoading] = useState(true);
+const { isOpen, onOpen, onClose } = useDisclosure();
+const [selectedPlayer, setSelectedPlayer] = useState<Player | null>(null);
+const { isOpen: isEditModalOpen, onOpen: onEditOpen, onClose: onEditClose } = useDisclosure();
+const {isOpen: isAddModalOpen, onOpen: onAddOpen, onClose: onAddClose } = useDisclosure();
+const { isOpen: isDeleteAlertOpen, onOpen: onDeleteAlertOpen, onClose: onDeleteAlertClose } = useDisclosure();
+const cancelRef = useRef(null);
+const toast = useToast();
+const [showPassword, setShowPassword] = useState(false);
+const toggleShowPassword = () => setShowPassword((show) => !show);
+const [newPlayer, setNewPlayer] = useState<Omit<Player, "id" | "created_at">>({
+name: "",
+mail: "",
+birthday: "",
+phone: "",
+password:"",
+  });
+     
+const bg = useColorModeValue("#003366", "#001f4d");
+const tableBg = useColorModeValue("#0055a4", "#003366");
+const accent = "#FFFFFF";
+const buttonBg = "#FFD700";
+const buttonHover = "#e6c200";
+const borderColor = "#FFFFFF";
 
-    const bg = useColorModeValue("#003366", "#001f4d");
-    const tableBg = useColorModeValue("#0055a4", "#003366");
-    const accent = "#FFFFFF";
-    const buttonBg = "#cc0033";
-    const buttonHover = "#99002a";
-    const borderColor = "#FFFFFF";
 
-
-  function validateEmail(email: string): boolean {
+function validateEmail(email: string): boolean {
   const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   return re.test(email);
 }
@@ -118,8 +126,7 @@ const formatPhone = (value: string): string => {
   }, []);
 
     const handleAddSave = async () => {
-  // Validação simples antes da requisição
-  if (!newPlayer.name || !newPlayer.mail || !newPlayer.birthday || !newPlayer.phone) {
+  if (!newPlayer.name || !newPlayer.mail || !newPlayer.birthday || !newPlayer.phone || !newPlayer.password) {
     toast({
       title: "Campos obrigatórios",
       description: "Preencha todos os campos antes de adicionar.",
@@ -130,7 +137,6 @@ const formatPhone = (value: string): string => {
     return;
   }
 
-   // Valida email
   if (!validateEmail(newPlayer.mail)) {
     toast({
       title: "Email inválido",
@@ -141,7 +147,7 @@ const formatPhone = (value: string): string => {
     });
     return;
   }
-     // Remove máscara do telefone para enviar só números
+    
   const phoneNumbersOnly = newPlayer.phone.replace(/\D/g, "");
 
   try {
@@ -152,6 +158,8 @@ const formatPhone = (value: string): string => {
         mail: newPlayer.mail,
         birthday: newPlayer.birthday,
         phone:phoneNumbersOnly,
+         password: newPlayer.password, 
+         role: "player",
       },
       {
         headers: {
@@ -162,7 +170,7 @@ const formatPhone = (value: string): string => {
       }
     );
 
-    // Sucesso
+    
     toast({
       title: "Usuário adicionado com sucesso!",
       description: `${newPlayer.name} foi registrado.`,
@@ -171,9 +179,9 @@ const formatPhone = (value: string): string => {
       isClosable: true,
     });
 
-    // Atualiza lista e limpa campos
+    
     setPlayers((prev) => [...prev, response.data[0]]);
-    setNewPlayer({ name: "", mail: "", birthday: "", phone: "" });
+    setNewPlayer({ name: "", mail: "", birthday: "", phone: "", password:"", });
     onAddClose();
   } catch (error) {
     console.error("Erro ao adicionar jogador:", error);
@@ -192,7 +200,7 @@ const formatPhone = (value: string): string => {
   const handleSave = async () => {
     if (!selectedPlayer) return;
 
-      // Valida email
+      
   if (!selectedPlayer.mail || !validateEmail(selectedPlayer.mail)) {
   toast({
     title: "Email inválido",
@@ -200,11 +208,11 @@ const formatPhone = (value: string): string => {
     status: "warning",
     duration: 4000,
     isClosable: true,
-  });
-  return;
-}
+    });
+    return;
+  }
 
-     // Remove máscara do telefone para enviar só números
+
   const phoneNumbersOnly = (selectedPlayer.phone ?? "").replace(/\D/g, "");
 
 
@@ -259,7 +267,6 @@ const formatPhone = (value: string): string => {
   const handleDelete = async () => {
     if (!selectedPlayer) return;
     try {
-      // 1. Deleta os registros relacionados em "players"
       await axios.delete(
       `https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/players?user_id=eq.${selectedPlayer.id}`,
       {
@@ -270,8 +277,7 @@ const formatPhone = (value: string): string => {
         },
       }
     );
-   
-    // 2. Agora deleta o usuário
+    
       await axios.delete(
         `https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/users?id=eq.${selectedPlayer.id}`,
         {
@@ -335,15 +341,15 @@ const formatPhone = (value: string): string => {
             Avaí Sports
           </Heading>
 
-            <Button
+         <Button
           leftIcon={<AddIcon />}
           bg={buttonBg}
-          color={accent}
+          color="#003d99"
           _hover={{ bg: buttonHover }}
           size="md"
           fontWeight="bold"
           boxShadow={`0 0 10px ${buttonBg}aa`}
-          onClick={onAddOpen}  // Abrir modal adicionar aqui
+          onClick={onAddOpen}  
         >
           Novo Usuario
         </Button>
@@ -381,11 +387,14 @@ const formatPhone = (value: string): string => {
                       <Td>{player.mail || "-"}</Td>
                       <Td>{player.birthday || "-"}</Td>
                       <Td>{player.phone || "-"}</Td>
+                      {/* <Td>{player.password || "-"}</Td> */}
                       <Td>{player.created_at ? player.created_at.slice(0, 16).replace("T", " ") : "-"}</Td>
                       <Td>
                         <Button
                           size="sm"
-                          colorScheme="red"
+                          bg="#FFD700" 
+                          color="#003d99"
+                          _hover={{ bg: "#e6c200" }} 
                           onClick={() => {
                             setSelectedPlayer(player);
                             onOpen();
@@ -455,9 +464,32 @@ const formatPhone = (value: string): string => {
                   maxLength={15}
                 />
               </FormControl>
+                <FormControl mb={4}>
+                <FormLabel>Senha</FormLabel>
+                <InputGroup>
+                  <Input
+                    type={showPassword ? "text" : "password"}
+                    value={selectedPlayer?.password || ""}
+                    onChange={(e) =>
+                      setSelectedPlayer((prev) =>
+                        prev ? { ...prev, password: e.target.value } : null
+                      )
+                    }
+                  />
+                  <InputRightElement>
+                    <IconButton
+                      aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
+                      icon={showPassword ? <HiEyeOff /> : <HiEye />}
+                      onClick={toggleShowPassword}
+                      size="sm"
+                      variant="ghost"
+                    />
+                  </InputRightElement>
+                </InputGroup>
+              </FormControl>
             </ModalBody>
             <ModalFooter gap={3}>
-              <Button colorScheme="blue" onClick={handleSave}>Salvar</Button>
+              <Button colorScheme="yellow" onClick={handleSave}>Salvar</Button>
               <Button colorScheme="red" onClick={onDeleteAlertOpen}>
               Deletar Usuário
             </Button>
@@ -465,7 +497,7 @@ const formatPhone = (value: string): string => {
           </ModalContent>
         </Modal>
 
-     {/* Modal para adicionar novo jogador */}
+     
       <Modal isOpen={isAddModalOpen} onClose={onAddClose} isCentered>
         <ModalOverlay />
         <ModalContent borderRadius="lg" p={4}>
@@ -509,9 +541,30 @@ const formatPhone = (value: string): string => {
                   maxLength={15}
                 />
             </FormControl>
+             <FormControl mb={4}>
+      <FormLabel>Senha</FormLabel>
+      <InputGroup>
+        <Input
+          type={showPassword ? "text" : "password"}
+          value={newPlayer.password}
+          onChange={(e) =>
+            setNewPlayer((prev) => ({ ...prev, password: e.target.value }))
+          }
+        />
+        <InputRightElement>
+          <IconButton
+            aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
+            icon={showPassword ? <HiEyeOff /> : <HiEye />}
+            onClick={toggleShowPassword}
+            size="sm"
+            variant="ghost"
+          />
+        </InputRightElement>
+      </InputGroup>
+    </FormControl>
           </ModalBody>
           <ModalFooter>
-            <Button colorScheme="blue" onClick={handleAddSave}>Adicionar</Button>
+            <Button colorScheme="yellow" onClick={handleAddSave}>Adicionar</Button>
           </ModalFooter>
         </ModalContent>
       </Modal>
@@ -528,7 +581,7 @@ const formatPhone = (value: string): string => {
               </AlertDialogBody>
 
               <AlertDialogFooter>
-                <Button ref={cancelRef} onClick={onDeleteAlertClose}>
+                <Button  colorScheme="yellow" ref={cancelRef} onClick={onDeleteAlertClose}>
                   Cancelar
                 </Button>
               <Button
@@ -550,5 +603,7 @@ const formatPhone = (value: string): string => {
     </Sidebar>
   );
 };
+
+
 
 export default PlayersList;

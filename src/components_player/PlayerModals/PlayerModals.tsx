@@ -54,8 +54,8 @@ export function EditPlayerModal({
           ))}
         </ModalBody>
         <ModalFooter gap={3}>
-          <Button colorScheme="blue" onClick={handleSave}>Salvar</Button>
-          <Button colorScheme="red" onClick={onDeleteAlertOpen}>Deletar Usuário</Button>
+          <Button colorScheme="yellow" onClick={handleSave}>Salvar</Button>
+          <Button colorScheme="red" onClick={onDeleteAlertOpen}>Deletar Jogador</Button>
         </ModalFooter>
       </ModalContent>
     </Modal>
@@ -74,7 +74,7 @@ export function AddPlayerModal({
       <ModalOverlay />
       <ModalContent borderRadius="lg" p={4}>
         <ModalHeader bg="rgba(7, 111, 214, 0.7)" color="white" borderTopRadius="lg">
-          Adicionar Jogador
+          Adicionar 
         </ModalHeader>
         <ModalCloseButton color="white" />
         <ModalBody mt={4}>
@@ -96,7 +96,7 @@ export function AddPlayerModal({
           ))}
         </ModalBody>
         <ModalFooter>
-          <Button colorScheme="blue" onClick={handleAddSave}>Adicionar</Button>
+          <Button colorScheme="yellow" onClick={handleAddSave}>Adicionar</Button>
         </ModalFooter>
       </ModalContent>
     </Modal>
@@ -118,7 +118,7 @@ export function DeletePlayerAlert({
             Tem certeza que deseja excluir este Jogador? Essa ação não pode ser desfeita.
           </AlertDialogBody>
           <AlertDialogFooter>
-            <Button ref={cancelRef} onClick={onClose}>Cancelar</Button>
+            <Button colorScheme="yellow" ref={cancelRef} onClick={onClose}>Cancelar</Button>
             <Button colorScheme="red" ml={3} onClick={async () => { await handleDelete(); onClose(); }}>Deletar</Button>
           </AlertDialogFooter>
         </AlertDialogContent>

@@ -1,15 +1,14 @@
-// src/Context/AuthContext.tsx
-import React, { createContext, useState, useEffect, ReactNode } from "react";
+import React, { createContext, useState, useEffect, ReactNode, useContext } from "react";
 
-// Tipo do payload JWT
-interface UserPayload {
+
+export interface UserPayload {
   sub: string;
   email?: string;
+  role: 'admin' | 'player'; 
   exp: number;
   [key: string]: any;
 }
 
-// Tipo do contexto
 interface AuthContextType {
   token: string | null;
   user: UserPayload | null;
@@ -26,7 +25,9 @@ const defaultValue: AuthContextType = {
 
 export const AuthContext = createContext<AuthContextType>(defaultValue);
 
-// Função para decodificar token
+
+export const useAuth = () => useContext(AuthContext);
+
 function parseJwt(token: string): UserPayload | null {
   try {
     const base64Url = token.split('.')[1];
@@ -75,24 +76,25 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, [token]);
 
   const login = (newToken: string) => {
-  const decoded = parseJwt(newToken);
-  if (decoded) {
-    localStorage.setItem("token", newToken);
-    setToken(newToken);
-    setUser(decoded); 
-  } else {
-    console.warn("Token inválido ou expirado no login.");
-  }
-};
+    const decoded = parseJwt(newToken);
+    if (decoded) {
+      localStorage.setItem("token", newToken);
+      setToken(newToken);
+      setUser(decoded);
+    } else {
+      console.warn("Token inválido ou expirado no login.");
+    }
+  };
 
   const logout = () => {
-  setToken(null);
-  localStorage.removeItem("token");
+    setToken(null);
+    localStorage.removeItem("token");
+    localStorage.removeItem("access_token");
 
-  setTimeout(() => {
-   window.location.href = "/LoginPage";
-  }, 400); // Pequeno delay para transição suave
-};
+    setTimeout(() => {
+      window.location.href = "/";
+    }, 400);
+  };
 
   return (
     <AuthContext.Provider value={{ token, user, login, logout }}>

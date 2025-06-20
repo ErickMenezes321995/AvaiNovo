@@ -41,49 +41,109 @@ const LoginPage: React.FC = () => {
 
   const isMobile = useBreakpointValue({ base: true, md: false });
 
-  const handleLogin = async () => {
-    setIsLoading(true);
-    setResetMessage('');
-    try {
-      const response = await fetch(
-        'https://yksggzzgvnocuwzmdyda.supabase.co/auth/v1/token?grant_type=password',
-        {
-          method: 'POST',
-          headers: {
-            apikey:
-              'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlrc2dnenpndm5vY3V3em1keWRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDc4NDEwNTYsImV4cCI6MjA2MzQxNzA1Nn0.Ulj2yhrvJarDkCEK4zONq2N8z75tyf6ZcRf8K959H3Q',
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ email, password: senha }),
-        }
-      );
+const handleLogin = async () => {
+  setIsLoading(true);
+  setResetMessage('');
+  try {
+    
 
-      const data = await response.json();
+    const response = await fetch('https://amazonhelp.app.n8n.cloud/webhook/hub/login', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Basic ZXNwb3J0cy1odWI6UGFzc3dvcmRAMTIz',
+      },
+      body: JSON.stringify({
+        email,
+        password: senha,
+      }),
+    });
 
-      if (!response.ok) {
-        throw new Error(data.error_description || 'Erro no login');
+    
+
+    const data = await response.json();
+    
+
+    if (!response.ok) {
+      console.error('Erro na resposta:', data);
+
+      if (response.status === 500 && data?.message?.toLowerCase().includes('error in workflow')) {
+        throw new Error('Erro interno ao tentar fazer login. Verifique suas credenciais ou tente novamente mais tarde.');
       }
 
-      localStorage.setItem('token', data.access_token);
-      localStorage.setItem('access_token', data.access_token);
+      if (
+        response.status === 401 ||
+        data?.error?.toLowerCase().includes('unauthorized') ||
+        data?.message?.toLowerCase().includes('invalid') ||
+        data?.message?.toLowerCase().includes('incorrect')
+      ) {
+        throw new Error('Login ou senha inválido.');
+      }
 
-       login(data.access_token);
-
-      navigate('/PlayersList');
-    } catch (err) {
-      const error = err as Error;
-      toast({
-        title: 'Erro no login',
-        description: error.message,
-        status: 'error',
-        duration: 4000,
-        isClosable: true,
-        position: 'top',
-      });
-    } finally {
-      setIsLoading(false);
+      throw new Error(data?.error || data?.message || 'Erro no login');
     }
-  };
+
+    const token = data.token || data.access_token;
+    
+
+    if (!token) {
+      throw new Error('Token não retornado');
+    }
+
+    const payload = JSON.parse(atob(token.split('.')[1]));
+    
+
+    // Normaliza o role para garantir comparação correta
+   const rawRole = payload.role;
+  const role = rawRole?.toLowerCase().trim();
+ 
+  
+
+
+    localStorage.setItem('token', token);
+    localStorage.setItem('access_token', token);
+    localStorage.setItem('role', role);
+
+    
+
+     login(token);
+
+    const redirectionPath = role?.toLowerCase() === 'admin' ? '/usuarios' : '/painel-noticias';
+   
+   navigate(redirectionPath);
+
+    toast({
+      title: 'Login realizado com sucesso',
+      description: 'Você será redirecionado...',
+      status: 'success',
+      duration: 3000,
+      isClosable: true,
+      position: 'top',
+    });
+
+   
+   
+
+  } catch (err) {
+    const error = err as Error;
+    const message = error.message || 'Erro inesperado. Tente novamente.';
+
+    console.error('Erro no try/catch do login:', error);
+
+    toast({
+      title: 'Erro ao entrar',
+      description: message,
+      status: 'error',
+      duration: 4000,
+      isClosable: true,
+      position: 'top',
+    });
+  } finally {
+    
+    setIsLoading(false);
+  }
+};
+
 
   const handleOpenReset = () => {
     setEmailReset('');
@@ -183,13 +243,13 @@ const LoginPage: React.FC = () => {
           </InputGroup>
 
           <Button
-            colorScheme="blue"
+             backgroundColor="#FFD700"
             loadingText="Entrando"
             onClick={handleLogin}
              mt={2}
             _hover={{
-              bg: 'blue.700',         
-              boxShadow: '0 4px 14px rgba(66, 153, 225, 0.3)', 
+              backgroundColor: '#e6c200',         
+              boxShadow: '0 4px 14px rgb(236, 234, 88)', 
               transform: 'scale(1.03)', 
             }}
             >
@@ -214,7 +274,7 @@ const LoginPage: React.FC = () => {
             color="white"
             borderColor="white"
             _hover={{ bg: 'whiteAlpha.300' }}
-            onClick={() => navigate('/CadastroTorcedor')}
+            onClick={() => navigate('/cadastro-torcedor')}
           >
             CRIAR MINHA CONTA
           </Button>

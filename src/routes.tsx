@@ -1,5 +1,5 @@
 import { Navigate, Route, Routes } from "react-router-dom";
-import PrivateRoute from "./private/PrivateRoute"; 
+import PrivateRoute from "../src/private/PrivateRoute";
 import App from "./App";
 import About from "./pages/About/About";
 import ContactUs from "./pages/ContactUs/ContactUs";
@@ -15,7 +15,10 @@ import LiveMatchPage from "./pages/LiveMatchPage/LiveMatchPage";
 import PlayersList from "./pages/ListaPlayer/ListaPlayer";
 import GamerList from "./pages/ListaGamer/index";
 import ListTimes from "./pages/ListaTimes/ListaTimes";
-// import Teams from "./pages/Teams/Teams";
+import RequireRole from "../src/components/Auth/RequireRole";
+import Profiles from "../src/pages/Profiles/Profiles";
+import TournamentsList from "./pages/TournamentsList/TournamentsList";
+
 
 export const AppRoutes = () => {
   return (
@@ -29,14 +32,16 @@ export const AppRoutes = () => {
     <Route path="patrocinadores-parceiros" element={<Sponsors />} />
     <Route path="e-sports" element={<ESports />} />
     <Route path="contato" element={<ContactUs />} />
-    <Route path="Bracket" element={<Bracket />} />
-    <Route path="LoginPage" element={<LoginPage/>}/>
-    <Route path="CadastroTorcedor" element={<CadastroTorcedor/>}/>
+    <Route path="chaveamento" element={<Bracket />} />
+    <Route path="login" element={<LoginPage/>}/>
+    <Route path="cadastro-torcedor" element={<CadastroTorcedor/>}/>
     <Route path="CadastroGamer" element={<CadastroGamer/>}/>
-    <Route path="LiveMatchPage" element={<LiveMatchPage/>}/>
-    <Route path="PlayersList" element={<PlayersList/>}/>
-    <Route path="GamerList" element={<GamerList/>}/>
-     <Route path="ListTimes" element={<ListTimes/>}/>
+    <Route path="torneio" element={<TournamentsList/>}/>
+    <Route path="LiveMatchPage"element={<RequireRole allowedRoles={["admin", "player"]}><LiveMatchPage /></RequireRole>}/>
+    <Route path="usuarios"element={<RequireRole allowedRoles={["admin", "player"]}><PlayersList /></RequireRole>}/>
+    <Route path="jogadores" element={<RequireRole allowedRoles={["admin", "player"]}><GamerList /></RequireRole>}/>
+    <Route path="times"element={<PrivateRoute><RequireRole allowedRoles={["admin", "player"]}><ListTimes /></RequireRole></PrivateRoute>}/>
+    <Route path="perfil"element={<PrivateRoute><RequireRole allowedRoles={["admin", "player"]}><Profiles /></RequireRole></PrivateRoute>}/>
     <Route path="*" element={<Navigate to="/" />} />
   </Route>
 </Routes>
