@@ -20,6 +20,7 @@ import {
   ModalHeader,
   ModalBody,
   ModalFooter,
+  useToast
 } from '@chakra-ui/react';
 import { useNavigate } from 'react-router-dom';
 import { ViewIcon, ViewOffIcon } from '@chakra-ui/icons';
@@ -55,7 +56,7 @@ function validarCPF(cpf: string): boolean {
 type FormDataType = {
   nome: string;
   email: string;
-  cpf: string;
+  // cpf: string;
   nascimento: string;
   telefone: string;
   senha: string;
@@ -68,14 +69,14 @@ export default function CadastroTorcedorPage() {
 
   const [showPassword, setShowPassword] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(false);
-  const [cpfError, setCpfError] = useState<string>('');
+  // const [cpfError, setCpfError] = useState<string>('');
   const [errorMessage, setErrorMessage] = useState<string>('');
   const { isOpen: showConfirmModal, onOpen, onClose } = useDisclosure();
+  const toast = useToast();
 
   const [formData, setFormData] = useState<FormDataType>({
     nome: '',
     email: '',
-    cpf: '',
     nascimento: '',
     telefone: '',
     senha: '',
@@ -95,98 +96,105 @@ export default function CadastroTorcedorPage() {
     navigate('/LoginPage');
   };
 
-  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
+  e.preventDefault();
 
-    if (!validarCPF(formData.cpf)) {
-      setCpfError('CPF inválido');
-      return;
+  // if (!validarCPF(formData.cpf)) {
+  //   setCpfError("CPF inválido");
+  //   return;
+  // }
+
+  if (formData.senha !== formData.confirmarSenha) {
+    setErrorMessage("As senhas não coincidem.");
+    return;
+  }
+
+  setIsLoading(true);
+
+  try {
+    // const signupResponse = await fetch("https://yksggzzgvnocuwzmdyda.supabase.co/auth/v1/signup", {
+    //   method: "POST",
+    //   headers: {
+    //     apikey:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlrc2dnenpndm5vY3V3em1keWRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDc4NDEwNTYsImV4cCI6MjA2MzQxNzA1Nn0.Ulj2yhrvJarDkCEK4zONq2N8z75tyf6ZcRf8K959H3Q",
+    //     "Content-Type": "application/json",
+    //   },
+    //   body: JSON.stringify({
+    //     email: formData.email,
+    //     password: formData.senha,
+    //   }),
+    // }); 
+
+    // const signupData = await signupResponse.json();
+    // console.log("Signup response:", signupData);
+
+    // if (!signupResponse.ok) {
+    //   throw new Error(signupData.error_description || signupData.error || "Erro ao cadastrar.");
+    // }
+
+    // // Se email ainda não foi confirmado
+    // if (!signupData.access_token) {
+    //   console.log("Usuário criado, aguardando verificação de e-mail.");
+    //   onOpen();
+    //   return;
+    // }
+
+    //    console.log("Dados a inserir no perfil:", {
+    //   name: formData.nome,
+    //   mail: formData.email,
+    //   birthday: formData.nascimento,
+    //   phone: formData.telefone,
+    //   cpf: formData.cpf,
+    //   user_id: signupData.user.id,
+    // });
+
+    const profileResponse = await fetch("https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/users", {
+      method: "POST",
+      headers: {
+        apikey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlrc2dnenpndm5vY3V3em1keWRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDc4NDEwNTYsImV4cCI6MjA2MzQxNzA1Nn0.Ulj2yhrvJarDkCEK4zONq2N8z75tyf6ZcRf8K959H3Q",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        name: formData.nome,
+        mail: formData.email,
+        birthday: formData.nascimento,
+        phone: formData.telefone,
+        password: formData.senha,
+        role: "player",
+      }),
+    });
+
+    let profileData = null;
+    const contentType = profileResponse.headers.get("content-type");
+
+    if (contentType && contentType.includes("application/json")) {
+      profileData = await profileResponse.json();
+      console.log("Profile response:", profileData);
     } else {
-      setCpfError('');
+      console.log("Resposta sem corpo JSON");
+    } 
+    
+    if (!profileResponse.ok) {
+      throw new Error("Erro ao salvar dados do usuário.");
     }
 
-    if (formData.senha !== formData.confirmarSenha) {
-      setErrorMessage('As senhas não coincidem.');
-      return;
-    } else {
-      setErrorMessage('');
-    }
+   toast({
+      title: "Cadastro realizado com sucesso!",
+      description: "Seus dados foram salvos com sucesso.",
+      status: "success",
+      duration: 5000,
+      isClosable: true,
+      position: "bottom", 
+    });
 
-    setIsLoading(true);
+    onOpen(); 
 
-    try {
-      const signupResponse = await fetch(
-        'https://yksggzzgvnocuwzmdyda.supabase.co/auth/v1/signup',
-        {
-          method: 'POST',
-          headers: {
-            apikey:
-              'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlrc2dnenpndm5vY3V3em1keWRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDc4NDEwNTYsImV4cCI6MjA2MzQxNzA1Nn0.Ulj2yhrvJarDkCEK4zONq2N8z75tyf6ZcRf8K959H3Q',
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            email: formData.email,
-            password: formData.senha,
-            options: {
-              data: {
-                name: formData.nome,
-                birthday: formData.nascimento,
-                phone: formData.telefone,
-              },
-            },
-          }),
-        }
-      );
-
-      const signupData = await signupResponse.json();
-
-      if (!signupResponse.ok) {
-        const msg =
-          signupData.error_description ||
-          signupData.error ||
-          'Erro ao cadastrar usuário';
-        throw new Error(msg);
-      }
-
-      if (!signupData.access_token) {
-        setIsLoading(true);
-        onOpen();
-        return;
-      }
-
-      const profileResponse = await fetch(
-        'https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/users',
-        {
-          method: 'POST',
-          headers: {
-            apikey:
-              'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlrc2dnenpndm5vY3V3em1keWRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDc4NDEwNTYsImV4cCI6MjA2MzQxNzA1Nn0.Ulj2yhrvJarDkCEK4zONq2N8z75tyf6ZcRf8K959H3Q',
-            Authorization: `Bearer ${signupData.access_token}`,
-            'Content-Type': 'application/json',
-            Prefer: 'return=representation',
-          },
-          body: JSON.stringify({
-            name: formData.nome,
-            mail: formData.email,
-            birthday: formData.nascimento,
-            phone: formData.telefone,
-            password: formData.senha,
-          }),
-        }
-      );
-
-      if (!profileResponse.ok) {
-        throw new Error('Erro ao salvar dados adicionais do usuário.');
-      }
-
-      alert('Cadastro realizado com sucesso! Faça login.');
-      navigate('/LoginPage');
     } catch (error: any) {
+      console.error("Erro no cadastro:", error);
       setErrorMessage(error.message);
     } finally {
-
+      setIsLoading(false);
     }
-  };
+};
 
   return (
     <Box
@@ -209,25 +217,32 @@ export default function CadastroTorcedorPage() {
           color="#fff"
           boxShadow="lg"
           marginTop="16px"
+          sx={{
+            '& label[data-asterisk]': { display: 'none' },
+          }}
         >
           <Box textAlign="center" mb={4}>
             <Image src={Logo} alt="Avaí F.C." boxSize="80px" mx="auto" />
             <Text fontSize="lg" mt={2}>
-              CADASTRO DE TORCEDOR
+              CADASTRO DE USUARIO
             </Text>
           </Box>
           <form onSubmit={handleSubmit}>
-            <FormControl isRequired mb={3}>
-              <FormLabel color="#ccc">Nome completo</FormLabel>
+            <FormControl isRequired  mb={3}>
+              <FormLabel color="#ccc" sx={{ '&::after': { display: 'none' } }} >Nome completo</FormLabel>
               <Input
                 name="nome"
                 value={formData.nome}
                 onChange={handleChange}
-                color="#fff"
-                focusBorderColor="#0074cc"
-                bg="transparent"
-              />
-            </FormControl>
+                 bg="rgba(255, 255, 255, 0.1)"
+                color="white"
+                _placeholder={{ color: 'gray.300' }}
+                _hover={{
+                    bg: 'blue.800',  
+                    color: 'grey.200', 
+                  }}
+                  />
+                </FormControl>
 
             <FormControl isRequired mb={3}>
               <FormLabel color="#ccc">E-mail</FormLabel>
@@ -236,26 +251,34 @@ export default function CadastroTorcedorPage() {
                 type="email"
                 value={formData.email}
                 onChange={handleChange}
-                color="#fff"
-                focusBorderColor="#0074cc"
-                bg="transparent"
-              />
+                 bg="rgba(255, 255, 255, 0.1)"
+                color="white"
+                _placeholder={{ color: 'gray.300' }}
+                _hover={{
+                    bg: 'blue.800',  
+                    color: 'grey.200', 
+                  }}
+                  />
             </FormControl>
 
-            <FormControl isRequired mb={3} isInvalid={!!cpfError}>
+            {/* <FormControl isRequired mb={3} isInvalid={!!cpfError}>
               <FormLabel color="#ccc">CPF</FormLabel>
               <Input
                 name="cpf"
                 value={formData.cpf}
                 onChange={handleChange}
-                color="#fff"
-                focusBorderColor="#0074cc"
-                bg="transparent"
+                 bg="rgba(255, 255, 255, 0.1)"
+                color="white"
+                _placeholder={{ color: 'gray.300' }}
+                _hover={{
+                    bg: 'blue.800',  
+                    color: 'grey.200', 
+                  }}
               />
               {cpfError && (
                 <FormErrorMessage>{cpfError}</FormErrorMessage>
               )}
-            </FormControl>
+            </FormControl> */}
 
             <FormControl isRequired mb={3}>
               <FormLabel color="#ccc" htmlFor="nascimento">
@@ -280,11 +303,15 @@ export default function CadastroTorcedorPage() {
                 name="telefone"
                 value={formData.telefone}
                 onChange={handleChange}
-                color="#fff"
-                focusBorderColor="#0074cc"
-                bg="transparent"
-              />
-            </FormControl>
+                 bg="rgba(255, 255, 255, 0.1)"
+                  color="white"
+                  _placeholder={{ color: 'gray.300' }}
+                  _hover={{
+                      bg: 'blue.800',  
+                      color: 'grey.200', 
+                  }}
+                  />
+                </FormControl>
 
             <FormControl isRequired mb={3}>
               <FormLabel color="white">Senha</FormLabel>
@@ -294,11 +321,15 @@ export default function CadastroTorcedorPage() {
                   type={showPassword ? 'text' : 'password'}
                   value={formData.senha}
                   onChange={handleChange}
-                  color="#fff"
-                  focusBorderColor="#0074cc"
-                  bg="transparent"
-                />
-                <InputRightElement>
+                   bg="rgba(255, 255, 255, 0.1)"
+                  color="white"
+                  _placeholder={{ color: 'gray.300' }}
+                  _hover={{
+                      bg: 'blue.800',  
+                      color: 'grey.200', 
+                    }}
+                  />
+                  <InputRightElement>
                   <Button
                     size="sm"
                     onClick={togglePasswordVisibility}
@@ -312,15 +343,19 @@ export default function CadastroTorcedorPage() {
             </FormControl>
 
             <FormControl isRequired mb={3}>
-              <FormLabel color="#ccc">Confirmar senha</FormLabel>
+              <FormLabel color="#ccc" _after={{ content: '""', display: 'none' }}>Confirmar senha</FormLabel>
               <Input
                 name="confirmarSenha"
                 type={showPassword ? 'text' : 'password'}
                 value={formData.confirmarSenha}
                 onChange={handleChange}
-                color="#fff"
-                focusBorderColor="#0074cc"
-                bg="transparent"
+                bg="rgba(255, 255, 255, 0.1)"
+                  color="white"
+                  _placeholder={{ color: 'gray.300' }}
+                  _hover={{
+                      bg: 'blue.800',  
+                      color: 'grey.200', 
+                    }}
               />
             </FormControl>
 
@@ -332,12 +367,12 @@ export default function CadastroTorcedorPage() {
 
             <Button
                type="submit"
-                colorScheme="blue"
+               backgroundColor="#FFD700"
                 loadingText="Entrando"
                 mt={2}
                 _hover={{
-                  bg: 'blue.700',
-                  boxShadow: '0 4px 14px rgba(66, 153, 225, 0.3)',
+                  bg: '#e6c200',
+                  boxShadow: '0 4px 14px rgb(236, 234, 88)',
                   transform: 'scale(1.03)',
                 }}
             >
@@ -349,7 +384,7 @@ export default function CadastroTorcedorPage() {
               color="white"
               borderColor="white"
               _hover={{ bg: 'whiteAlpha.300' }}
-              onClick={() => navigate('/LoginPage')}
+              onClick={() => navigate('/login')}
             >
               Ir para login
             </Button>
@@ -357,7 +392,7 @@ export default function CadastroTorcedorPage() {
         </Box>
       </Container>
 
-     <Modal isOpen={showConfirmModal} onClose={handleCloseModal} isCentered>
+     {/* <Modal isOpen={showConfirmModal} onClose={handleCloseModal} isCentered>
       <ModalOverlay />
       <ModalContent bg="white">
         <ModalHeader>Confirme seu e-mail</ModalHeader>
@@ -372,7 +407,7 @@ export default function CadastroTorcedorPage() {
           </Button>
         </ModalFooter>
       </ModalContent>
-    </Modal>
+    </Modal> */}
     </Box>
   );
 }

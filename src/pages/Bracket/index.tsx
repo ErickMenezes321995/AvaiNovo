@@ -253,9 +253,9 @@ const Bracket: React.FC = () => {
   useEffect(() => {
     const handleScroll = () => {
       if (window.scrollY > 50) {
-        setBgColor("rgba(41, 5, 247, 0.3)"); // cor ao rolar
+        setBgColor("rgba(41, 5, 247, 0.3)"); 
       } else {
-        setBgColor(theme.colors.blue[600]); // cor padrão
+        setBgColor(theme.colors.blue[600]); 
       }               
     };
 
@@ -263,7 +263,7 @@ const Bracket: React.FC = () => {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  // Vai para a página ao vivo da partida se estiver AO VIVO
+
   const handleMatchClick = (clickedMatch: Match) => {
     if (!clickedMatch.isLive) return;
     navigate(`/live-match/${clickedMatch.id}`, { state: { match: clickedMatch } });

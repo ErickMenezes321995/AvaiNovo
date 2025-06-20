@@ -23,7 +23,7 @@ const ContactUs = () => {
 
   const handleClick = () => {
     setLoading(true);
-    // Simula uma ação assíncrona
+  
     setTimeout(() => {
       setLoading(false);
       alert("Ação finalizada!");
@@ -76,7 +76,7 @@ const ContactUs = () => {
           </Box>
 
           <Flex marginTop="2em">
-            <SocialMedia />
+            <SocialMedia isFooter />
           </Flex>
         </Box>
       </Flex>
