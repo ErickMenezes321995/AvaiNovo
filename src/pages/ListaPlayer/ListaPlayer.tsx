@@ -311,37 +311,39 @@ const formatPhone = (value: string): string => {
   }
   };
 
-  return (
-    <Sidebar>
-      <Box
-        p={8}
-        bg={bg}
-        minHeight="100vh"
-        width="100vw"
-        color={accent}
-        fontFamily="'Orbitron', sans-serif"
-        marginTop="30px"
+ return (
+  <Sidebar>
+    <Box
+      p={8}
+      bg={bg}
+      minHeight="100vh"
+      width="100%"
+      maxWidth="100vw"
+      overflowX="hidden"
+      color={accent}
+      fontFamily="'Orbitron', sans-serif"
+      marginTop="30px"
+    >
+      <Flex
+        direction={{ base: "column", md: "row" }}
+        justify="space-between"
+        align={{ base: "flex-start", md: "center" }}
+        mb={6}
+        gap={4}
+        flexWrap="wrap"
       >
-        <Flex
-          direction={{ base: "column", md: "row" }}
-          justify="space-between"
-          align={{ base: "flex-start", md: "center" }}
-          mb={6}
-          gap={4}
+        <Heading
+          fontSize={{ base: "2xl", md: "4xl" }}
+          letterSpacing="widest"
+          color={accent}
+          fontWeight="extrabold"
+          textTransform="uppercase"
+          textShadow="2px 2px 4px rgba(0, 0, 0, 0.4)"
         >
-         <Heading
-            fontSize={{ base: "2xl", md: "4xl" }}
-            letterSpacing="widest"
-            color={accent}
-            fontWeight="extrabold"
-            textTransform="uppercase"
-            textShadow="2px 2px 4px rgba(0, 0, 0, 0.4)"
-            fontFamily="'Orbitron', sans-serif"
-          >
-            Avaí Sports
-          </Heading>
+          Avaí Sports
+        </Heading>
 
-         <Button
+        <Button
           leftIcon={<AddIcon />}
           bg={buttonBg}
           color="#003d99"
@@ -349,155 +351,159 @@ const formatPhone = (value: string): string => {
           size="md"
           fontWeight="bold"
           boxShadow={`0 0 10px ${buttonBg}aa`}
-          onClick={onAddOpen}  
+          onClick={onAddOpen}
         >
           Novo Usuario
         </Button>
-        </Flex>
+      </Flex>
 
-        <Box borderWidth="1px" borderRadius="lg" overflow="hidden" bg={tableBg} borderColor={borderColor} boxShadow={`0 0 20px ${accent}55`}>
-          <Box overflowX="auto">
-            {loading ? (
-              <Flex justify="center" align="center" p={8}>
-                <Spinner size="xl" color={accent} />
-              </Flex>
-            ) : (
-              <Table variant="simple" size="md">
-                <Thead bg={accent + "22"} borderBottom={`2px solid ${accent}`}>
-                  <Tr>
-                    <Th color={accent}>ID</Th>
-                    <Th color={accent}>Nome</Th>
-                    <Th color={accent}>Email</Th>
-                    <Th color={accent}>Data de Nascimento</Th>
-                    <Th color={accent}>Telefone</Th>
-                    <Th color={accent}>Criado em</Th>
-                    <Th color={accent}>Ações</Th>
+      <Box
+        borderWidth="1px"
+        borderRadius="lg"
+        overflow="hidden"
+        bg={tableBg}
+        borderColor={borderColor}
+        boxShadow={`0 0 20px ${accent}55`}
+      >
+        <Box overflowX="auto">
+          {loading ? (
+            <Flex justify="center" align="center" p={8}>
+              <Spinner size="xl" color={accent} />
+            </Flex>
+          ) : (
+            <Table variant="simple" size="md" minWidth="800px">
+              <Thead bg={accent + "22"} borderBottom={`2px solid ${accent}`}>
+                <Tr>
+                  <Th color={accent}>ID</Th>
+                  <Th color={accent}>Nome</Th>
+                  <Th color={accent}>Email</Th>
+                  <Th color={accent}>Data de Nascimento</Th>
+                  <Th color={accent}>Telefone</Th>
+                  <Th color={accent}>Criado em</Th>
+                  <Th color={accent}>Ações</Th>
+                </Tr>
+              </Thead>
+              <Tbody>
+                {players.map((player, idx) => (
+                  <Tr
+                    key={player.id}
+                    _hover={{ bg: accent + "22", cursor: "pointer" }}
+                    bg={idx % 2 === 0 ? "#004080" : "transparent"}
+                    transition="background-color 0.3s"
+                  >
+                    <Td>{player.id}</Td>
+                    <Td fontWeight="semibold" color={accent}>{player.name}</Td>
+                    <Td>{player.mail || "-"}</Td>
+                    <Td>{player.birthday || "-"}</Td>
+                    <Td>{player.phone || "-"}</Td>
+                    <Td>{player.created_at ? player.created_at.slice(0, 16).replace("T", " ") : "-"}</Td>
+                    <Td>
+                      <Button
+                        size="sm"
+                        bg="#FFD700"
+                        color="#003d99"
+                        _hover={{ bg: "#e6c200" }}
+                        onClick={() => {
+                          setSelectedPlayer(player);
+                          onOpen();
+                        }}
+                      >
+                        Editar
+                      </Button>
+                    </Td>
                   </Tr>
-                </Thead>
-                <Tbody>
-                  {players.map((player, idx) => (
-                    <Tr
-                      key={player.id}
-                      _hover={{ bg: accent + "22", cursor: "pointer" }}
-                      bg={idx % 2 === 0 ? "#004080" : "transparent"}
-                      transition="background-color 0.3s"
-                    >
-                      <Td>{player.id}</Td>
-                      <Td fontWeight="semibold" color={accent}>{player.name}</Td>
-                      <Td>{player.mail || "-"}</Td>
-                      <Td>{player.birthday || "-"}</Td>
-                      <Td>{player.phone || "-"}</Td>
-                      {/* <Td>{player.password || "-"}</Td> */}
-                      <Td>{player.created_at ? player.created_at.slice(0, 16).replace("T", " ") : "-"}</Td>
-                      <Td>
-                        <Button
-                          size="sm"
-                          bg="#FFD700" 
-                          color="#003d99"
-                          _hover={{ bg: "#e6c200" }} 
-                          onClick={() => {
-                            setSelectedPlayer(player);
-                            onOpen();
-                          }}
-                        >
-                          Editar
-                        </Button>
-                      </Td>
-                    </Tr>
-                  ))}
-                </Tbody>
-              </Table>
-            )}
-          </Box>
+                ))}
+              </Tbody>
+            </Table>
+          )}
         </Box>
+      </Box>
 
-        <Text mt={4} fontSize="sm" color={accent + "cc"} textAlign="center">
-          &copy; 2025 Campeonato Avaí Sports. Todos os direitos reservados.
-        </Text>
+      <Text mt={4} fontSize="sm" color={accent + "cc"} textAlign="center">
+        &copy; 2025 Campeonato Avaí Sports. Todos os direitos reservados.
+      </Text>
 
-        <Modal isOpen={isOpen} onClose={onClose} isCentered>
-          <ModalOverlay />
-          <ModalContent borderRadius="lg" p={4}>
-            <ModalHeader bg="rgba(7, 111, 214, 0.7)" color="white" borderTopRadius="lg">
-              Editar Usuario
-            </ModalHeader>
-            <ModalCloseButton color="white" />
-            <ModalBody mt={4}>
-              <FormControl mb={4}>
-                <FormLabel>Nome</FormLabel>
+      {/* Modal de Edição */}
+      <Modal isOpen={isOpen} onClose={onClose} isCentered>
+        <ModalOverlay />
+        <ModalContent borderRadius="lg" p={4}>
+          <ModalHeader bg="rgba(7, 111, 214, 0.7)" color="white" borderTopRadius="lg">
+            Editar Usuario
+          </ModalHeader>
+          <ModalCloseButton color="white" />
+          <ModalBody mt={4}>
+            <FormControl mb={4}>
+              <FormLabel>Nome</FormLabel>
+              <Input
+                value={selectedPlayer?.name || ""}
+                onChange={(e) =>
+                  setSelectedPlayer((prev) => prev ? { ...prev, name: e.target.value } : null)
+                }
+              />
+            </FormControl>
+            <FormControl mb={4}>
+              <FormLabel>E-mail</FormLabel>
+              <Input
+                value={selectedPlayer?.mail || ""}
+                onChange={(e) =>
+                  setSelectedPlayer((prev) => prev ? { ...prev, mail: e.target.value } : null)
+                }
+              />
+            </FormControl>
+            <FormControl mb={4}>
+              <FormLabel>Data de Nascimento</FormLabel>
+              <Input
+                type="date"
+                value={selectedPlayer?.birthday || ""}
+                onChange={(e) =>
+                  setSelectedPlayer((prev) => prev ? { ...prev, birthday: e.target.value } : null)
+                }
+              />
+            </FormControl>
+            <FormControl>
+              <FormLabel>Telefone</FormLabel>
+              <Input
+                type="text"
+                value={selectedPlayer?.phone ?? ""}
+                onChange={(e) => {
+                  const formatted = formatPhone(e.target.value);
+                  setSelectedPlayer((prev) => prev ? { ...prev, phone: formatted } : null);
+                }}
+                maxLength={15}
+              />
+            </FormControl>
+            <FormControl mb={4}>
+              <FormLabel>Senha</FormLabel>
+              <InputGroup>
                 <Input
-                  value={selectedPlayer?.name || ""}
+                  type={showPassword ? "text" : "password"}
+                  value={selectedPlayer?.password || ""}
                   onChange={(e) =>
-                    setSelectedPlayer((prev) => prev ? { ...prev, name: e.target.value } : null)
+                    setSelectedPlayer((prev) =>
+                      prev ? { ...prev, password: e.target.value } : null
+                    )
                   }
                 />
-              </FormControl>
-              <FormControl mb={4}>
-                <FormLabel>E-mail</FormLabel>
-                <Input
-                  value={selectedPlayer?.mail || ""}
-                  onChange={(e) =>
-                    setSelectedPlayer((prev) => prev ? { ...prev, mail: e.target.value } : null)
-                  }
-                />
-              </FormControl>
-              <FormControl mb={4}>
-                <FormLabel>Data de Nascimento</FormLabel>
-                <Input
-                  type="date"
-                  value={selectedPlayer?.birthday || ""}
-                  onChange={(e) =>
-                    setSelectedPlayer((prev) => prev ? { ...prev, birthday: e.target.value } : null)
-                  }
-                />
-              </FormControl>
-              <FormControl>
-                <FormLabel>Telefone</FormLabel>
-                 <Input 
-                  type="text"
-                  value={selectedPlayer?.phone ?? ""}
-                  onChange={(e) => {
-                    const formatted = formatPhone(e.target.value);
-                    console.log("Formatted phone:", formatted);
-                    setSelectedPlayer((prev) => prev ? { ...prev, phone: formatted } : null);
-                  }}
-                  maxLength={15}
-                />
-              </FormControl>
-                <FormControl mb={4}>
-                <FormLabel>Senha</FormLabel>
-                <InputGroup>
-                  <Input
-                    type={showPassword ? "text" : "password"}
-                    value={selectedPlayer?.password || ""}
-                    onChange={(e) =>
-                      setSelectedPlayer((prev) =>
-                        prev ? { ...prev, password: e.target.value } : null
-                      )
-                    }
+                <InputRightElement>
+                  <IconButton
+                    aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
+                    icon={showPassword ? <HiEyeOff /> : <HiEye />}
+                    onClick={toggleShowPassword}
+                    size="sm"
+                    variant="ghost"
                   />
-                  <InputRightElement>
-                    <IconButton
-                      aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
-                      icon={showPassword ? <HiEyeOff /> : <HiEye />}
-                      onClick={toggleShowPassword}
-                      size="sm"
-                      variant="ghost"
-                    />
-                  </InputRightElement>
-                </InputGroup>
-              </FormControl>
-            </ModalBody>
-            <ModalFooter gap={3}>
-              <Button colorScheme="yellow" onClick={handleSave}>Salvar</Button>
-              <Button colorScheme="red" onClick={onDeleteAlertOpen}>
-              Deletar Usuário
-            </Button>
-            </ModalFooter>
-          </ModalContent>
-        </Modal>
+                </InputRightElement>
+              </InputGroup>
+            </FormControl>
+          </ModalBody>
+          <ModalFooter gap={3}>
+            <Button colorScheme="yellow" onClick={handleSave}>Salvar</Button>
+            <Button colorScheme="red" onClick={onDeleteAlertOpen}>Deletar Usuário</Button>
+          </ModalFooter>
+        </ModalContent>
+      </Modal>
 
-     
+      {/* Modal de Adição */}
       <Modal isOpen={isAddModalOpen} onClose={onAddClose} isCentered>
         <ModalOverlay />
         <ModalContent borderRadius="lg" p={4}>
@@ -531,37 +537,36 @@ const formatPhone = (value: string): string => {
             <FormControl>
               <FormLabel>Telefone</FormLabel>
               <Input
-                  type="text"
-                  value={newPlayer.phone}
-                  onChange={(e) => {
-                    const formatted = formatPhone(e.target.value);
-                    console.log("Formatted phone:", formatted);
-                    setNewPlayer((prev) => ({ ...prev, phone: formatted }));
-                  }}
-                  maxLength={15}
-                />
+                type="text"
+                value={newPlayer.phone}
+                onChange={(e) => {
+                  const formatted = formatPhone(e.target.value);
+                  setNewPlayer((prev) => ({ ...prev, phone: formatted }));
+                }}
+                maxLength={15}
+              />
             </FormControl>
-             <FormControl mb={4}>
-      <FormLabel>Senha</FormLabel>
-      <InputGroup>
-        <Input
-          type={showPassword ? "text" : "password"}
-          value={newPlayer.password}
-          onChange={(e) =>
-            setNewPlayer((prev) => ({ ...prev, password: e.target.value }))
-          }
-        />
-        <InputRightElement>
-          <IconButton
-            aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
-            icon={showPassword ? <HiEyeOff /> : <HiEye />}
-            onClick={toggleShowPassword}
-            size="sm"
-            variant="ghost"
-          />
-        </InputRightElement>
-      </InputGroup>
-    </FormControl>
+            <FormControl mb={4}>
+              <FormLabel>Senha</FormLabel>
+              <InputGroup>
+                <Input
+                  type={showPassword ? "text" : "password"}
+                  value={newPlayer.password}
+                  onChange={(e) =>
+                    setNewPlayer((prev) => ({ ...prev, password: e.target.value }))
+                  }
+                />
+                <InputRightElement>
+                  <IconButton
+                    aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
+                    icon={showPassword ? <HiEyeOff /> : <HiEye />}
+                    onClick={toggleShowPassword}
+                    size="sm"
+                    variant="ghost"
+                  />
+                </InputRightElement>
+              </InputGroup>
+            </FormControl>
           </ModalBody>
           <ModalFooter>
             <Button colorScheme="yellow" onClick={handleAddSave}>Adicionar</Button>
@@ -569,39 +574,38 @@ const formatPhone = (value: string): string => {
         </ModalContent>
       </Modal>
 
+      {/* Alerta de exclusão */}
       <AlertDialog isOpen={isDeleteAlertOpen} leastDestructiveRef={cancelRef} onClose={onDeleteAlertClose}>
-          <AlertDialogOverlay>
-            <AlertDialogContent>
-              <AlertDialogHeader fontSize="lg" fontWeight="bold">
-                Confirmar Exclusão
-              </AlertDialogHeader>
+        <AlertDialogOverlay />
+        <AlertDialogContent>
+          <AlertDialogHeader fontSize="lg" fontWeight="bold">
+            Confirmar Exclusão
+          </AlertDialogHeader>
+          <AlertDialogBody>
+            Tem certeza que deseja excluir este usuário? Essa ação não pode ser desfeita.
+          </AlertDialogBody>
+          <AlertDialogFooter>
+            <Button colorScheme="yellow" ref={cancelRef} onClick={onDeleteAlertClose}>
+              Cancelar
+            </Button>
+            <Button
+              colorScheme="red"
+              ml={3}
+              onClick={async () => {
+                await handleDelete();
+                onDeleteAlertClose();
+                onClose();
+              }}
+            >
+              Deletar
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </Box>
+  </Sidebar>
+);
 
-              <AlertDialogBody>
-                Tem certeza que deseja excluir este usuário? Essa ação não pode ser desfeita.
-              </AlertDialogBody>
-
-              <AlertDialogFooter>
-                <Button  colorScheme="yellow" ref={cancelRef} onClick={onDeleteAlertClose}>
-                  Cancelar
-                </Button>
-              <Button
-                  colorScheme="red"
-                  ml={3}
-                  onClick={async () => {
-                    await handleDelete(); 
-                    onDeleteAlertClose();
-                    onClose();
-                  }}
-                >
-                  Deletar
-                </Button>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialogOverlay>
-        </AlertDialog>
-      </Box>
-    </Sidebar>
-  );
 };
 
 

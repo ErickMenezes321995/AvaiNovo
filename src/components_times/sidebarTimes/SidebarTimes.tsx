@@ -7,7 +7,7 @@ import {
   IconButton,
   useDisclosure,
   VStack,
-  Text,
+  Text, 
   Link,
   Tooltip,
   Flex,

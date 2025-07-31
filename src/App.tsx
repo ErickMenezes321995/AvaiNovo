@@ -1,36 +1,49 @@
 import { Outlet, useLocation } from "react-router-dom";
 import Header from "./components/Header/Header";
-import { Box } from "@chakra-ui/react";
 import Footer from "./components/Footer/Footer";
+import { Box } from "@chakra-ui/react";
 import { useEffect } from "react";
 
 function App() {
   const location = useLocation();
 
-useEffect(() => {
-  window.scrollTo(0, 0);
-}, [location.pathname]);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [location.pathname]);
 
-const normalizedPath = location.pathname.toLowerCase().replace(/\/$/, "");
+  const normalizedPath = location.pathname.toLowerCase().replace(/\/$/, "");
 
-const hideHeaderFooterPaths = [
-  "/chaveamento",
-  "/cadastro-torcedor",
-  "/login",
-  "/cadastrogamer",
-  "/LiveMatchPage",
-  "/usuarios",
-  "/jogadores",
-  "/times",
-  "/perfil",
-  "/torneio"
-];
+ 
+  const fixedPaths = [
+    "/cadastro-torcedor",
+    "/login",
+    "/cadastrogamer",
+    "/livematchpage",
+    "/usuarios",
+    "/jogadores",
+    "/times",
+    "/perfil",
+    "/torneio",
+  ];
 
-const hideHeaderFooter = hideHeaderFooterPaths.includes(normalizedPath);
+
+  const dynamicPatterns = [
+    /^\/torneio\/rodadas\/\d+$/,     
+    /^\/torneio\/partidas\/\d+$/,    
+    /^\/torneio\/classificacao\/\d+$/, 
+    /^\/inscricao\/\d+$/,    
+    /^\/chaveamento\/\d+$/,        
+  ];
+
+  const isHiddenRoute =
+    fixedPaths.includes(normalizedPath) ||
+    dynamicPatterns.some((regex) => regex.test(normalizedPath));
+
+    
 
   return (
     <Box minH="100vh" display="grid" gridTemplateRows="auto 1fr auto">
-      {!hideHeaderFooter && <Header />}
+      {!isHiddenRoute && <Header />}
       <Box
         marginTop={
           location.pathname === "/"
@@ -44,10 +57,9 @@ const hideHeaderFooter = hideHeaderFooterPaths.includes(normalizedPath);
       >
         <Outlet />
       </Box>
-      {!hideHeaderFooter && <Footer />}
+      {!isHiddenRoute && <Footer />}
     </Box>
   );
 }
 
 export default App;
-

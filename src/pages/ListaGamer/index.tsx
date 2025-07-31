@@ -299,7 +299,9 @@ import Sidebar from "../../components_player/sidebarPlayer/sidebarPlayer";
       p={8}
       bg={bg}
       minHeight="100vh"
-      width="100vw"
+      width="100%"
+      maxWidth="100vw"
+      overflowX="hidden"
       color={accent}
       fontFamily="'Orbitron', sans-serif"
       marginTop="30px"
@@ -310,6 +312,7 @@ import Sidebar from "../../components_player/sidebarPlayer/sidebarPlayer";
         align={{ base: "flex-start", md: "center" }}
         mb={6}
         gap={4}
+        flexWrap="wrap"
       >
         <Heading
           fontSize={{ base: "2xl", md: "4xl" }}
@@ -318,7 +321,6 @@ import Sidebar from "../../components_player/sidebarPlayer/sidebarPlayer";
           fontWeight="extrabold"
           textTransform="uppercase"
           textShadow="2px 2px 4px rgba(0, 0, 0, 0.4)"
-          fontFamily="'Orbitron', sans-serif"
         >
           Avaí Sports
         </Heading>
@@ -351,15 +353,15 @@ import Sidebar from "../../components_player/sidebarPlayer/sidebarPlayer";
               <Spinner size="xl" color={accent} />
             </Flex>
           ) : (
-            <Table variant="simple" size="md">
+            <Table variant="simple" size="md" minWidth="800px">
               <Thead bg={accent + "22"} borderBottom={`2px solid ${accent}`}>
                 <Tr>
                   <Th color={accent}>ID</Th>
-                  <Th color={accent}>Nickname</Th>
-                  <Th color={accent}>Role</Th>
-                  <Th color={accent}>Position</Th>
-                  <Th color={accent}>User ID</Th>
-                  <Th color={accent}>Team ID</Th>
+                 <Th color={accent}>Apelido</Th>
+                  <Th color={accent}>Função</Th>
+                  <Th color={accent}>Posição</Th>
+                  <Th color={accent}>ID do Usuário</Th>
+                  <Th color={accent}>ID do Time</Th>
                   <Th color={accent}>Criado em</Th>
                   <Th color={accent}>Ações</Th>
                 </Tr>
@@ -388,9 +390,9 @@ import Sidebar from "../../components_player/sidebarPlayer/sidebarPlayer";
                     <Td>
                       <Button
                         size="sm"
-                        bg="#FFD700" 
-                        color="#003d99" 
-                        _hover={{ bg: "#e6c200" }} 
+                        bg="#FFD700"
+                        color="#003d99"
+                        _hover={{ bg: "#e6c200" }}
                         onClick={() => {
                           setSelectedPlayer(player);
                           onOpen();
@@ -412,31 +414,32 @@ import Sidebar from "../../components_player/sidebarPlayer/sidebarPlayer";
       </Text>
 
       <EditPlayerModal
-      isOpen={isOpen}
-      onClose={onClose}
-      selectedPlayer={selectedPlayer}
-      setSelectedPlayer={setSelectedPlayer}
-      handleSave={handleSave}
-      onDeleteAlertOpen={onDeleteAlertOpen}
-    />
+        isOpen={isOpen}
+        onClose={onClose}
+        selectedPlayer={selectedPlayer}
+        setSelectedPlayer={setSelectedPlayer}
+        handleSave={handleSave}
+        onDeleteAlertOpen={onDeleteAlertOpen}
+      />
 
-    <AddPlayerModal
-      isOpen={isAddModalOpen}
-      onClose={onAddClose}
-      newPlayer={newPlayer}
-      setNewPlayer={setNewPlayer}
-      handleAddSave={handleAddSave}
-    />
+      <AddPlayerModal
+        isOpen={isAddModalOpen}
+        onClose={onAddClose}
+        newPlayer={newPlayer}
+        setNewPlayer={setNewPlayer}
+        handleAddSave={handleAddSave}
+      />
 
-    <DeletePlayerAlert
-      isOpen={isDeleteAlertOpen}
-      onClose={onDeleteAlertClose}
-      cancelRef={cancelRef}
-      handleDelete={handleDelete}
-    />
+      <DeletePlayerAlert
+        isOpen={isDeleteAlertOpen}
+        onClose={onDeleteAlertClose}
+        cancelRef={cancelRef}
+        handleDelete={handleDelete}
+      />
     </Box>
   </Sidebar>
 );
+
 };
 
 export default PlayersList;

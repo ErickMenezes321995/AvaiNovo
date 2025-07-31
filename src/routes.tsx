@@ -18,33 +18,39 @@ import ListTimes from "./pages/ListaTimes/ListaTimes";
 import RequireRole from "../src/components/Auth/RequireRole";
 import Profiles from "../src/pages/Profiles/Profiles";
 import TournamentsList from "./pages/TournamentsList/TournamentsList";
+import { TeamRegistrationWrapper } from "./pages/TorneioInscrição/TeamRegistrationWrapper";
+import  Partidas  from "./pages/Partidas/index";
+import Rodadas from "./pages/Rodadas/index";
 
 
 export const AppRoutes = () => {
   return (
-    <Routes>
-  <Route element={<App />}>
-    <Route index element={<Home />} />
-    <Route path="/" element={<Home />} />
-    <Route path="sobre" element={<PrivateRoute><About /></PrivateRoute>} />
-    {/* <Route path="team" element={<Teams />} /> */}
-    <Route path="noticias" element={<News />} />
-    <Route path="patrocinadores-parceiros" element={<Sponsors />} />
-    <Route path="e-sports" element={<ESports />} />
-    <Route path="contato" element={<ContactUs />} />
-    <Route path="chaveamento" element={<Bracket />} />
-    <Route path="login" element={<LoginPage/>}/>
-    <Route path="cadastro-torcedor" element={<CadastroTorcedor/>}/>
-    <Route path="CadastroGamer" element={<CadastroGamer/>}/>
-    <Route path="torneio" element={<TournamentsList/>}/>
-    <Route path="LiveMatchPage"element={<RequireRole allowedRoles={["admin", "player"]}><LiveMatchPage /></RequireRole>}/>
-    <Route path="usuarios"element={<RequireRole allowedRoles={["admin", "player"]}><PlayersList /></RequireRole>}/>
-    <Route path="jogadores" element={<RequireRole allowedRoles={["admin", "player"]}><GamerList /></RequireRole>}/>
-    <Route path="times"element={<PrivateRoute><RequireRole allowedRoles={["admin", "player"]}><ListTimes /></RequireRole></PrivateRoute>}/>
-    <Route path="perfil"element={<PrivateRoute><RequireRole allowedRoles={["admin", "player"]}><Profiles /></RequireRole></PrivateRoute>}/>
-    <Route path="*" element={<Navigate to="/" />} />
-  </Route>
-</Routes>
+  <Routes>
+    <Route element={<App />}>
+      <Route index element={<Home />} />
+      <Route path="/" element={<Home />} />
+      <Route path="sobre" element={<About />} />
+      {/* <Route path="team" element={<Teams />} /> */}
+      <Route path="noticias" element={<News />} />
+      <Route path="patrocinadores-parceiros" element={<Sponsors />} />
+      <Route path="e-sports" element={<ESports />} />
+      <Route path="contato" element={<ContactUs />} />
+      <Route path="chaveamento/:id" element={<Bracket />} />
+      <Route path="login" element={<LoginPage/>}/>
+      <Route path="cadastro-torcedor" element={<CadastroTorcedor/>}/>
+      <Route path="CadastroGamer" element={<CadastroGamer/>}/>
+      <Route path="torneio" element={<TournamentsList/>}/>
+      <Route path="LiveMatchPage"element={<RequireRole allowedRoles={["admin", "player"]}><LiveMatchPage /></RequireRole>}/>
+      <Route path="usuarios"element={<RequireRole allowedRoles={["admin", "player"]}><PlayersList /></RequireRole>}/>
+      <Route path="jogadores" element={<RequireRole allowedRoles={["admin", "player"]}><GamerList /></RequireRole>}/>
+      <Route path="times"element={<PrivateRoute><RequireRole allowedRoles={["admin", "player"]}><ListTimes /></RequireRole></PrivateRoute>}/>
+      <Route path="perfil"element={<PrivateRoute><RequireRole allowedRoles={["admin", "player"]}><Profiles /></RequireRole></PrivateRoute>}/>
+      <Route path="inscricao/:id"element={<PrivateRoute><RequireRole allowedRoles={["admin", "player"]}><  TeamRegistrationWrapper /></RequireRole></PrivateRoute>}/>
+      <Route path="/torneio/Partidas/:id" element={<PrivateRoute><RequireRole allowedRoles={["admin", "player"]}><Partidas/></RequireRole></PrivateRoute>}/>
+      <Route path="torneio/rodadas/:id" element={<PrivateRoute><RequireRole allowedRoles={["admin", "player"]}><Rodadas/></RequireRole></PrivateRoute>}/>
+      <Route path="*" element={<Navigate to="/" />} />
+    </Route>
+  </Routes>
 
   );
 };

@@ -1,0 +1,326 @@
+import React, { useState, useEffect } from "react";
+import {
+  Modal,
+  ModalOverlay,
+  ModalContent,
+  ModalHeader,
+  ModalFooter,
+  ModalBody,
+  ModalCloseButton,
+  Button,
+  Input,
+  FormControl,
+  FormLabel,
+  Select,
+  VStack,
+  HStack,
+  Textarea,
+} from "@chakra-ui/react";
+import axios from "axios";
+
+interface Match {
+  id: number;
+  round_id: number;
+  tournament_id: number;
+  team1_id: number;
+  team2_id: number;
+  scheduled_at: string;
+  location: string | null;
+  score_team1: number;
+  score_team2: number;
+  status: string;
+  winner_team_id: number | null;
+}
+
+interface MatchCreateData {
+  round_id: number;
+  tournament_id: number;
+  team1_id: number;
+  team2_id: number;
+  scheduled_at: string;
+  location: string | null;
+  score_team1: number;
+  score_team2: number;
+  status: string;
+  winner_team_id: number | null;
+}
+
+interface Team {
+  id: number;
+  name: string;
+  logo: string;
+}
+
+interface Round {
+  id: number;
+  order_number: number;
+  tournament_id: number; // ✅ Adicione isso
+}
+
+interface Tournament {
+  id: number;
+  description: string;
+}
+
+interface CriarPartidaProps {
+  isOpen: boolean;
+  onClose: () => void;
+  teams: Team[];
+  apiKey: string;
+  onCreated: (createdMatch: Match) => void;
+}
+
+const CriarPartida: React.FC<CriarPartidaProps> = ({
+  isOpen,
+  onClose,
+  teams,
+  apiKey,
+  onCreated,
+}) => {
+  const [formData, setFormData] = useState<MatchCreateData>({
+    round_id: 0,
+    tournament_id: 0,
+    team1_id: 0,
+    team2_id: 0,
+    scheduled_at: "",
+    location: "",
+    score_team1: 0,
+    score_team2: 0,
+    status: "AGENDADO",
+    winner_team_id: null,
+  });
+
+  const [rounds, setRounds] = useState<Round[]>([]);
+  const [tournaments, setTournaments] = useState<Tournament[]>([]);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const [roundsRes, tournamentsRes] = await Promise.all([
+          axios.get("https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/rounds", {
+            headers: {
+              apikey: apiKey,
+              "Content-Type": "application/json",
+              Prefer: "return=representation",
+            },
+          }),
+          axios.get("https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/tournaments", {
+            headers: {
+              apikey: apiKey,
+              "Content-Type": "application/json",
+              Prefer: "return=representation",
+            },
+          }),
+        ]);
+        setRounds(roundsRes.data);
+        setTournaments(tournamentsRes.data);
+      } catch (error) {
+        console.error("Erro ao buscar dados:", error);
+      }
+    };
+
+    if (isOpen) {
+      fetchData();
+    }
+  }, [isOpen, apiKey]);
+
+  const handleChange = (field: keyof MatchCreateData, value: any) => {
+    setFormData((prev) => ({
+      ...prev,
+      [field]: value,
+    }));
+  };
+
+  const handleCreate = async () => {
+    setLoading(true);
+
+    const winner_team_id =
+      formData.score_team1 > formData.score_team2
+        ? formData.team1_id
+        : formData.score_team2 > formData.score_team1
+        ? formData.team2_id
+        : null;
+
+    const matchToSend = { ...formData, winner_team_id };
+
+    try {
+      const response = await axios.post(
+        "https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/matches",
+        matchToSend,
+        {
+          headers: {
+            apikey: apiKey,
+            "Content-Type": "application/json",
+            Prefer: "return=representation",
+          },
+        }
+      );
+
+      onCreated(response.data[0]);
+      onClose();
+    } catch (error) {
+      console.error("Erro ao criar partida:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <Modal isOpen={isOpen} onClose={onClose} isCentered size="md">
+      <ModalOverlay />
+      <ModalContent bg="white" color="blue.900" borderRadius="2xl" p={4} boxShadow="xl">
+        <ModalHeader
+          fontSize="2xl"
+          fontWeight="bold"
+          textAlign="center"
+          color="white"
+          bg="blue"
+          borderBottom="1px solid #E2E8F0"
+          pb={3}
+          borderRadius="20px 20px 0 0"
+        >
+          Criar Nova Partida
+        </ModalHeader>
+        <ModalCloseButton color="blue.700" />
+        <ModalBody>
+          <VStack spacing={5} pt={2}>
+            <FormControl>
+              <FormLabel>Rodada</FormLabel>
+             <Select
+  value={formData.round_id}
+  onChange={(e) => handleChange("round_id", Number(e.target.value))}
+  bg="gray.100"
+  isDisabled={!formData.tournament_id} // opcional: desativa se nenhum torneio foi selecionado
+>
+  <option value="">Selecione uma rodada</option>
+  {rounds
+    .filter((round) => round.tournament_id === formData.tournament_id)
+    .map((round) => (
+      <option key={round.id} value={round.id}>
+        Rodada {round.order_number}
+      </option>
+    ))}
+</Select>
+
+            </FormControl>
+
+            <FormControl>
+              <FormLabel>Torneio</FormLabel>
+              <Select
+                value={formData.tournament_id}
+                onChange={(e) => handleChange("tournament_id", Number(e.target.value))}
+                bg="gray.100"
+              >
+                <option value="">Selecione um torneio</option>
+                {tournaments.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.description}
+                  </option>
+                ))}
+              </Select>
+            </FormControl>
+
+            <FormControl>
+              <FormLabel>Time 1</FormLabel>
+              <Select
+                value={formData.team1_id}
+                onChange={(e) => handleChange("team1_id", Number(e.target.value))}
+                bg="gray.100"
+              >
+                <option value="">Selecione o time 1</option>
+                {teams.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+              </Select>
+            </FormControl>
+
+            <FormControl>
+              <FormLabel>Time 2</FormLabel>
+              <Select
+                value={formData.team2_id}
+                onChange={(e) => handleChange("team2_id", Number(e.target.value))}
+                bg="gray.100"
+              >
+                <option value="">Selecione o time 2</option>
+                {teams.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+              </Select>
+            </FormControl>
+
+            <FormControl>
+              <FormLabel fontSize="sm">Data e Hora</FormLabel>
+              <Input
+                type="datetime-local"
+                value={formData.scheduled_at}
+                onChange={(e) => handleChange("scheduled_at", e.target.value)}
+                bg="gray.100"
+                size="sm"
+              />
+            </FormControl>
+
+            <FormControl>
+              <FormLabel>Local</FormLabel>
+              <Textarea
+                value={formData.location || ""}
+                onChange={(e) => handleChange("location", e.target.value)}
+                bg="gray.100"
+              />
+            </FormControl>
+
+            <HStack spacing={4}>
+              <FormControl>
+                <FormLabel>Placar Time 1</FormLabel>
+                <Input
+                  type="number"
+                  value={formData.score_team1}
+                  onChange={(e) => handleChange("score_team1", Number(e.target.value))}
+                  bg="gray.100"
+                />
+              </FormControl>
+
+              <FormControl>
+                <FormLabel>Placar Time 2</FormLabel>
+                <Input
+                  type="number"
+                  value={formData.score_team2}
+                  onChange={(e) => handleChange("score_team2", Number(e.target.value))}
+                  bg="gray.100"
+                />
+              </FormControl>
+            </HStack>
+
+            <FormControl>
+              <FormLabel>Status</FormLabel>
+              <Select
+                value={formData.status}
+                onChange={(e) => handleChange("status", e.target.value)}
+                bg="gray.100"
+              >
+                <option value="AGENDADO">AGENDADO</option>
+                <option value="EM_ANDAMENTO">EM_ANDAMENTO</option>
+                <option value="FINALIZADO">FINALIZADO</option>
+                <option value="CANCELADO">CANCELADO</option>
+              </Select>
+            </FormControl>
+          </VStack>
+        </ModalBody>
+        <ModalFooter>
+          <Button variant="outline" mr={3} onClick={onClose} color="blue.700" borderColor="blue.500">
+            Cancelar
+          </Button>
+          <Button colorScheme="blue" onClick={handleCreate} isLoading={loading}>
+            Criar
+          </Button>
+        </ModalFooter>
+      </ModalContent>
+    </Modal>
+  );
+};
+
+export default CriarPartida;

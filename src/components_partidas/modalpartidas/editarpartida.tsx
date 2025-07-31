@@ -1,0 +1,327 @@
+import React, { useState, useEffect } from "react";
+import {
+  Modal,
+  ModalOverlay,
+  ModalContent,
+  ModalHeader,
+  ModalFooter,
+  ModalBody,
+  ModalCloseButton,
+  Button,
+  Input,
+  FormControl,
+  FormLabel,
+  Select,
+  VStack,
+  HStack,
+  Textarea,
+} from "@chakra-ui/react";
+import axios from "axios";
+
+interface Match {
+  id: number;
+  round_id: number;
+  tournament_id: number;
+  team1_id: number;
+  team2_id: number;
+  scheduled_at: string;
+  location: string | null;
+  score_team1: number;
+  score_team2: number;
+  status: string;
+  winner_team_id: number | null;
+}
+
+interface Team {
+  id: number;
+  name: string;
+  logo: string;
+}
+
+interface Round {
+  id: number;
+  name: string;
+}
+
+interface Tournament {
+  id: number;
+  description: string;
+}
+
+interface EditarPartidaProps {
+  isOpen: boolean;
+  onClose: () => void;
+  match: Match | null;
+  teams: Team[];
+  apiKey: string;
+  onUpdated: (updatedMatch: Match) => void;
+  onDelete: (matchId: number) => Promise<void>;
+}
+
+const EditarPartida: React.FC<EditarPartidaProps> = ({
+  isOpen,
+  onClose,
+  match,
+  teams,
+  apiKey,
+  onUpdated,
+  onDelete,
+}) => {
+  const [formData, setFormData] = useState<Match | null>(null);
+  const [rounds, setRounds] = useState<Round[]>([]);
+  const [tournaments, setTournaments] = useState<Tournament[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+
+  useEffect(() => {
+    if (match) setFormData(match);
+  }, [match]);
+
+  useEffect(() => {
+    if (!apiKey) return;
+
+    const fetchRoundsAndTournaments = async () => {
+      try {
+        const [roundsRes, tournamentsRes] = await Promise.all([
+          axios.get("https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/rounds", {
+            headers: {
+              apikey: apiKey,
+              "Content-Type": "application/json",
+              Prefer: "return=representation",
+            },
+          }),
+          axios.get("https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/tournaments", {
+            headers: {
+              apikey: apiKey,
+              "Content-Type": "application/json",
+              Prefer: "return=representation",
+            },
+          }),
+        ]);
+
+        setRounds(roundsRes.data);
+        setTournaments(tournamentsRes.data);
+      } catch (error) {
+        console.error("Erro ao buscar rounds/tournaments:", error);
+      }
+    };
+
+    fetchRoundsAndTournaments();
+  }, [apiKey]);
+
+  if (!formData) return null;
+
+  const handleChange = (field: keyof Match, value: any) => {
+    setFormData({
+      ...formData,
+      [field]: value,
+    });
+  };
+
+  const handleSave = async () => {
+    setLoading(true);
+
+    const winner_team_id =
+      formData.score_team1 > formData.score_team2
+        ? formData.team1_id
+        : formData.score_team2 > formData.score_team1
+        ? formData.team2_id
+        : null;
+
+    const updatedMatch = { ...formData, winner_team_id };
+
+    try {
+      await axios.patch(
+        `https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/matches?id=eq.${formData.id}`,
+        updatedMatch,
+        {
+          headers: {
+            apikey: apiKey,
+            "Content-Type": "application/json",
+            Prefer: "return=representation",
+          },
+        }
+      );
+      onUpdated(updatedMatch);
+      onClose();
+    } catch (error) {
+      console.error("Erro ao salvar a partida:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    setDeleting(true);
+    try {
+      await onDelete(formData.id);
+      onClose();
+    } catch (error) {
+      console.error("Erro ao deletar a partida:", error);
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  return (
+    <Modal isOpen={isOpen} onClose={onClose} isCentered size="md">
+      <ModalOverlay />
+      <ModalContent bg="white" color="blue.900" borderRadius="2xl" p={4} boxShadow="xl">
+        <ModalHeader
+          fontSize="2xl"
+          fontWeight="bold"
+          textAlign="center"
+          color="white"
+          bg="blue"
+          borderBottom="1px solid #E2E8F0"
+          pb={3}
+          borderRadius="20px 20px 0 0"
+        >
+          Editar Partida {formData.id}
+        </ModalHeader>
+
+        <ModalCloseButton color="blue.700" />
+
+        <ModalBody>
+          <VStack spacing={5} pt={2}>
+            <FormControl>
+              <FormLabel>Rodada</FormLabel>
+              <Select
+                value={formData.round_id}
+                onChange={(e) => handleChange("round_id", Number(e.target.value))}
+                bg="gray.100"
+              >
+                {rounds.map((round) => (
+                  <option key={round.id} value={round.id}>
+                    {round.name}
+                  </option>
+                ))}
+              </Select>
+            </FormControl>
+
+            <FormControl>
+              <FormLabel>Torneio</FormLabel>
+              <Select
+                value={formData.tournament_id}
+                onChange={(e) => handleChange("tournament_id", Number(e.target.value))}
+                bg="gray.100"
+              >
+                {tournaments.map((tournament) => (
+                  <option key={tournament.id} value={tournament.id}>
+                    {tournament.description}
+                  </option>
+                ))}
+              </Select>
+            </FormControl>
+
+            <FormControl>
+              <FormLabel>Time 1</FormLabel>
+              <Select
+                value={formData.team1_id}
+                onChange={(e) => handleChange("team1_id", Number(e.target.value))}
+                bg="gray.100"
+              >
+                {teams.map((team) => (
+                  <option key={team.id} value={team.id}>
+                    {team.name}
+                  </option>
+                ))}
+              </Select>
+            </FormControl>
+
+            <FormControl>
+              <FormLabel>Time 2</FormLabel>
+              <Select
+                value={formData.team2_id}
+                onChange={(e) => handleChange("team2_id", Number(e.target.value))}
+                bg="gray.100"
+              >
+                {teams.map((team) => (
+                  <option key={team.id} value={team.id}>
+                    {team.name}
+                  </option>
+                ))}
+              </Select>
+            </FormControl>
+
+            <FormControl>
+              <FormLabel>Data e Hora</FormLabel>
+              <Input
+                type="datetime-local"
+                value={formData.scheduled_at}
+                onChange={(e) => handleChange("scheduled_at", e.target.value)}
+                bg="gray.100"
+              />
+            </FormControl>
+
+            <FormControl>
+              <FormLabel>Local</FormLabel>
+              <Textarea
+                value={formData.location || ""}
+                onChange={(e) => handleChange("location", e.target.value)}
+                bg="gray.100"
+                placeholder="Informe o local da partida"
+              />
+            </FormControl>
+
+            <HStack spacing={4}>
+              <FormControl>
+                <FormLabel>Placar Time 1</FormLabel>
+                <Input
+                  type="number"
+                  value={formData.score_team1}
+                  onChange={(e) => handleChange("score_team1", Number(e.target.value))}
+                  bg="gray.100"
+                />
+              </FormControl>
+
+              <FormControl>
+                <FormLabel>Placar Time 2</FormLabel>
+                <Input
+                  type="number"
+                  value={formData.score_team2}
+                  onChange={(e) => handleChange("score_team2", Number(e.target.value))}
+                  bg="gray.100"
+                />
+              </FormControl>
+            </HStack>
+
+            <FormControl>
+              <FormLabel>Status</FormLabel>
+              <Select
+                value={formData.status}
+                onChange={(e) => handleChange("status", e.target.value)}
+                bg="gray.100"
+              >
+                <option value="AGENDADO">AGENDADO</option>
+                <option value="EM_ANDAMENTO">EM_ANDAMENTO</option>
+                <option value="FINALIZADO">FINALIZADO</option>
+                <option value="CANCELADO">CANCELADO</option>
+              </Select>
+            </FormControl>
+          </VStack>
+        </ModalBody>
+
+        <ModalFooter mt={4}>
+          <Button onClick={onClose} mr={3} variant="outline" color="blue.700" borderColor="blue.500">
+            Cancelar
+          </Button>
+          <Button
+            colorScheme="red"
+            mr={3}
+            onClick={handleDelete}
+            isLoading={deleting}
+            loadingText="Excluindo"
+          >
+            Excluir
+          </Button>
+          <Button colorScheme="blue" onClick={handleSave} isLoading={loading} px={8}>
+            Salvar
+          </Button>
+        </ModalFooter>
+      </ModalContent>
+    </Modal>
+  );
+};
+
+export default EditarPartida;

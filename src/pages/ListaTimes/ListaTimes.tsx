@@ -35,8 +35,13 @@ import {
   Img
 } from "@chakra-ui/react";
 import { AddIcon } from "@chakra-ui/icons";
+import { BsGearFill } from "react-icons/bs";
 import { EditTimerModal, AddTimerModal, DeleteTimerAlert } from "../../components_times/TimesModals/TimesModa";
 import Sidebar from "../../components_times/sidebarTimes/SidebarTimes";
+import AddPlayerToTeamModal from "../../components_times/AddPlayerToTeamModal/AddPlayerToTeamModal";
+import { PlayerManagementModal } from "../../components_times/AddPlayerToTeamModal/modaldragdrop";
+
+
 
     interface Player {
     id: number | string;
@@ -63,6 +68,16 @@ import Sidebar from "../../components_times/sidebarTimes/SidebarTimes";
     captain_id: 0,
     active: false,
     });
+    const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
+    const [selectedTeamId, setSelectedTeamId] = useState<number | null>(null);
+
+    const {
+  isOpen: isManagementModalOpen,
+  onOpen: onManagementOpen,
+  onClose: onManagementClose,
+} = useDisclosure();
+
+
 
     const bg = useColorModeValue("#003366", "#001f4d");
     const tableBg = useColorModeValue("#0055a4", "#003366");
@@ -293,155 +308,182 @@ import Sidebar from "../../components_times/sidebarTimes/SidebarTimes";
     };
 
 
-  return (
-          <Sidebar>
-            <Box
-              p={8}
-              bg={bg}
-              minHeight="100vh"
-              width="100vw"
-              color={accent}
-              fontFamily="'Orbitron', sans-serif"
-              marginTop="30px"
-            >
-              <Flex
-                direction={{ base: "column", md: "row" }}
-                justify="space-between"
-                align={{ base: "flex-start", md: "center" }}
-                mb={6}
-                gap={4}
-              >
-                <Heading
-                  fontSize={{ base: "2xl", md: "4xl" }}
-                  letterSpacing="widest"
-                  color={accent}
-                  fontWeight="extrabold"
-                  textTransform="uppercase"
-                  textShadow="2px 2px 4px rgba(0, 0, 0, 0.4)"
-                  fontFamily="'Orbitron', sans-serif"
-                >
-                  Avaí Sports
-                </Heading>
+ return (
+  <Sidebar>
+    <Box
+      p={8}
+      bg={bg}
+      minHeight="100vh"
+      width="100%"
+      maxWidth="100vw"
+      overflowX="hidden"
+      color={accent}
+      fontFamily="'Orbitron', sans-serif"
+      marginTop="30px"
+    >
+      <Flex
+        direction={{ base: "column", md: "row" }}
+        justify="space-between"
+        align={{ base: "flex-start", md: "center" }}
+        mb={6}
+        gap={4}
+        flexWrap="wrap"
+      >
+        <Heading
+          fontSize={{ base: "2xl", md: "4xl" }}
+          letterSpacing="widest"
+          color={accent}
+          fontWeight="extrabold"
+          textTransform="uppercase"
+          textShadow="2px 2px 4px rgba(0, 0, 0, 0.4)"
+        >
+          Avaí Sports
+        </Heading>
 
-                <Button
-                  leftIcon={<AddIcon />}
-                  bg={buttonBg}
-                  color="#003d99"
-                  _hover={{ bg: buttonHover }}
-                  size="md"
-                  fontWeight="bold"
-                  boxShadow={`0 0 10px ${buttonBg}aa`}
-                  onClick={onAddOpen}
-                >
-                  Novo Time
-                </Button>
-              </Flex>
-
-                <Box
-                    borderWidth="1px"
-                    borderRadius="lg"
-                    overflow="hidden"
-                    bg={tableBg}
-                    borderColor={borderColor}
-                    boxShadow={`0 0 20px ${accent}55`}
-                  >
-                    <Box overflowX="auto">
-                      {loading ? (
-                        <Flex justify="center" align="center" p={8}>
-                          <Spinner size="xl" color={accent} />
-                        </Flex>
-                      ) : (
-                        <Table variant="simple" size="md">
-                          <Thead bg={accent + "22"} borderBottom={`2px solid ${accent}`}>
-                            <Tr>
-                              <Th color={accent}>ID</Th>
-                              <Th color={accent}>Logo</Th>
-                              <Th color={accent}>Nome</Th>
-                              <Th color={accent}>Capitão ID</Th>
-                              <Th color={accent}>Ativo</Th>
-                              <Th color={accent}>Criado em</Th>
-                              <Th color={accent}>Ações</Th>
-                            </Tr>
-                          </Thead>
-                          <Tbody>
-                          {players.map((player) => (
-                      <Tr
-                        key={player.id}
-                        _hover={{ bg: accent + "22", cursor: "pointer" }}
-                        bg="#004080"
-                        transition="background-color 0.3s"
-                      >
-                        <Td>{player.id}</Td>
-                        <Td>
-                          <Img
-                            src={player.logo}
-                            alt="Logo do Time"
-                            boxSize="40px"
-                            borderRadius="full"
-                          />
-                        </Td>
-                        <Td fontWeight="semibold" color={accent}>
-                          {player.name}
-                        </Td>
-                        <Td>{player.captain_id}</Td>
-                        <Td>{player.active ? "Sim" : "Não"}</Td>
-                        <Td>
-                          {player.created_at
-                            ? player.created_at.slice(0, 16).replace("T", " ")
-                            : "-"}
-                        </Td>
-                        <Td>
-                           <Button
-                            size="sm"
-                            bg="#FFD700" 
-                            color="#003d99" 
-                            _hover={{ bg: "#e6c200" }} 
-                            onClick={() => {
-                              setSelectedPlayer(player);
-                              onOpen();
-                            }}
-                          >
-                            Editar
-                          </Button>
-                        </Td>
-                      </Tr>
-                    ))}
-                </Tbody>
-              </Table>
-            )}
-          </Box>
+        <Box display="flex" gap="20px" flexWrap="wrap">
+          <Button
+            leftIcon={<AddIcon />}
+            bg={buttonBg}
+            color="#003d99"
+            _hover={{ bg: buttonHover }}
+            size="md"
+            fontWeight="bold"
+            boxShadow={`0 0 10px ${buttonBg}aa`}
+            onClick={onAddOpen}
+          >
+            Novo Time
+          </Button>
+          <Button
+            leftIcon={<BsGearFill />}
+            bg={buttonBg}
+            color="#003d99"
+            _hover={{ bg: buttonHover }}
+            size="md"
+            fontWeight="bold"
+            boxShadow={`0 0 10px ${buttonBg}aa`}
+            onClick={onManagementOpen}
+          >
+            Gerenciamento
+          </Button>
         </Box>
+      </Flex>
+
+      <Box
+        borderWidth="1px"
+        borderRadius="lg"
+        overflow="hidden"
+        bg={tableBg}
+        borderColor={borderColor}
+        boxShadow={`0 0 20px ${accent}55`}
+      >
+        <Box overflowX="auto">
+          {loading ? (
+            <Flex justify="center" align="center" p={8}>
+              <Spinner size="xl" color={accent} />
+            </Flex>
+          ) : (
+            <Table variant="simple" size="md" minWidth="800px">
+              <Thead bg={accent + "22"} borderBottom={`2px solid ${accent}`}>
+                <Tr>
+                  <Th color={accent}>ID</Th>
+                  <Th color={accent}>Logo</Th>
+                  <Th color={accent}>Nome</Th>
+                  <Th color={accent}>Capitão ID</Th>
+                  <Th color={accent}>Ativo</Th>
+                  <Th color={accent}>Criado em</Th>
+                  <Th color={accent}>Ações</Th>
+                </Tr>
+              </Thead>
+              <Tbody>
+                {players.map((player) => (
+                  <Tr
+                    key={player.id}
+                    _hover={{ bg: accent + "22", cursor: "pointer" }}
+                    bg="#004080"
+                    transition="background-color 0.3s"
+                  >
+                    <Td>{player.id}</Td>
+                    <Td>
+                      <Img
+                        src={player.logo}
+                        alt="Logo do Time"
+                        boxSize="40px"
+                        borderRadius="full"
+                      />
+                    </Td>
+                    <Td fontWeight="semibold" color={accent}>
+                      {player.name}
+                    </Td>
+                    <Td>{player.captain_id}</Td>
+                    <Td>{player.active ? "Sim" : "Não"}</Td>
+                    <Td>
+                      {player.created_at
+                        ? player.created_at.slice(0, 16).replace("T", " ")
+                        : "-"}
+                    </Td>
+                    <Td>
+                      <Button
+                        size="sm"
+                        bg="#FFD700"
+                        color="#003d99"
+                        _hover={{ bg: "#e6c200" }}
+                        onClick={() => {
+                          setSelectedPlayer(player);
+                          onOpen();
+                        }}
+                      >
+                        Editar
+                      </Button>
+                    </Td>
+                  </Tr>
+                ))}
+              </Tbody>
+            </Table>
+          )}
+        </Box>
+      </Box>
 
       <Text mt={4} fontSize="sm" color={accent + "cc"} textAlign="center">
         &copy; 2025 Campeonato Avaí Sports. Todos os direitos reservados.
       </Text>
 
+      {/* Modais */}
       <EditTimerModal
-      isOpen={isOpen}
-      onClose={onClose}
-      selectedPlayer={selectedPlayer}
-      setSelectedPlayer={setSelectedPlayer}
-      handleSave={handleSave}
-      onDeleteAlertOpen={onDeleteAlertOpen}
-    />
+        isOpen={isOpen}
+        onClose={onClose}
+        selectedPlayer={selectedPlayer}
+        setSelectedPlayer={setSelectedPlayer}
+        handleSave={handleSave}
+        onDeleteAlertOpen={onDeleteAlertOpen}
+      />
 
-    <AddTimerModal
-      isOpen={isAddModalOpen}
-      onClose={onAddClose}
-      newPlayer={newPlayer}
-      setNewPlayer={setNewPlayer}
-      handleAddSave={handleAddSave}
-    />
+      <AddTimerModal
+        isOpen={isAddModalOpen}
+        onClose={onAddClose}
+        newPlayer={newPlayer}
+        setNewPlayer={setNewPlayer}
+        handleAddSave={handleAddSave}
+      />
 
-    <DeleteTimerAlert
-      isOpen={isDeleteAlertOpen}
-      onClose={onDeleteAlertClose}
-      cancelRef={cancelRef}
-      handleDelete={handleDelete}
-    />
+      <DeleteTimerAlert
+        isOpen={isDeleteAlertOpen}
+        onClose={onDeleteAlertClose}
+        cancelRef={cancelRef}
+        handleDelete={handleDelete}
+      />
+
+      <AddPlayerToTeamModal
+        isOpen={isAssignModalOpen}
+        onClose={() => setIsAssignModalOpen(false)}
+        teamId={selectedTeamId!}
+        onAssign={() => {}}
+      />
+
+      <PlayerManagementModal isOpen={isManagementModalOpen} onClose={onManagementClose} />
     </Box>
   </Sidebar>
 );
+
 };
 
 export default PlayersList;
