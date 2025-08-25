@@ -79,7 +79,7 @@ export const TeamRegistrationPage = ({ tournamentId }: Props) => {
   { label: "Inscrições", href: "/torneio", icon: FaClipboardList },
  { label: "Rodadas", href: `/torneio/rodadas/${tournamentId}`, icon: FaCalendarAlt },
   { label: "Partidas", href: `/torneio/partidas/${tournamentId}`, icon: FaFutbol },
-  { label: "Classificação", href: "/torneio/classificacao", icon: FaTrophy },
+  { label: "Classificação", href: `/torneio/classificacao/${tournamentId}`, icon: FaTrophy },
 ];
 
   const accent = "#00BFFF";

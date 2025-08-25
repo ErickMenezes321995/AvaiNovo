@@ -21,6 +21,9 @@ import TournamentsList from "./pages/TournamentsList/TournamentsList";
 import { TeamRegistrationWrapper } from "./pages/TorneioInscrição/TeamRegistrationWrapper";
 import  Partidas  from "./pages/Partidas/index";
 import Rodadas from "./pages/Rodadas/index";
+import ClassificacaoMock from "./pages/Classificacao";
+import Perfilproplayer from "./pages/PerfilProPlayer/index";
+import ForumMockApp from "./pages/forum/index";
 
 
 export const AppRoutes = () => {
@@ -37,6 +40,7 @@ export const AppRoutes = () => {
       <Route path="contato" element={<ContactUs />} />
       <Route path="chaveamento/:id" element={<Bracket />} />
       <Route path="login" element={<LoginPage/>}/>
+      <Route path="/torneio/classificacao/:id" element={<ClassificacaoMock/>} />
       <Route path="cadastro-torcedor" element={<CadastroTorcedor/>}/>
       <Route path="CadastroGamer" element={<CadastroGamer/>}/>
       <Route path="torneio" element={<TournamentsList/>}/>
@@ -48,9 +52,10 @@ export const AppRoutes = () => {
       <Route path="inscricao/:id"element={<PrivateRoute><RequireRole allowedRoles={["admin", "player"]}><  TeamRegistrationWrapper /></RequireRole></PrivateRoute>}/>
       <Route path="/torneio/Partidas/:id" element={<PrivateRoute><RequireRole allowedRoles={["admin", "player"]}><Partidas/></RequireRole></PrivateRoute>}/>
       <Route path="torneio/rodadas/:id" element={<PrivateRoute><RequireRole allowedRoles={["admin", "player"]}><Rodadas/></RequireRole></PrivateRoute>}/>
+      <Route path="Perfilproplayer" element={<Perfilproplayer/>}/>
+      <Route path="ForumMockApp" element={<ForumMockApp/>}/>
       <Route path="*" element={<Navigate to="/" />} />
     </Route>
   </Routes>
-
   );
 };

@@ -24,6 +24,8 @@ function App() {
     "/times",
     "/perfil",
     "/torneio",
+    "/perfilproplayer",
+    "/forummockapp",
   ];
 
 
@@ -32,7 +34,8 @@ function App() {
     /^\/torneio\/partidas\/\d+$/,    
     /^\/torneio\/classificacao\/\d+$/, 
     /^\/inscricao\/\d+$/,    
-    /^\/chaveamento\/\d+$/,        
+    /^\/chaveamento\/\d+$/, 
+    /^\/perfilproplayer\/\d+$/,       
   ];
 
   const isHiddenRoute =
