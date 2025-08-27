@@ -49,7 +49,6 @@ import {
   FiTwitter,
   FiFacebook,
   FiCheckCircle,
-  // FiSword,
   FiTarget,
   FiUsers
 } from "react-icons/fi";
@@ -60,9 +59,11 @@ type GameType = 'football' | 'rpg' | 'csgo' | 'other';
 
 interface Player {
   id: number;
+  nickname: string;
+  role: string;
+  position: string;
   name: string;
   fullName: string;
-  position: string;
   number: number;
   age: number;
   nationality: string;
@@ -106,138 +107,300 @@ const PlayerProfile: React.FC = () => {
   const [selectedGameType, setSelectedGameType] = useState<GameType>('football');
 
   useEffect(() => {
-    const fetchPlayerData = () => {
-      setTimeout(() => {
-        const mockPlayers: Record<GameType, Player> = {
-          football: {
-            id: 1,
-            name: "Pedro Silva",
-            fullName: "Pedro da Silva Santos",
-            position: "Atacante",
-            number: 9,
-            age: 27,
-            nationality: "Brasileiro",
-            height: "1,83 m",
-            weight: "76 kg",
-            team: "Avaí FC",
-            avatar: "https://images.unsplash.com/photo-1560272564-c83b66b1ad12?auto=format&fit=crop&q=80&w=400",
-            gameType: 'football',
-            stats: {
-              matches: 15,
-              goals: 9,
-              assists: 5,
-              yellowCards: 2,
-              redCards: 0,
-              minutesPlayed: 1250
-            },
-            performance: [8.2, 7.1, 9.0, 7.8, 8.5],
-            lastMatches: [
-              { opponent: "Figueirense", date: "10/09/2023", result: "3-1", goals: 2, rating: 9.0 },
-              { opponent: "Criciúma", date: "03/09/2023", result: "2-2", goals: 1, rating: 7.8 },
-              { opponent: "Chapecoense", date: "27/08/2023", result: "1-0", goals: 0, rating: 7.1 },
-              { opponent: "Joinville", date: "20/08/2023", result: "2-0", goals: 1, rating: 8.2 },
-              { opponent: "Brusque", date: "13/08/2023", result: "3-2", goals: 1, rating: 8.5 }
-            ],
-            biography: "Revelado nas categorias de base do Avaí FC, Pedro Silva se tornou um dos principais jogadores do time profissional. Conhecido por sua grande técnica, velocidade e capacidade finalizadora, já marcou mais de 50 gols pelo clube. Foi artilheiro do campeonato catarinense em 2022."
-          },
-          rpg: {
-            id: 2,
-            name: "Pedro Silva",
-            fullName: "Pedro da Silva Santos",
-            position: "Mago",
-            number: 9,
-            age: 27,
-            nationality: "Brasileiro",
-            height: "1,83 m",
-            weight: "76 kg",
-            team: "Dragões da Noite",
-            avatar: "https://images.unsplash.com/photo-1560272564-c83b66b1ad12?auto=format&fit=crop&q=80&w=400",
-            gameType: 'rpg',
-            stats: {
-              matches: 42,
-              goals: 35, 
-              assists: 7, 
-              yellowCards: 0,
-              redCards: 0,
-              minutesPlayed: 12600,
-              damageDealt: "2.5M",
-              healingDone: "500K",
-              questsCompleted: 56
-            },
-            performance: [8.7, 9.2, 8.5, 8.9, 9.0],
-            lastMatches: [
-              { opponent: "Masmorra do Dragão", date: "10/09/2023", result: "Vitória", goals: 1, rating: 9.2, damageDealt: "300K" },
-              { opponent: "Torre dos Magos", date: "03/09/2023", result: "Vitória", goals: 1, rating: 8.9, damageDealt: "280K" },
-              { opponent: "Floresta Sombria", date: "27/08/2023", result: "Vitória", goals: 1, rating: 8.5, damageDealt: "250K" }
-            ],
-            biography: "Ana é uma jogadora experiente de RPG, especializada em magias de alto dano e estratégias de grupo. Com mais de 5 anos de experiência em diversos sistemas de RPG, ela se destaca por sua capacidade de liderança e conhecimento profundo das mecânicas de jogo."
-          },
-          csgo: {
-            id: 3,
-             name: "Pedro Silva",
-            fullName: "Pedro da Silva Santos",
-            position: "AWPer",
-            number: 3,
-            age: 22,
-            nationality: "Brasileiro",
-            height: "1,78 m",
-            weight: "72 kg",
-            team: "Elite Warriors",
-             avatar: "https://images.unsplash.com/photo-1560272564-c83b66b1ad12?auto=format&fit=crop&q=80&w=400",
-            gameType: 'csgo',
-            stats: {
-              matches: 128,
-              goals: 2456, // kills
-              assists: 1965, // deaths
-              yellowCards: 1234, // headshots
-              redCards: 0,
-              minutesPlayed: 11520,
-              kills: 2456,
-              deaths: 1965,
-              headshots: 1234
-            },
-            performance: [1.4, 1.1, 1.3, 1.5, 1.2],
-            lastMatches: [
-              { opponent: "Team Phoenix", date: "10/09/2023", result: "16-10", goals: 32, rating: 1.5, kills: 32, deaths: 15 },
-              { opponent: "Dragon Force", date: "03/09/2023", result: "10-16", goals: 18, rating: 1.1, kills: 18, deaths: 22 },
-              { opponent: "Thunder Squad", date: "27/08/2023", result: "16-12", goals: 25, rating: 1.3, kills: 25, deaths: 20 }
-            ],
-            biography: "Carlos é um jogador profissional de CS:GO, especializado em sniper. Conhecido por sua mira precisa e posicionamento inteligente, ele já participou de diversos campeonatos nacionais e internacionais, sempre se destacando como um dos melhores jogadores de sua equipe."
-          },
-          other: {
-            id: 4,
-            name: "Pedro Silva",
-            fullName: "Pedro da Silva Santos",
-            position: "Líder",
-            number: 9,
-            age: 27,
-            nationality: "Brasileiro",
-            height: "1,83 m",
-            weight: "76 kg",
-            team: "Team Victory",
-            avatar: "https://images.unsplash.com/photo-1560272564-c83b66b1ad12?auto=format&fit=crop&q=80&w=400",
-            gameType: 'other',
-            stats: {
-              matches: 75,
-              goals: 52, 
-              assists: 23, 
-              yellowCards: 0,
-              redCards: 0,
-              minutesPlayed: 6750
-            },
-            performance: [8.5, 9.2, 8.7, 9.0, 8.8],
-            lastMatches: [
-              { opponent: "Team Rivals", date: "10/09/2023", result: "Vitória", goals: 1, rating: 9.0 },
-              { opponent: "Elite Squad", date: "03/09/2023", result: "Vitória", goals: 1, rating: 8.7 },
-              { opponent: "Alpha Team", date: "27/08/2023", result: "Derrota", goals: 0, rating: 7.5 }
-            ],
-            biography: "Julia é uma jogadora versátil que se destaca em diversos tipos de jogos. Sua capacidade de adaptação e aprendizado rápido a tornaram uma jogadora respeitada em várias comunidades gaming."
-          }
+    const fetchPlayerData = async () => {
+      try {
+        // Buscar dados da API
+        const response = await fetch('https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/players?select=nickname,role,position');
+        const apiPlayers = await response.json();
+        
+      
+        const apiPlayer = apiPlayers[0] || {
+          nickname: "ProHacker22",
+          role: "zagueiro",
+          position: "7"
         };
 
-        setPlayer(mockPlayers[selectedGameType]);
-        setIsLoading(false);
-      }, 800);
+        setTimeout(() => {
+          const mockPlayers: Record<GameType, Player> = {
+            football: {
+              id: 1,
+              nickname: apiPlayer.nickname,
+              role: apiPlayer.role,
+              position: apiPlayer.position,
+              name: "Pedro Silva",
+              fullName: "Pedro da Silva Santos",
+              number: 9,
+              age: 27,
+              nationality: "Brasileiro",
+              height: "1,83 m",
+              weight: "76 kg",
+              team: "Avaí FC",
+              avatar: "https://images.unsplash.com/photo-1560272564-c83b66b1ad12?auto=format&fit=crop&q=80&w=400",
+              gameType: 'football',
+              stats: {
+                matches: 15,
+                goals: 9,
+                assists: 5,
+                yellowCards: 2,
+                redCards: 0,
+                minutesPlayed: 1250
+              },
+              performance: [8.2, 7.1, 9.0, 7.8, 8.5],
+              lastMatches: [
+                { opponent: "Figueirense", date: "10/09/2023", result: "3-1", goals: 2, rating: 9.0 },
+                { opponent: "Criciúma", date: "03/09/2023", result: "2-2", goals: 1, rating: 7.8 },
+                { opponent: "Chapecoense", date: "27/08/2023", result: "1-0", goals: 0, rating: 7.1 },
+                { opponent: "Joinville", date: "20/08/2023", result: "2-0", goals: 1, rating: 8.2 },
+                { opponent: "Brusque", date: "13/08/2023", result: "3-2", goals: 1, rating: 8.5 }
+              ],
+              biography: "Revelado nas categorias de base do Avaí FC, Pedro Silva se tornou um dos principais jogadores do time profissional. Conhecido por sua grande técnica, velocidade e capacidade finalizadora, já marcou mais de 50 gols pelo clube. Foi artilheiro do campeonato catarinense em 2022."
+            },
+            rpg: {
+              id: 2,
+              nickname: apiPlayer.nickname,
+              role: apiPlayer.role,
+              position: apiPlayer.position,
+              name: "Ana Costa",
+              fullName: "Ana Maria Costa",
+              number: 9,
+              age: 27,
+              nationality: "Brasileira",
+              height: "1,65 m",
+              weight: "62 kg",
+              team: "Dragões da Noite",
+              avatar: "https://images.unsplash.com/photo-1560272564-c83b66b1ad12?auto=format&fit=crop&q=80&w=400",
+              gameType: 'rpg',
+              stats: {
+                matches: 42,
+                goals: 35, 
+                assists: 7, 
+                yellowCards: 0,
+                redCards: 0,
+                minutesPlayed: 12600,
+                damageDealt: "2.5M",
+                healingDone: "500K",
+                questsCompleted: 56
+              },
+              performance: [8.7, 9.2, 8.5, 8.9, 9.0],
+              lastMatches: [
+                { opponent: "Masmorra do Dragão", date: "10/09/2023", result: "Vitória", goals: 1, rating: 9.2, damageDealt: "300K" },
+                { opponent: "Torre dos Magos", date: "03/09/2023", result: "Vitória", goals: 1, rating: 8.9, damageDealt: "280K" },
+                { opponent: "Floresta Sombria", date: "27/08/2023", result: "Vitória", goals: 1, rating: 8.5, damageDealt: "250K" }
+              ],
+              biography: "Ana é uma jogadora experiente de RPG, especializada in magias de alto dano e estratégias de grupo. Com mais de 5 anos de experiência em diversos sistemas de RPG, ela se destaca por sua capacidade de liderança e conhecimento profundo das mecânicas de jogo."
+            },
+            csgo: {
+              id: 3,
+              nickname: apiPlayer.nickname,
+              role: apiPlayer.role,
+              position: apiPlayer.position,
+              name: "Carlos Oliveira",
+              fullName: "Carlos José Oliveira",
+              number: 3,
+              age: 22,
+              nationality: "Brasileiro",
+              height: "1,78 m",
+              weight: "72 kg",
+              team: "Elite Warriors",
+              avatar: "https://images.unsplash.com/photo-1560272564-c83b66b1ad12?auto=format&fit=crop&q=80&w=400",
+              gameType: 'csgo',
+              stats: {
+                matches: 128,
+                goals: 2456, // kills
+                assists: 1965, // deaths
+                yellowCards: 1234, // headshots
+                redCards: 0,
+                minutesPlayed: 11520,
+                kills: 2456,
+                deaths: 1965,
+                headshots: 1234
+              },
+              performance: [1.4, 1.1, 1.3, 1.5, 1.2],
+              lastMatches: [
+                { opponent: "Team Phoenix", date: "10/09/2023", result: "16-10", goals: 32, rating: 1.5, kills: 32, deaths: 15 },
+                { opponent: "Dragon Force", date: "03/09/2023", result: "10-16", goals: 18, rating: 1.1, kills: 18, deaths: 22 },
+                { opponent: "Thunder Squad", date: "27/08/2023", result: "16-12", goals: 25, rating: 1.3, kills: 25, deaths: 20 }
+              ],
+              biography: "Carlos é um jogador profissional de CS:GO, especializado em sniper. Conhecido por sua mira precisa e posicionamento inteligente, ele já participou de diversos campeonatos nacionais e internacionais, sempre se destacando como um dos melhores jogadores de sua equipe."
+            },
+            other: {
+              id: 4,
+              nickname: apiPlayer.nickname,
+              role: apiPlayer.role,
+              position: apiPlayer.position,
+              name: "Julia Santos",
+              fullName: "Julia Pereira Santos",
+              number: 9,
+              age: 27,
+              nationality: "Brasileira",
+              height: "1,70 m",
+              weight: "65 kg",
+              team: "Team Victory",
+              avatar: "https://images.unsplash.com/photo-1560272564-c83b66b1ad12?auto=format&fit=crop&q=80&w=400",
+              gameType: 'other',
+              stats: {
+                matches: 75,
+                goals: 52, 
+                assists: 23, 
+                yellowCards: 0,
+                redCards: 0,
+                minutesPlayed: 6750
+              },
+              performance: [8.5, 9.2, 8.7, 9.0, 8.8],
+              lastMatches: [
+                { opponent: "Team Rivals", date: "10/09/2023", result: "Vitória", goals: 1, rating: 9.0 },
+                { opponent: "Elite Squad", date: "03/09/2023", result: "Vitória", goals: 1, rating: 8.7 },
+                { opponent: "Alpha Team", date: "27/08/2023", result: "Derrota", goals: 0, rating: 7.5 }
+              ],
+              biography: "Julia é uma jogadora versátil que se destaca em diversos tipos de jogos. Sua capacidade de adaptação e aprendizado rápido a tornaram uma jogadora respeitada em várias comunidades gaming."
+            }
+          };
+
+          setPlayer(mockPlayers[selectedGameType]);
+          setIsLoading(false);
+        }, 800);
+      } catch (error) {
+        console.error('Erro ao buscar dados da API:', error);
+        // Fallback para dados mockados em caso de erro
+        setTimeout(() => {
+          const mockPlayers: Record<GameType, Player> = {
+            football: {
+              id: 1,
+              nickname: "ProHacker22",
+              role: "zagueiro",
+              position: "7",
+              name: "Pedro Silva",
+              fullName: "Pedro da Silva Santos",
+              number: 9,
+              age: 27,
+              nationality: "Brasileiro",
+              height: "1,83 m",
+              weight: "76 kg",
+              team: "Avaí FC",
+               avatar: "https://images.unsplash.com/photo-1560272564-c83b66b1ad12?auto=format&fit=crop&q=80&w=400",
+              gameType: 'football',
+              stats: {
+                matches: 15,
+                goals: 9,
+                assists: 5,
+                yellowCards: 2,
+                redCards: 0,
+                minutesPlayed: 1250
+              },
+              performance: [8.2, 7.1, 9.0, 7.8, 8.5],
+              lastMatches: [
+                { opponent: "Figueirense", date: "10/09/2023", result: "3-1", goals: 2, rating: 9.0 },
+                { opponent: "Criciúma", date: "03/09/2023", result: "2-2", goals: 1, rating: 7.8 },
+                { opponent: "Chapecoense", date: "27/08/2023", result: "1-0", goals: 0, rating: 7.1 },
+                { opponent: "Joinville", date: "20/08/2023", result: "2-0", goals: 1, rating: 8.2 },
+                { opponent: "Brusque", date: "13/08/2023", result: "3-2", goals: 1, rating: 8.5 }
+              ],
+              biography: "Revelado nas categorias de base do Avaí FC, Pedro Silva se tornou um dos principais jogadores do time profissional. Conhecido por sua grande técnica, velocidade e capacidade finalizadora, já marcou mais de 50 gols pelo clube. Foi artilheiro do campeonato catarinense em 2022."
+            },
+            rpg: {
+              id: 2,
+              nickname: "ProHacker22",
+              role: "zagueiro",
+              position: "7",
+              name: "Ana Costa",
+              fullName: "Ana Maria Costa",
+              number: 9,
+              age: 27,
+              nationality: "Brasileira",
+              height: "1,65 m",
+              weight: "62 kg",
+              team: "Dragões da Noite",
+              avatar: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&q=80&w=400",
+              gameType: 'rpg',
+              stats: {
+                matches: 42,
+                goals: 35, 
+                assists: 7, 
+                yellowCards: 0,
+                redCards: 0,
+                minutesPlayed: 12600,
+                damageDealt: "2.5M",
+                healingDone: "500K",
+                questsCompleted: 56
+              },
+              performance: [8.7, 9.2, 8.5, 8.9, 9.0],
+              lastMatches: [
+                { opponent: "Masmorra do Dragão", date: "10/09/2023", result: "Vitória", goals: 1, rating: 9.2, damageDealt: "300K" },
+                { opponent: "Torre dos Magos", date: "03/09/2023", result: "Vitória", goals: 1, rating: 8.9, damageDealt: "280K" },
+                { opponent: "Floresta Sombria", date: "27/08/2023", result: "Vitória", goals: 1, rating: 8.5, damageDealt: "250K" }
+              ],
+              biography: "Ana é uma jogadora experiente de RPG, especializada in magias de alto dano e estratégias de grupo. Com mais de 5 anos de experiência em diversos sistemas de RPG, ela se destaca por sua capacidade de liderança e conhecimento profundo das mecânicas de jogo."
+            },
+            csgo: {
+              id: 3,
+              nickname: "ProHacker22",
+              role: "zagueiro",
+              position: "7",
+              name: "Carlos Oliveira",
+              fullName: "Carlos José Oliveira",
+              number: 3,
+              age: 22,
+              nationality: "Brasileiro",
+              height: "1,78 m",
+              weight: "72 kg",
+              team: "Elite Warriors",
+              avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=400",
+              gameType: 'csgo',
+              stats: {
+                matches: 128,
+                goals: 2456, // kills
+                assists: 1965, // deaths
+                yellowCards: 1234, // headshots
+                redCards: 0,
+                minutesPlayed: 11520,
+                kills: 2456,
+                deaths: 1965,
+                headshots: 1234
+              },
+              performance: [1.4, 1.1, 1.3, 1.5, 1.2],
+              lastMatches: [
+                { opponent: "Team Phoenix", date: "10/09/2023", result: "16-10", goals: 32, rating: 1.5, kills: 32, deaths: 15 },
+                { opponent: "Dragon Force", date: "03/09/2023", result: "10-16", goals: 18, rating: 1.1, kills: 18, deaths: 22 },
+                { opponent: "Thunder Squad", date: "27/08/2023", result: "16-12", goals: 25, rating: 1.3, kills: 25, deaths: 20 }
+              ],
+              biography: "Carlos é um jogador profissional de CS:GO, especializado em sniper. Conhecido por sua mira precisa e posicionamento inteligente, ele já participou de diversos campeonatos nacionais e internacionais, sempre se destacando como um dos melhores jogadores de sua equipe."
+            },
+            other: {
+              id: 4,
+              nickname: "ProHacker22",
+              role: "zagueiro",
+              position: "7",
+              name: "Julia Santos",
+              fullName: "Julia Pereira Santos",
+              number: 9,
+              age: 27,
+              nationality: "Brasileira",
+              height: "1,70 m",
+              weight: "65 kg",
+              team: "Team Victory",
+              avatar: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&q=80&w=400",
+              gameType: 'other',
+              stats: {
+                matches: 75,
+                goals: 52, 
+                assists: 23, 
+                yellowCards: 0,
+                redCards: 0,
+                minutesPlayed: 6750
+              },
+              performance: [8.5, 9.2, 8.7, 9.0, 8.8],
+              lastMatches: [
+                { opponent: "Team Rivals", date: "10/09/2023", result: "Vitória", goals: 1, rating: 9.0 },
+                { opponent: "Elite Squad", date: "03/09/2023", result: "Vitória", goals: 1, rating: 8.7 },
+                { opponent: "Alpha Team", date: "27/08/2023", result: "Derrota", goals: 0, rating: 7.5 }
+              ],
+              biography: "Julia é uma jogadora versátil que se destaca em diversos tipos de jogos. Sua capacidade de adaptação e aprendizado rápido a tornaram uma jogadora respeitada em várias comunidades gaming."
+            }
+          };
+          setPlayer(mockPlayers[selectedGameType]);
+          setIsLoading(false);
+        }, 800);
+      }
     };
 
     fetchPlayerData();
@@ -248,17 +411,14 @@ const PlayerProfile: React.FC = () => {
   const primaryColor = "blue.500";
   const secondaryColor = "green.500";
 
- 
   const getGameIcon = (gameType: GameType) => {
     switch (gameType) {
-      // case 'rpg': return FiSword;
       case 'csgo': return FiTarget;
       case 'other': return FiUsers;
       default: return FiStar;
     }
   };
 
- 
   const getTeamTitle = (gameType: GameType, team: string) => {
     switch (gameType) {
       case 'rpg': return `Grupo ${team}`;
@@ -453,8 +613,8 @@ const PlayerProfile: React.FC = () => {
                     border="4px solid"
                     borderColor="white"
                   />
-                  <Heading size="lg" mb={1}>{player.name}</Heading>
-                  <Text fontSize="lg" mb={2}>{player.position}</Text>
+                  <Heading size="lg" mb={1}>{player.nickname}</Heading>
+                  <Text fontSize="lg" mb={2}>{player.role} - Posição {player.position}</Text>
                   <Badge colorScheme="yellow" fontSize="lg" px={3} py={1} borderRadius="full">
                     {player.gameType === 'football' ? `Camisa ${player.number}` : `Nível ${player.number}`}
                   </Badge>
@@ -605,7 +765,7 @@ const PlayerProfile: React.FC = () => {
                       </TabPanel>
                       
                       <TabPanel>
-                        <Heading size="md" mb={4}>Sobre {player.name}</Heading>
+                        <Heading size="md" mb={4}>Sobre {player.nickname}</Heading>
                         <Text mb={6} lineHeight="tall">{player.biography}</Text>
                         
                         <Heading size="md" mb={4}>Características Técnicas</Heading>
