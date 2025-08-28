@@ -15,7 +15,7 @@ import SocialMedia from "../../components/SocialMedia/SocialMedia";
 import { validation } from "./validation";
 import axios from "axios";
 
-const contactEmail = "ericksaraiva30@gmail.com";
+const contactEmail = "teste@gmail.com";
 
 const ContactUs = () => {
   const [loading, setLoading] = useState(false);

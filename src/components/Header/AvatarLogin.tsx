@@ -205,7 +205,7 @@ const StoreAndAuthButton = () => {
               borderRadius="md"
               userSelect="none"
             >
-              <Flex onClick={() => navigate("/painel-noticias")}>
+              <Flex onClick={() => navigate("/usuarios")}>
                 <Icon as={FiSettings} mr={2} />
                 {role === "admin" ? "Painel Adm" : "Painel"}
               </Flex>
