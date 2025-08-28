@@ -1,5 +1,5 @@
 // components/Sidebar.tsx
-import {  ReactNode, useState } from "react";
+import { ReactNode, useState } from "react";
 import {
   Box,
   Drawer,
@@ -7,7 +7,7 @@ import {
   IconButton,
   useDisclosure,
   VStack,
-  Text, 
+  Text,
   Link,
   Tooltip,
   Flex,
@@ -23,7 +23,6 @@ import {
   FaUserCircle,
   FaGamepad,
   FaTrophy,
-  FaNewspaper
 } from "react-icons/fa";
 import Logo from "../../assets/logo-avai-256.png";
 import { useNavigate } from "react-router-dom";
@@ -48,18 +47,21 @@ const Sidebar = ({ children }: SidebarProps) => {
   const navItems = [
     { icon: MdPerson, label: "Perfil", href: "/perfil" },
     { icon: MdPerson, label: "Conta Profissional", href: "/Perfilproplayer" },
-    { icon: FaUserCircle, label: "Usuario", href: "/usuarios", adminOnly: true },
-    { icon: FaGamepad, label: "Jogadores", href: "/jogadores", adminOnly: true },
-    { icon: FaUsers, label: "Times", href: "/times", adminOnly: true },
-    { icon: FaTrophy, label: "Campeonatos", href: "/torneio", adminOnly: true },
-    // { icon: FaMedal, label: "Ranking", href: "#" },
-    // { icon: FaCalendarAlt, label: "Partidas", href: "#" },
-    // { icon: FaTable, label: "Tabela", href: "#" },
+    { icon: FaUserCircle, label: "Usuario", href: "/usuarios" },
+    { icon: FaGamepad, label: "Jogadores", href: "/jogadores" },
+    { icon: FaUsers, label: "Times", href: "/times" },
+    { icon: FaTrophy, label: "Campeonatos", href: "/torneio" },
   ];
 
+  // 🔹 Mostra todos os itens para todos os papéis
+  const filteredNavItems = navItems;
+
+  /*
+  // 🔹 Caso queira voltar a restringir por role:
   const filteredNavItems = navItems.filter(
     (item) => !(item.adminOnly && role === "player")
   );
+  */
 
   const SidebarContent = ({ isMobile = false }: { isMobile?: boolean }) => (
     <Box
@@ -75,7 +77,11 @@ const Sidebar = ({ children }: SidebarProps) => {
       boxShadow="0 0 20px #00000055"
       transition="width 0.3s"
     >
-      <Flex align="center" justify={collapsed && !isMobile ? "center" : "space-between"} mb={8}>
+      <Flex
+        align="center"
+        justify={collapsed && !isMobile ? "center" : "space-between"}
+        mb={8}
+      >
         {!isMobile && (
           <IconButton
             icon={collapsed ? <ChevronRightIcon /> : <ChevronLeftIcon />}
@@ -107,10 +113,16 @@ const Sidebar = ({ children }: SidebarProps) => {
               _hover={{ bg: "yellow.400", color: "black" }}
               justifyContent={collapsed && !isMobile ? "center" : "flex-start"}
             >
-              <Tooltip label={item.label} placement="right" isDisabled={!collapsed || isMobile}>
+              <Tooltip
+                label={item.label}
+                placement="right"
+                isDisabled={!collapsed || isMobile}
+              >
                 <Box as={item.icon} fontSize="lg" />
               </Tooltip>
-              {(!collapsed || isMobile) && <Text fontSize="md">{item.label}</Text>}
+              {(!collapsed || isMobile) && (
+                <Text fontSize="md">{item.label}</Text>
+              )}
             </Link>
           ))}
       </VStack>
@@ -167,7 +179,7 @@ const Sidebar = ({ children }: SidebarProps) => {
     <Box minH="100vh" bg="#003366">
       <Header />
 
-    
+      {/* Sidebar fixa em desktop */}
       <Box
         display={{ base: "none", md: "block" }}
         pos="fixed"
@@ -179,14 +191,14 @@ const Sidebar = ({ children }: SidebarProps) => {
         <SidebarContent />
       </Box>
 
-    
+      {/* Sidebar tipo Drawer em mobile */}
       <Drawer isOpen={isOpen} placement="left" onClose={onClose}>
         <DrawerContent p={0}>
           <SidebarContent isMobile />
         </DrawerContent>
       </Drawer>
 
-    
+      {/* Conteúdo principal */}
       <Box
         ml={{ base: 0, md: collapsed ? 20 : 60 }}
         pt="60px"
