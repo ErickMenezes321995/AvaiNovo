@@ -8,7 +8,6 @@ import {
 } from "@chakra-ui/react";
 import { useNavigate, useParams } from "react-router-dom";
 
-// Interfaces
 interface Match {
   id: number;
   location?: string;
@@ -51,10 +50,9 @@ interface MatchCardProps {
   hasConnectorLeft?: boolean;
   isTop?: boolean;
   isBottom?: boolean;
-  mb?: number; // margem inferior extra opcional
+  mb?: number; 
 }
 
-// Componente de Partida
 const MatchCard: React.FC<MatchCardProps> = ({ 
   match, 
   isEmpty, 
@@ -163,7 +161,7 @@ const MatchCard: React.FC<MatchCardProps> = ({
      {hasConnectorRight && (
         <svg
           width="40"
-          height={isTop || isBottom ? 60 : (mb === 10 ? 140 : 120)} // só aumenta se for da coluna 1
+          height={isTop || isBottom ? 60 : (mb === 10 ? 140 : 120)} 
           style={{
             position: "absolute",
             right: "-40px",

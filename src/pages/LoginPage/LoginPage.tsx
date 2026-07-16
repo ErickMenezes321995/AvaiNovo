@@ -97,14 +97,11 @@ const handleLogin = async () => {
    const rawRole = payload.role;
   const role = rawRole?.toLowerCase().trim();
  
-  
-
 
     localStorage.setItem('token', token);
     localStorage.setItem('access_token', token);
     localStorage.setItem('role', role);
 
-    
 
      login(token);
 

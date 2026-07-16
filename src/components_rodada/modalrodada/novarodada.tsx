@@ -51,54 +51,49 @@ const ModalNovaRodada: React.FC<ModalNovaRodadaProps> = ({
   const toast = useToast();
 
   const handleSave = async () => {
-    const body = {
-      tournament_id,
-      order_number: Number(novaRodadaData.order_number),
-      start_date: new Date(novaRodadaData.start_date).toISOString(),
-      end_date: new Date(novaRodadaData.end_date).toISOString(),
-      status: "ABERTO",
-    };
-
-    try {
-      const response = await fetch(
-        "https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/rounds",
-        {
-          method: "POST",
-          headers: {
-            apikey:
-              "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlrc2dnenpndm5vY3V3em1keWRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDc4NDEwNTYsImV4cCI6MjA2MzQxNzA1Nn0.Ulj2yhrvJarDkCEK4zONq2N8z75tyf6ZcRf8K959H3Q",
-            "Content-Type": "application/json",
-            Prefer: "return=representation",
-          },
-          body: JSON.stringify(body),
-        }
-      );
-
-      if (!response.ok) throw new Error("Erro ao criar rodada.");
-
-      const novaRodadaCriada = await response.json();
-      onRodadaCriada(novaRodadaCriada[0]);
-
-      toast({
-        title: "Rodada criada com sucesso!",
-        status: "success",
-        duration: 3000,
-        isClosable: true,
-      });
-
-      setNovaRodadaData({ order_number: "", start_date: "", end_date: "" });
-      onClose();
-    } catch (error) {
-      console.error(error);
-      toast({
-        title: "Erro ao criar rodada.",
-        description: "Tente novamente mais tarde.",
-        status: "error",
-        duration: 3000,
-        isClosable: true,
-      });
-    }
+  const body = {
+    tournament_id,
+    order_number: Number(novaRodadaData.order_number),
+    start_date: new Date(novaRodadaData.start_date).toISOString(),
+    end_date: new Date(novaRodadaData.end_date).toISOString(),
+    status: "ABERTO",
   };
+
+  try {
+    const response = await fetch("http://localhost:3001/api/rounds", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(body),
+    });
+
+    if (!response.ok) throw new Error("Erro ao criar rodada.");
+
+    const novaRodadaCriada = await response.json();
+    onRodadaCriada(novaRodadaCriada);
+
+    toast({
+      title: "Rodada criada com sucesso!",
+      status: "success",
+      duration: 3000,
+      isClosable: true,
+    });
+
+    setNovaRodadaData({ order_number: "", start_date: "", end_date: "" });
+    onClose();
+  } catch (error) {
+    console.error(error);
+    toast({
+      title: "Erro ao criar rodada.",
+      description: "Tente novamente mais tarde.",
+      status: "error",
+      duration: 3000,
+      isClosable: true,
+    });
+  }
+};
+
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} isCentered size="md">

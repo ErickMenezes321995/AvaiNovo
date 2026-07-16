@@ -21,16 +21,17 @@ import {
   ModalFooter,
   ModalCloseButton,
   useDisclosure,
+  Card
 } from "@chakra-ui/react";
 import { ViewIcon, ViewOffIcon } from "@chakra-ui/icons";
 import Sidebar from "../../components_player/sidebarPlayer/sidebarPlayer";
 import axios from "axios";
 import { EmailIcon, PhoneIcon, CalendarIcon } from "@chakra-ui/icons";
 import { useToast } from "@chakra-ui/react";
+import { Grid, View } from "lucide-react";
 
 
 
-// Função para decodificar JWT
 function parseJwt(token: string) {
   try {
     const base64Url = token.split(".")[1];
@@ -378,21 +379,19 @@ const PerfilSimples: React.FC = () => {
                   />
                 </InputRightElement>
               </InputGroup>
-
-              <Button
-                bg={accent}
-                color={bg}
-                size="lg"
-                rounded="xl"
-                fontWeight="bold"
-                onClick={salvar}
-              >
-                Salvar
-              </Button>
+              
+             <Box style={{
+              width:"100%", 
+              display:"flex", 
+              flexDirection:"row", 
+              alignItems:"center",
+              justifyContent:"space-between",
+              backgroundColor:"transparent"
+              }}>
+              
               <Button
                 variant="outline"
                 size="lg"
-                rounded="xl"
                 fontWeight="medium"
                 onClick={() => setEditando(false)}
               >
@@ -400,16 +399,27 @@ const PerfilSimples: React.FC = () => {
               </Button>
 
               <Button
-                mt={6}
                 bg="red.600"
                 color="white"
                 size="lg"
-                rounded="xl"
+                width="150px"
                 fontWeight="bold"
                 onClick={setIsDeleteOpen}
               >
                 Deletar Conta
               </Button>
+              
+              <Button
+                bg={accent}
+                color={bg}
+                size="lg"
+                fontWeight="bold"
+                onClick={salvar}
+              >
+                Salvar
+              </Button>
+             </Box>
+           
             </VStack>
           ) : (
             <>

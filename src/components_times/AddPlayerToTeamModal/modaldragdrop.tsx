@@ -1,4 +1,4 @@
-import { 
+import {
   Modal,
   ModalOverlay,
   ModalContent,
@@ -11,7 +11,7 @@ import {
   Image,
   useToast,
   Button,
-  Heading 
+  Heading
 } from "@chakra-ui/react";
 import { FC, useEffect, useState } from "react";
 import axios from "axios";
@@ -70,13 +70,6 @@ export const PlayerManagementModal: FC<PlayerManagementModalProps> = ({
 
   const toast = useToast();
 
-  const API_HEADERS = {
-    apikey:
-      "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlrc2dnenpndm5vY3V3em1keWRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDc4NDEwNTYsImV4cCI6MjA2MzQxNzA1Nn0.Ulj2yhrvJarDkCEK4zONq2N8z75tyf6ZcRf8K959H3Q",
-    "Content-Type": "application/json",
-    Prefer: "return=representation",
-  };
-
   useEffect(() => {
     if (!isOpen) return;
 
@@ -84,12 +77,20 @@ export const PlayerManagementModal: FC<PlayerManagementModalProps> = ({
       setLoadingPlayers(true);
       try {
         const response = await axios.get(
-          "https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/players",
-          { headers: API_HEADERS }
+          "http://localhost:3001/api/gamer",
+          {
+            headers: { 'Content-Type': 'application/json' },
+            timeout: 10000
+          }
         );
         setPlayers(response.data);
       } catch (error) {
         console.error("Erro ao buscar jogadores:", error);
+        toast({
+          title: "Erro ao carregar jogadores",
+          status: "error",
+          duration: 3000,
+        });
       } finally {
         setLoadingPlayers(false);
       }
@@ -99,47 +100,76 @@ export const PlayerManagementModal: FC<PlayerManagementModalProps> = ({
       setLoadingTeams(true);
       try {
         const response = await axios.get(
-          "https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/teams",
-          { headers: API_HEADERS }
+          "http://localhost:3001/api/teams",
+          {
+            headers: { 'Content-Type': 'application/json' },
+            timeout: 10000
+          }
         );
         setTeams(response.data);
       } catch (error) {
         console.error("Erro ao buscar times:", error);
+        toast({
+          title: "Erro ao carregar times",
+          status: "error",
+          duration: 3000,
+        });
       } finally {
         setLoadingTeams(false);
       }
     };
 
-    fetchPlayers();
-    fetchTeams();
-  }, [isOpen]);
+    Promise.all([fetchPlayers(), fetchTeams()]).catch(error => {
+      console.error("Erro ao carregar dados iniciais:", error);
+    });
 
+  }, [isOpen]);
   const fetchTeamMembers = async (teamId: number) => {
     setLoadingMembers(true);
     try {
-      const membershipRes = await axios.get<TeamMembership[]>(
-        `https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/team_memberships?team_id=eq.${teamId}`,
-        { headers: API_HEADERS }
+      const response = await axios.get(
+        `http://localhost:3001/api/team-memberships?team_id=${teamId}`,
+        {
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          timeout: 10000
+        }
       );
 
-      const membershipMap = new Map<number, TeamMembership>();
-      membershipRes.data.forEach((m) => membershipMap.set(m.player_id, m));
+      const memberships = response.data;
 
-      const teamPlayers = players
-        .filter((p) => membershipMap.has(p.id))
-        .map((p) => {
-          const membership = membershipMap.get(p.id)!;
-          return {
-            membershipId: membership.id,
-            player: p,
-            joined_at: membership.joined_at,
-            left_at: membership.left_at,
-          };
-        });
+      const teamPlayers = memberships.map((membership: any) => ({
+        membershipId: membership.id,
+        player: membership.players, 
+        joined_at: membership.joined_at,
+        left_at: membership.left_at,
+      }));
 
       setTeamMembers((prev) => ({ ...prev, [teamId]: teamPlayers }));
+
     } catch (error) {
       console.error("Erro ao buscar membros do time:", error);
+
+      if (axios.isAxiosError(error)) {
+        if (error.response?.status === 404) {
+          setTeamMembers((prev) => ({ ...prev, [teamId]: [] }));
+        } else if (error.response?.status === 500) {
+          toast({
+            title: "Erro no servidor",
+            description: "Não foi possível carregar os membros do time",
+            status: "error",
+            duration: 3000,
+          });
+        }
+      } else {
+        toast({
+          title: "Erro de conexão",
+          description: "Verifique sua conexão com a internet",
+          status: "error",
+          duration: 3000,
+        });
+      }
     } finally {
       setLoadingMembers(false);
     }
@@ -163,10 +193,20 @@ export const PlayerManagementModal: FC<PlayerManagementModalProps> = ({
       });
       return;
     }
+
     const now = new Date().toISOString();
+
+    const newMember = {
+      membershipId: Date.now(), 
+      player,
+      joined_at: now,
+      left_at: null
+    };
+
+
     try {
       await axios.post(
-        "https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/team_memberships",
+        "http://localhost:3001/api/team-memberships", 
         {
           team_id: selectedTeamId,
           player_id: player.id,
@@ -174,13 +214,52 @@ export const PlayerManagementModal: FC<PlayerManagementModalProps> = ({
           joined_at: now,
           left_at: null,
         },
-        { headers: API_HEADERS }
+        {
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          timeout: 10000
+        }
       );
-      toast({ title: "Jogador adicionado!", status: "success", duration: 2000 });
+
+      toast({
+        title: "Jogador adicionado!",
+        status: "success",
+        duration: 2000
+      });
+
       await fetchTeamMembers(selectedTeamId);
+
     } catch (error) {
-      console.error(error);
-      toast({ title: "Erro ao adicionar jogador.", status: "error", duration: 3000 });
+      console.error("Erro ao adicionar jogador:", error);
+
+      setTeamMembers(prev => ({
+        ...prev,
+        [selectedTeamId]: prev[selectedTeamId]?.filter(m => m.membershipId !== newMember.membershipId) || []
+      }));
+
+      let errorMessage = "Erro ao adicionar jogador";
+
+      if (axios.isAxiosError(error)) {
+        if (error.response?.status === 409) {
+          errorMessage = "Jogador já está no time";
+        } else if (error.response?.status === 404) {
+          errorMessage = "Time ou jogador não encontrado";
+        } else if (error.response?.data?.error) {
+          errorMessage = error.response.data.error;
+        } else if (error.code === 'ECONNREFUSED') {
+          errorMessage = "Servidor do backend indisponível";
+        } else if (error.code === 'ECONNABORTED') {
+          errorMessage = "Tempo limite excedido";
+        }
+      }
+
+      toast({
+        title: errorMessage,
+        status: "error",
+        duration: 4000,
+        isClosable: true
+      });
     }
   };
 
@@ -193,11 +272,15 @@ export const PlayerManagementModal: FC<PlayerManagementModalProps> = ({
       });
       return;
     }
+
     const now = new Date().toISOString();
+
+    const originalTeamMembers = { ...teamMembers };
+
     try {
-      for (const player of filteredPlayers) {
-        await axios.post(
-          "https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/team_memberships",
+      const addPromises = filteredPlayers.map(player =>
+        axios.post(
+          "http://localhost:3001/api/team-memberships", 
           {
             team_id: selectedTeamId,
             player_id: player.id,
@@ -205,14 +288,69 @@ export const PlayerManagementModal: FC<PlayerManagementModalProps> = ({
             joined_at: now,
             left_at: null,
           },
-          { headers: API_HEADERS }
-        );
+          {
+            headers: {
+              'Content-Type': 'application/json'
+            },
+            timeout: 10000
+          }
+        )
+      );
+
+      const results = await Promise.allSettled(addPromises);
+
+      const failedRequests = results.filter(result => result.status === 'rejected');
+
+      if (failedRequests.length > 0) {
+        console.error("Algumas requisições falharam:", failedRequests);
+
+        if (failedRequests.length === results.length) {
+
+          throw new Error("Falha ao adicionar todos os jogadores");
+        } else {
+
+          toast({
+            title: `${results.length - failedRequests.length} jogadores adicionados com sucesso!`,
+            description: `${failedRequests.length} jogadores não puderam ser adicionados.`,
+            status: "warning",
+            duration: 4000
+          });
+        }
+      } else {
+
+        toast({
+          title: "Todos os jogadores adicionados!",
+          status: "success",
+          duration: 2000
+        });
       }
-      toast({ title: "Todos os jogadores adicionados!", status: "success", duration: 2000 });
+
+
       await fetchTeamMembers(selectedTeamId);
+
     } catch (error) {
-      console.error(error);
-      toast({ title: "Erro ao adicionar jogadores.", status: "error", duration: 3000 });
+      console.error("Erro ao adicionar jogadores:", error);
+
+      setTeamMembers(originalTeamMembers);
+
+      let errorMessage = "Erro ao adicionar jogadores";
+
+      if (axios.isAxiosError(error)) {
+        if (error.response?.status === 409) {
+          errorMessage = "Alguns jogadores já estão no time";
+        } else if (error.response?.data?.error) {
+          errorMessage = error.response.data.error;
+        } else if (error.code === 'ECONNREFUSED') {
+          errorMessage = "Servidor do backend indisponível";
+        }
+      }
+
+      toast({
+        title: errorMessage,
+        status: "error",
+        duration: 4000,
+        isClosable: true
+      });
     }
   };
 
@@ -221,23 +359,64 @@ export const PlayerManagementModal: FC<PlayerManagementModalProps> = ({
     membershipId: number,
     playerNickname: string
   ) => {
-    try {
-      await axios.delete(
-        `https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/team_memberships?id=eq.${membershipId}`,
-        { headers: API_HEADERS }
-      );
+    if (!membershipId || isNaN(membershipId)) {
       toast({
-        title: `Jogador ${playerNickname} removido do time!`,
-        status: "info",
-        duration: 2000,
+        title: "ID de membro inválido",
+        status: "warning",
+        duration: 3000
       });
-      await fetchTeamMembers(teamId);
-    } catch (error) {
-      console.error(error);
+      return;
+    }
+
+
+    const originalMembers = [...(teamMembers[teamId] || [])];
+
+    setTeamMembers(prev => ({
+      ...prev,
+      [teamId]: prev[teamId]?.filter(m => m.membershipId !== membershipId) || []
+    }));
+
+    try {
+      const url = `http://localhost:3001/api/team-memberships/${membershipId}`;
+
+      const response = await axios.delete(url, {
+        timeout: 10000,
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (response.status === 200) {
+        toast({
+          title: `${playerNickname} removido do time!`,
+          status: "success",
+          duration: 2000
+        });
+
+        await fetchTeamMembers(teamId);
+      } else {
+        throw new Error("Resposta inesperada do servidor");
+      }
+
+    } catch (error: any) {
+
+      setTeamMembers(prev => ({
+        ...prev,
+        [teamId]: originalMembers
+      }));
+
+      let errorMessage = "Erro ao remover jogador";
+
+      if (error.response?.data?.error === "Resposta inesperada do servidor") {
+        errorMessage = "Problema temporário no servidor. O jogador pode ter sido removido. Recarregue a página.";
+      }
+
       toast({
-        title: "Erro ao remover jogador.",
+        title: `Erro ao remover ${playerNickname}`,
+        description: errorMessage,
         status: "error",
-        duration: 3000,
+        duration: 5000,
+        isClosable: true
       });
     }
   };
@@ -259,19 +438,19 @@ export const PlayerManagementModal: FC<PlayerManagementModalProps> = ({
   return (
     <Modal isOpen={isOpen} onClose={onClose} size="6xl" isCentered>
       <ModalOverlay bg="blackAlpha.700" />
-      <ModalContent  bg="blackAlpha.700" color="white" p={6} borderRadius="2xl">
-      <Box 
-        height="100%" 
-        bg="blue.700" 
-        color="white"  
-        textAlign="center"
-        borderRadius="10px"
-        marginBottom="10px"
-        py={4}
+      <ModalContent bg="blackAlpha.700" color="white" p={6} borderRadius="2xl">
+        <Box
+          height="100%"
+          bg="blue.700"
+          color="white"
+          textAlign="center"
+          borderRadius="10px"
+          marginBottom="10px"
+          py={4}
         >
-        <Heading as="h1" size="xl">
+          <Heading as="h1" size="xl">
             Gerenciamento de Times
-        </Heading>
+          </Heading>
         </Box>
         <Flex gap={4}>
           {/* Left side: Times e membros */}
@@ -361,7 +540,6 @@ export const PlayerManagementModal: FC<PlayerManagementModalProps> = ({
                                     w="100%"
                                     draggable={true}
                                     onDragStart={(e) => {
-                                      console.log("drag start", membershipId, player.nickname, team.id);
                                       e.dataTransfer.setData(
                                         "application/membership-id",
                                         membershipId.toString()
@@ -417,17 +595,14 @@ export const PlayerManagementModal: FC<PlayerManagementModalProps> = ({
             onDragOver={(e) => e.preventDefault()}
             onDrop={async (e) => {
               e.preventDefault();
-              console.log("onDrop triggered");
               const membershipId = e.dataTransfer.getData("application/membership-id");
               const playerNickname = e.dataTransfer.getData("application/player-nickname");
               const teamIdStr = e.dataTransfer.getData("application/team-id");
               const teamIdNum = Number(teamIdStr);
-              console.log({ membershipId, playerNickname, teamIdNum });
 
               if (membershipId && teamIdNum) {
                 await handleRemovePlayerFromTeam(teamIdNum, Number(membershipId), playerNickname);
               } else {
-                console.log("Dados para remoção insuficientes.");
               }
             }}
           >
@@ -444,7 +619,7 @@ export const PlayerManagementModal: FC<PlayerManagementModalProps> = ({
             ) : (
               <>
                 <VStack spacing={3} overflowY="auto" maxH="300px" w="100%">
-                {filteredPlayers.map((player) => (
+                  {filteredPlayers.map((player) => (
                     <Flex
                       key={player.id}
                       p={3}

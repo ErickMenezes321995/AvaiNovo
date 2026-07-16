@@ -80,30 +80,24 @@ const TournamentsList: React.FC = () => {
   const borderColor = "#FFFFFF";
 
   useEffect(() => {
-    const fetchTournaments = async () => {
-      try {
-        const response = await axios.get(
-          "https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/tournaments",
-          {
-            headers: {
-              apikey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlrc2dnenpndm5vY3V3em1keWRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDc4NDEwNTYsImV4cCI6MjA2MzQxNzA1Nn0.Ulj2yhrvJarDkCEK4zONq2N8z75tyf6ZcRf8K959H3Q",
-              "Content-Type": "application/json",
-              Prefer: "return=representation",
-            },
-          }
-        );
-        setTournaments(response.data);
-      } catch (error) {
-        console.error("Erro ao buscar torneios:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchTournaments();
-  }, []);
+  const fetchTournaments = async () => {
+    try {
+      const response = await axios.get(
+        "http://localhost:3001/api/tournaments" // ou "http://localhost:3001/api/tournaments"
+      );
+      setTournaments(response.data);
+    } catch (error) {
+      console.error("Erro ao buscar torneios:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+  fetchTournaments();
+}, []);
 
 
-  const handleAddSave = async () => {
+
+ const handleAddSave = async () => {
   if (
     !newTournament.description ||
     !newTournament.start_date ||
@@ -138,17 +132,7 @@ const TournamentsList: React.FC = () => {
   };
 
   try {
-    const response = await axios.post(
-      `https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/tournaments`,
-      cleanPayload,
-      {
-        headers: {
-          apikey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlrc2dnenpndm5vY3V3em1keWRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDc4NDEwNTYsImV4cCI6MjA2MzQxNzA1Nn0.Ulj2yhrvJarDkCEK4zONq2N8z75tyf6ZcRf8K959H3Q",
-          "Content-Type": "application/json",
-          Prefer: "return=representation",
-        },
-      }
-    );
+    const response = await axios.post("http://localhost:3001/api/tournaments", cleanPayload);
 
     toast({
       title: "Torneio adicionado com sucesso!",
@@ -158,7 +142,7 @@ const TournamentsList: React.FC = () => {
       isClosable: true,
     });
 
-    setTournaments((prev) => [...prev, response.data[0]]);
+    setTournaments((prev) => [...prev, response.data]);
     setNewTournament({
       description: "",
       start_date: "",
@@ -168,8 +152,7 @@ const TournamentsList: React.FC = () => {
       platform: "",
     });
 
-    // Fechar modal corretamente
-    onAddClose();
+    onAddClose(); // fecha modal
   } catch (error) {
     if (axios.isAxiosError(error)) {
       console.error("Erro ao adicionar Torneio:", error);
@@ -199,63 +182,77 @@ const TournamentsList: React.FC = () => {
 
 
 
-  const handleEdit = async () => {
-    if (!selectedTournament) return;
 
-    const { id, created_at, ...rest } = selectedTournament;
-    const cleanPayload = Object.fromEntries(
-      Object.entries(rest).map(([key, value]) => [key, value || null])
+  const handleEdit = async (id: number, updatedData: Partial<Tournament>) => {
+  try {
+    const response = await axios.patch(`http://localhost:3001/api/tournaments/${id}`, updatedData);
+
+    toast({
+      title: "Torneio atualizado!",
+      description: `As informações foram salvas.`,
+      status: "success",
+      duration: 4000,
+      isClosable: true,
+    });
+
+    // Atualiza a lista local de torneios
+    setTournaments((prev) =>
+      prev.map((t) => (t.id === id ? response.data : t))
     );
 
-    try {
-      await axios.patch(
-        `https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/tournaments?id=eq.${id}`,
-        cleanPayload,
-        {
-          headers: {
-            apikey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlrc2dnenpndm5vY3V3em1keWRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDc4NDEwNTYsImV4cCI6MjA2MzQxNzA1Nn0.Ulj2yhrvJarDkCEK4zONq2N8z75tyf6ZcRf8K959H3Q",
-            "Content-Type": "application/json",
-            Prefer: "return=representation",
-          },
-        }
-      );
+    onEditClose(); // fecha modal de edição
+  } catch (error) {
+    console.error("Erro ao editar torneio:", error);
+    toast({
+      title: "Erro ao editar torneio",
+      description: "Verifique sua conexão ou tente novamente.",
+      status: "error",
+      duration: 4000,
+      isClosable: true,
+    });
+  }
+};
 
-      const updated = tournaments.map((t) => (t.id === id ? selectedTournament : t));
-      setTournaments(updated);
-      onClose();
+// wrapper sem parâmetros
+const handleEditWrapper = async () => {
+  if (!selectedTournament) return;
 
-      toast({ title: "Torneio atualizado", status: "success", duration: 3000, isClosable: true });
-    } catch (error) {
-      console.error("Erro ao atualizar torneio:", error);
-      toast({ title: "Erro ao atualizar", status: "error", duration: 4000, isClosable: true });
-    }
-  };
+  await handleEdit(selectedTournament.id, selectedTournament);
+};
+
+
 
   const handleDelete = async () => {
-    if (!selectedTournament) return;
+  if (!selectedTournament) return;
 
-    try {
-      await axios.delete(
-        `https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/tournaments?id=eq.${selectedTournament.id}`,
-        {
-          headers: {
-            apikey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlrc2dnenpndm5vY3V3em1keWRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDc4NDEwNTYsImV4cCI6MjA2MzQxNzA1Nn0.Ulj2yhrvJarDkCEK4zONq2N8z75tyf6ZcRf8K959H3Q",
-            "Content-Type": "application/json",
-            Prefer: "return=representation",
-          },
-        }
-      );
+  try {
+    // Chama o endpoint Next.js que faz proxy para Supabase
+    await axios.delete(`http://localhost:3001/api/tournaments/${selectedTournament.id}`);
 
-      setTournaments(tournaments.filter((t) => t.id !== selectedTournament.id));
-      setSelectedTournament(null);
-      onClose();
+    // Remove o torneio da lista local
+    setTournaments(prev => prev.filter(t => t.id !== selectedTournament.id));
 
-      toast({ title: "Torneio excluído", status: "success", duration: 3000, isClosable: true });
-    } catch (error) {
-      console.error("Erro ao excluir torneio:", error);
-      toast({ title: "Erro ao excluir", status: "error", duration: 4000, isClosable: true });
-    }
-  };
+    // Limpa seleção e fecha modal
+    setSelectedTournament(null);
+    onDeleteAlertClose(); // <-- usa o useDisclosure do AlertDialog
+
+    toast({
+      title: "Torneio excluído",
+      status: "success",
+      duration: 3000,
+      isClosable: true,
+    });
+  } catch (error) {
+    console.error("Erro ao excluir torneio:", error);
+    toast({
+      title: "Erro ao excluir",
+      status: "error",
+      duration: 4000,
+      isClosable: true,
+    });
+  }
+};
+
 
   return (
   <Sidebar>
@@ -363,7 +360,7 @@ const TournamentsList: React.FC = () => {
                           _hover={{ bg: "#e6c200" }}
                           onClick={() => {
                             setSelectedTournament(tournament);
-                            onOpen();
+                           onEditOpen();
                           }}
                         >
                           Editar
@@ -391,14 +388,15 @@ const TournamentsList: React.FC = () => {
         &copy; 2025 Campeonato Avaí Sports. Todos os direitos reservados.
       </Text>
 
-      <EditTournamentModal
-        isOpen={isOpen}
-        onClose={onClose}
+     <EditTournamentModal
+        isOpen={isEditModalOpen}       // ← usar o disclosure correto
+        onClose={onEditClose}          // ← usar o disclosure correto
         selectedTournament={selectedTournament}
         setSelectedTournament={setSelectedTournament}
-        handleSave={handleEdit}
+        handleSave={handleEditWrapper}  
         onDeleteAlertOpen={onDeleteAlertOpen}
       />
+
 
       <AddTournamentModal
         isOpen={isAddModalOpen}

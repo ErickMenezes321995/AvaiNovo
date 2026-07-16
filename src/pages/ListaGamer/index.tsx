@@ -34,7 +34,8 @@ import {
   AlertDialogFooter
 } from "@chakra-ui/react";
 import { AddIcon } from "@chakra-ui/icons";
-import { EditPlayerModal, AddPlayerModal, DeletePlayerAlert } from "../../components_player/PlayerModals/PlayerModals";
+import { AddPlayerModal} from "../../components_player/PlayerModals/adicionar"
+import { EditPlayerModal, DeletePlayerAlert } from "../../components_player/PlayerModals/editar";
 import Sidebar from "../../components_player/sidebarPlayer/sidebarPlayer";
 
     interface Player {
@@ -73,224 +74,188 @@ import Sidebar from "../../components_player/sidebarPlayer/sidebarPlayer";
     const borderColor = "#FFFFFF";
 
      
-    useEffect(() => {
-        const fetchUsers = async () => {
-        try {
-            const response = await axios.get(
-            "https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/players",
-            {
+        useEffect(() => {
+          const fetchUsers = async () => {
+            try {
+              const response = await axios.get<Player[]>("http://localhost:3001/api/gamer", {
                 headers: {
-                apikey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlrc2dnenpndm5vY3V3em1keWRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDc4NDEwNTYsImV4cCI6MjA2MzQxNzA1Nn0.Ulj2yhrvJarDkCEK4zONq2N8z75tyf6ZcRf8K959H3Q",
-                "Content-Type": "application/json",
-                Prefer: "return=representation",
+                  "Content-Type": "application/json",
                 },
+              });
+
+              setPlayers(response.data);
+            } catch (error) {
+              console.error("Erro ao buscar usuários:", error);
+            } finally {
+              setLoading(false);
             }
-            );
-            setPlayers(response.data);
-        } catch (error) {
-            console.error("Erro ao buscar usuários:", error);
-        } finally {
-            setLoading(false);
-        }
-        };
+          };
 
-        fetchUsers();
-    }, []);
+          fetchUsers();
+        }, []);
 
-        const handleAddSave = async () => {
-        if (
+
+       const handleAddSave = async () => {
+          if (
             !newPlayer.nickname ||
             !newPlayer.role ||
             !newPlayer.position ||
             newPlayer.user_id === undefined ||
             newPlayer.user_id === null
-        ) {
+          ) {
             toast({
-            title: "Campos obrigatórios",
-            description: "Preencha todos os campos antes de adicionar.",
-            status: "warning",
-            duration: 4000,
-            isClosable: true,
+              title: "Campos obrigatórios",
+              description: "Preencha todos os campos antes de adicionar.",
+              status: "warning",
+              duration: 4000,
+              isClosable: true,
             });
             return;
-        }
+          }
 
-        const cleanPayload = Object.fromEntries(
+          const cleanPayload = Object.fromEntries(
             Object.entries(newPlayer).map(([key, value]) => [key, value === undefined ? null : value])
-        );
+          );
 
-        try {
-            const response = await axios.post(
-            `https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/players`,
-            cleanPayload,
-            {
-                headers: {
-                apikey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlrc2dnenpndm5vY3V3em1keWRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDc4NDEwNTYsImV4cCI6MjA2MzQxNzA1Nn0.Ulj2yhrvJarDkCEK4zONq2N8z75tyf6ZcRf8K959H3Q",
+          try {
+      
+            const response = await axios.post<Player>("http://localhost:3001/api/gamer", cleanPayload, {
+              headers: {
                 "Content-Type": "application/json",
-                Prefer: "return=representation",
-                },
-            }
-            );
-
-            toast({
-            title: "Jogador adicionado com sucesso!",
-            description: `${newPlayer.nickname} foi registrado.`,
-            status: "success",
-            duration: 4000,
-            isClosable: true,
+              },
             });
 
-            setPlayers((prev) => [...prev, response.data[0]]);
+            toast({
+              title: "Jogador adicionado com sucesso!",
+              description: `${newPlayer.nickname} foi registrado.`,
+              status: "success",
+              duration: 4000,
+              isClosable: true,
+            });
+
+            setPlayers((prev) => [...prev, response.data]);
             setNewPlayer({
-            nickname: "",
-            role: "",
-            position: "",
-            user_id: 0,
-            team_id: null,
+              nickname: "",
+              role: "",
+              position: "",
+              user_id: 0,
+              team_id: null,
             });
             onAddClose();
-        } catch (error) {
-        if (axios.isAxiosError(error)) {
-            console.error("Erro ao adicionar jogador:", error);
+          } catch (error) {
+            if (axios.isAxiosError(error)) {
+              console.error("Erro ao adicionar jogador:", error);
 
-            toast({
-            title: "Erro ao adicionar jogador",
-            description:
-                error.response?.status === 409
-                ? "Conflito: nickname ou user_id já existem."
-                : "Verifique sua conexão ou tente novamente.",
-            status: "error",
-            duration: 4000,
-            isClosable: true,
-            });
-        } else {
-            console.error("Erro desconhecido:", error);
-            toast({
-            title: "Erro inesperado",
-            description: "Tente novamente mais tarde.",
-            status: "error",
-            duration: 4000,
-            isClosable: true,
-            });
-        }
-    }
-};
+              toast({
+                title: "Erro ao adicionar jogador",
+                description:
+                  error.response?.status === 409
+                    ? "Conflito: nickname ou user_id já existem."
+                    : "Verifique sua conexão ou tente novamente.",
+                status: "error",
+                duration: 4000,
+                isClosable: true,
+              });
+            } else {
+              console.error("Erro desconhecido:", error);
+              toast({
+                title: "Erro inesperado",
+                description: "Tente novamente mais tarde.",
+                status: "error",
+                duration: 4000,
+                isClosable: true,
+              });
+            }
+          }
+        };
 
-
-  
  
-        const handleSave = async () => {
+      const handleSave = async () => {
         if (!selectedPlayer) return;
 
         if (!selectedPlayer.nickname || !selectedPlayer.role || !selectedPlayer.position) {
-            toast({
+          toast({
             title: "Campos obrigatórios",
-            description: "Preencha os campos essenciais antes de salvar.",
+            description: "Preencha nickname, role e position antes de salvar.",
             status: "warning",
             duration: 4000,
             isClosable: true,
-            });
-            return;
+          });
+          return;
         }
 
-        const { id, created_at, ...rest } = selectedPlayer;
-        const cleanPayload = Object.fromEntries(
-            Object.entries(rest).map(([k, v]) => [k, v === undefined ? null : v])
-        );
-
         try {
-            await axios.patch(
-            `https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/players?id=eq.${id}`,
-            cleanPayload,
+          const response = await axios.patch<Player>(
+            `http://localhost:3001/api/gamer/${selectedPlayer.id}`,
             {
-                headers: {
-                apikey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlrc2dnenpndm5vY3V3em1keWRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDc4NDEwNTYsImV4cCI6MjA2MzQxNzA1Nn0.Ulj2yhrvJarDkCEK4zONq2N8z75tyf6ZcRf8K959H3Q",
-                "Content-Type": "application/json",
-                Prefer: "return=representation",
-                },
-            }
-            );
+              nickname: selectedPlayer.nickname,
+              role: selectedPlayer.role,
+              position: selectedPlayer.position,
+              user_id: selectedPlayer.user_id ?? null,
+              team_id: selectedPlayer.team_id ?? null,
+            },
+            { headers: { "Content-Type": "application/json" } }
+          );
 
-            const updatedPlayers = players.map((p) => (p.id === id ? selectedPlayer : p));
-            setPlayers(updatedPlayers);
-            onClose();
+          const updatedPlayer = { ...selectedPlayer, ...response.data };
+          setPlayers(players.map((p) => (p.id === selectedPlayer.id ? updatedPlayer : p)));
+          onClose();
 
-            toast({
+          toast({
             title: "Jogador atualizado",
             description: "As informações foram salvas com sucesso.",
             status: "success",
             duration: 4000,
             isClosable: true,
-            });
+          });
         } catch (error) {
-            console.error("Erro ao salvar jogador:", error);
-            toast({
+          console.error("Erro ao salvar jogador:", error);
+
+          toast({
             title: "Erro ao salvar",
-            description: "Não foi possível atualizar o jogador.",
+            description: "Não foi possível atualizar o jogador. Tente novamente.",
             status: "error",
             duration: 4000,
             isClosable: true,
-            });
+          });
         }
+      };
+
+
+       const handleDelete = async () => {
+      if (!selectedPlayer) return;
+
+      try {
+
+        await axios.delete(`http://localhost:3001/api/gamer/${selectedPlayer.id}`);
+
+        setPlayers(players.filter((p) => p.id !== selectedPlayer.id));
+        setSelectedPlayer(null);
+        onClose();
+
+        toast({
+          title: "Jogador deletado",
+          description: "O jogador foi removido com sucesso.",
+          status: "success",
+          duration: 4000,
+          isClosable: true,
+        });
+      } catch (error) {
+        console.error("Erro ao deletar jogador:", error);
+
+        toast({
+          title: "Erro ao deletar",
+          description:
+            axios.isAxiosError(error) && error.response?.status === 409
+              ? "Conflito ao deletar jogador (referência cruzada)."
+              : "Ocorreu um problema ao remover o jogador.",
+          status: "error",
+          duration: 4000,
+          isClosable: true,
+        });
+      }
     };
 
-
-      
-        const handleDelete = async () => {
-        if (!selectedPlayer) return;
-
-        try {
-            // 🔸 (Opcional) Delete related records — se necessário
-            // await axios.delete(
-            //   `https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/players?user_id=eq.${selectedPlayer.user_id}`,
-            //   {
-            //     headers: {
-            //       apikey: "SUA_API_KEY_AQUI",
-            //       "Content-Type": "application/json",
-            //       Prefer: "return=representation",
-            //     },
-            //   }
-            // );
-
-            // 🔹 Deletar o player principal
-            await axios.delete(
-            `https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/players?id=eq.${selectedPlayer.id}`,
-            {
-                headers: {
-                apikey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlrc2dnenpndm5vY3V3em1keWRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDc4NDEwNTYsImV4cCI6MjA2MzQxNzA1Nn0.Ulj2yhrvJarDkCEK4zONq2N8z75tyf6ZcRf8K959H3Q",
-                "Content-Type": "application/json",
-                Prefer: "return=representation",
-                },
-            }
-            );
-
-            setPlayers(players.filter((p) => p.id !== selectedPlayer.id));
-            setSelectedPlayer(null);
-            onClose();
-
-            toast({
-            title: "Jogador deletado",
-            description: "O jogador foi removido com sucesso.",
-            status: "success",
-            duration: 4000,
-            isClosable: true,
-            });
-        } catch (error) {
-            const err = error as AxiosError;
-            console.error("Erro ao deletar jogador:", err);
-
-            toast({
-            title: "Erro ao deletar",
-            description:
-                err.response?.status === 409
-                ? "Conflito ao deletar jogador (referência cruzada)."
-                : "Ocorreu um problema ao remover o jogador.",
-            status: "error",
-            duration: 4000,
-            isClosable: true,
-            });
-        }
-    };
 
 
   return (
@@ -395,7 +360,7 @@ import Sidebar from "../../components_player/sidebarPlayer/sidebarPlayer";
                         _hover={{ bg: "#e6c200" }}
                         onClick={() => {
                           setSelectedPlayer(player);
-                          onOpen();
+                         onEditOpen();
                         }}
                       >
                         Editar
@@ -413,16 +378,7 @@ import Sidebar from "../../components_player/sidebarPlayer/sidebarPlayer";
         &copy; 2025 Campeonato Avaí Sports. Todos os direitos reservados.
       </Text>
 
-      <EditPlayerModal
-        isOpen={isOpen}
-        onClose={onClose}
-        selectedPlayer={selectedPlayer}
-        setSelectedPlayer={setSelectedPlayer}
-        handleSave={handleSave}
-        onDeleteAlertOpen={onDeleteAlertOpen}
-      />
-
-      <AddPlayerModal
+       <AddPlayerModal
         isOpen={isAddModalOpen}
         onClose={onAddClose}
         newPlayer={newPlayer}
@@ -430,12 +386,24 @@ import Sidebar from "../../components_player/sidebarPlayer/sidebarPlayer";
         handleAddSave={handleAddSave}
       />
 
-      <DeletePlayerAlert
-        isOpen={isDeleteAlertOpen}
-        onClose={onDeleteAlertClose}
-        cancelRef={cancelRef}
-        handleDelete={handleDelete}
-      />
+    {/* Modal de Editar */}
+    <EditPlayerModal
+      isOpen={isEditModalOpen}
+      onClose={onEditClose}
+      selectedPlayer={selectedPlayer}
+      setSelectedPlayer={setSelectedPlayer}
+      handleSave={handleSave}
+      onDeleteAlertOpen={onDeleteAlertOpen}
+    />
+
+    {/* Alerta de Deletar */}
+    <DeletePlayerAlert
+      isOpen={isDeleteAlertOpen}
+      onClose={onDeleteAlertClose}
+      cancelRef={cancelRef}
+      handleDelete={handleDelete}
+      playerName={selectedPlayer?.nickname}
+    />
     </Box>
   </Sidebar>
 );

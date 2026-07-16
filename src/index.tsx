@@ -14,10 +14,7 @@ const root = ReactDOM.createRoot(
 
 console.log("Desenvolvido por:");
 console.log(
-  "Francely Nataly - Designer (https://www.linkedin.com/in/francelynatalyc/)"
-);
-console.log(
-  "Gabriel Gambarra - Front-End (https://www.linkedin.com/in/gabrielgambarra/)"
+  "Erick Saraiva - Front-End (https://www.linkedin.com/in/erickmenezes30/)"
 );
 
 root.render(

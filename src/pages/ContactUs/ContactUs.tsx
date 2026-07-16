@@ -15,26 +15,17 @@ import SocialMedia from "../../components/SocialMedia/SocialMedia";
 import { validation } from "./validation";
 import axios from "axios";
 
-const contactEmail = "teste@gmail.com";
+const contactEmail = "AvaiSportClub@gmail.com.com";
 
 const ContactUs = () => {
   const [loading, setLoading] = useState(false);
   const toast = useToast();
 
-  const handleClick = () => {
-    setLoading(true);
-  
-    setTimeout(() => {
-      setLoading(false);
-      alert("Ação finalizada!");
-    }, 2000);
-  };
 
   const handleSubmitForm = async (values: any, form: any) => {
     setLoading(true);
     try {
-      await axios.post("https://bairro-manaus.onrender.com/api/send", values);
-      //await axios.post("http://localhost:4000/api/send", values);
+      await axios.post("http://localhost:4000/api/send", values);
       toast({
         title: "Mensagem enviada com sucesso!",
         status: "success",

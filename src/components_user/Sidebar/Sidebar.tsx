@@ -42,22 +42,22 @@ const Sidebar = ({ children }: SidebarProps) => {
 
   const toggleCollapse = () => setCollapsed(!collapsed);
 
-  const navigate = useNavigate();
+  // const navigate = useNavigate();
 
   const navItems = [
     { icon: MdPerson, label: "Perfil", href: "/perfil" },
-    { icon: MdPerson, label: "Conta Profissional", href: "/Perfilproplayer" },
+    // { icon: MdPerson, label: "Conta Profissional", href: "/Perfilproplayer" },
     { icon: FaUserCircle, label: "Usuario", href: "/usuarios" },
     { icon: FaGamepad, label: "Jogadores", href: "/jogadores" },
     { icon: FaUsers, label: "Times", href: "/times" },
     { icon: FaTrophy, label: "Campeonatos", href: "/torneio" },
   ];
 
-  // 🔹 Mostra todos os itens para todos os papéis
+
   const filteredNavItems = navItems;
 
   /*
-  // 🔹 Caso queira voltar a restringir por role:
+  // restringir por role:
   const filteredNavItems = navItems.filter(
     (item) => !(item.adminOnly && role === "player")
   );
@@ -178,8 +178,6 @@ const Sidebar = ({ children }: SidebarProps) => {
   return (
     <Box minH="100vh" bg="#003366">
       <Header />
-
-      {/* Sidebar fixa em desktop */}
       <Box
         display={{ base: "none", md: "block" }}
         pos="fixed"
@@ -191,14 +189,11 @@ const Sidebar = ({ children }: SidebarProps) => {
         <SidebarContent />
       </Box>
 
-      {/* Sidebar tipo Drawer em mobile */}
       <Drawer isOpen={isOpen} placement="left" onClose={onClose}>
         <DrawerContent p={0}>
           <SidebarContent isMobile />
         </DrawerContent>
       </Drawer>
-
-      {/* Conteúdo principal */}
       <Box
         ml={{ base: 0, md: collapsed ? 20 : 60 }}
         pt="60px"

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { keyframes } from "@emotion/react";
 import {
   Box,
   Container,
@@ -9,856 +10,817 @@ import {
   Heading,
   Avatar,
   Badge,
-  Progress,
   Divider,
   IconButton,
   Button,
-  useColorModeValue,
   Card,
   CardBody,
-  SimpleGrid,
-  Stat,
-  StatLabel,
-  StatNumber,
-  StatHelpText,
   Tabs,
   TabList,
   TabPanels,
   Tab,
   TabPanel,
-  Table,
-  Thead,
-  Tbody,
-  Tr,
-  Th,
-  Td,
-  List,
-  ListItem,
-  ListIcon,
-  Select
+  SimpleGrid,
+  Image,
+  Spinner,
+  useToast
 } from "@chakra-ui/react";
 import { 
-  FiStar, 
-  FiAward, 
-  FiCalendar, 
-  FiMapPin, 
-  FiBarChart2, 
   FiShare2,
   FiHeart,
-  FiInstagram,
-  FiTwitter,
-  FiFacebook,
-  FiCheckCircle,
-  FiTarget,
-  FiUsers
+  FiAward,
+  FiCalendar,
+  FiMapPin,
+  FiMail,
+  FiEdit,
+  FiArrowLeft
 } from "react-icons/fi";
-import Sidebar from "../../components_times/sidebarTimes/SidebarTimes";
+import { useParams, useNavigate } from "react-router-dom";
+import axios from "axios";
+import Sidebar from "../../componente_gamer/sidebar";
 
-// Tipos de jogos suportados
-type GameType = 'football' | 'rpg' | 'csgo' | 'other';
-
-interface Player {
+// Interface para os dados do jogador
+interface Jogador {
   id: number;
+  created_at: string;
   nickname: string;
   role: string;
   position: string;
-  name: string;
-  fullName: string;
-  number: number;
-  age: number;
-  nationality: string;
-  height: string;
-  weight: string;
-  team: string;
-  avatar: string;
-  gameType: GameType;
-  stats: {
-    matches: number;
-    goals: number;
-    assists: number;
-    yellowCards: number;
-    redCards: number;
-    minutesPlayed: number;
-    kills?: number;
-    deaths?: number;
-    headshots?: number;
-    damageDealt?: string;
-    healingDone?: string;
-    questsCompleted?: number;
-  };
-  performance: number[];
-  lastMatches: {
-    opponent: string;
-    date: string;
-    result: string;
-    goals: number;
-    rating: number;
-    kills?: number;
-    deaths?: number;
-    damageDealt?: string;
-  }[];
-  biography: string;
+  user_id: number;
+  team_id: number;
+  nome_completo?: string;
+  data_nascimento?: string;
+  localizacao?: string;
+  email?: string;
+  plataforma?: string;
+  sobre?: string;
+  avatar?: string;
 }
 
-const PlayerProfile: React.FC = () => {
-  const [player, setPlayer] = useState<Player | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isFavorite, setIsFavorite] = useState(false);
-  const [selectedGameType, setSelectedGameType] = useState<GameType>('football');
+interface Time {
+  id: number;
+  name: string;
+  logo: string;
+}
+
+interface Torneio {
+  id: number;
+  nome: string;
+  data: string;
+}
+
+// Animação de brilho pulsante
+const pulse = keyframes`
+  0% { box-shadow: 0 0 5px #00ccff, 0 0 10px #00ccff, 0 0 15px #00ccff; }
+  50% { box-shadow: 0 0 10px #00ccff, 0 0 20px #00ccff, 0 0 25px #00ccff; }
+  100% { box-shadow: 0 0 5px #00ccff, 0 0 10px #00ccff, 0 0 15px #00ccff; }
+`;
+
+// Animação de brilho nas bordas
+const borderGlow = keyframes`
+  0% { border-color: rgba(0, 204, 255, 0.5); }
+  50% { border-color: rgba(0, 204, 255, 1); }
+  100% { border-color: rgba(0, 204, 255, 0.5); }
+`;
+
+// Cores do tema gamer
+const azulNeon = "#00ccff";
+const roxoNeon = "#7700ff";
+const azulEscuro = "#0a0a2a";
+const roxoEscuro = "#1a1a4a";
+const branco = "#ffffff";
+const preto = "#000000";
+
+const PerfilJogadorEsports: React.FC = () => {
+  const [favoritado, setFavoritado] = useState(false);
+  const [abaAtiva, setAbaAtiva] = useState(0);
+  const [carregando, setCarregando] = useState(true);
+  const [jogador, setJogador] = useState<Jogador | null>(null);
+  const [time, setTime] = useState<Time | null>(null);
+  const [torneios, setTorneios] = useState<Torneio[]>([]);
+  
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const toast = useToast();
+
+  const API_HEADERS = {
+    apikey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlrc2dnenpndm5vY3V3em1keWRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDc4NDEwNTYsImV4cCI6MjA2MzQxNzA1Nn0.Ulj2yhrvJarDkCEK4zONq2N8z75tyf6ZcRf8K959H3Q",
+    "Content-Type": "application/json",
+    Prefer: "return=representation",
+  };
 
   useEffect(() => {
-    const fetchPlayerData = async () => {
-      try {
-        // Buscar dados da API
-        const response = await fetch('https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/players?select=nickname,role,position');
-        const apiPlayers = await response.json();
-        
+    const carregarDadosJogador = async () => {
+      if (!id) return;
       
-        const apiPlayer = apiPlayers[0] || {
-          nickname: "ProHacker22",
-          role: "zagueiro",
-          position: "7"
-        };
-
-        setTimeout(() => {
-          const mockPlayers: Record<GameType, Player> = {
-            football: {
-              id: 1,
-              nickname: apiPlayer.nickname,
-              role: apiPlayer.role,
-              position: apiPlayer.position,
-              name: "Pedro Silva",
-              fullName: "Pedro da Silva Santos",
-              number: 9,
-              age: 27,
-              nationality: "Brasileiro",
-              height: "1,83 m",
-              weight: "76 kg",
-              team: "Avaí FC",
-              avatar: "https://images.unsplash.com/photo-1560272564-c83b66b1ad12?auto=format&fit=crop&q=80&w=400",
-              gameType: 'football',
-              stats: {
-                matches: 15,
-                goals: 9,
-                assists: 5,
-                yellowCards: 2,
-                redCards: 0,
-                minutesPlayed: 1250
-              },
-              performance: [8.2, 7.1, 9.0, 7.8, 8.5],
-              lastMatches: [
-                { opponent: "Figueirense", date: "10/09/2023", result: "3-1", goals: 2, rating: 9.0 },
-                { opponent: "Criciúma", date: "03/09/2023", result: "2-2", goals: 1, rating: 7.8 },
-                { opponent: "Chapecoense", date: "27/08/2023", result: "1-0", goals: 0, rating: 7.1 },
-                { opponent: "Joinville", date: "20/08/2023", result: "2-0", goals: 1, rating: 8.2 },
-                { opponent: "Brusque", date: "13/08/2023", result: "3-2", goals: 1, rating: 8.5 }
-              ],
-              biography: "Revelado nas categorias de base do Avaí FC, Pedro Silva se tornou um dos principais jogadores do time profissional. Conhecido por sua grande técnica, velocidade e capacidade finalizadora, já marcou mais de 50 gols pelo clube. Foi artilheiro do campeonato catarinense em 2022."
-            },
-            rpg: {
-              id: 2,
-              nickname: apiPlayer.nickname,
-              role: apiPlayer.role,
-              position: apiPlayer.position,
-              name: "Ana Costa",
-              fullName: "Ana Maria Costa",
-              number: 9,
-              age: 27,
-              nationality: "Brasileira",
-              height: "1,65 m",
-              weight: "62 kg",
-              team: "Dragões da Noite",
-              avatar: "https://images.unsplash.com/photo-1560272564-c83b66b1ad12?auto=format&fit=crop&q=80&w=400",
-              gameType: 'rpg',
-              stats: {
-                matches: 42,
-                goals: 35, 
-                assists: 7, 
-                yellowCards: 0,
-                redCards: 0,
-                minutesPlayed: 12600,
-                damageDealt: "2.5M",
-                healingDone: "500K",
-                questsCompleted: 56
-              },
-              performance: [8.7, 9.2, 8.5, 8.9, 9.0],
-              lastMatches: [
-                { opponent: "Masmorra do Dragão", date: "10/09/2023", result: "Vitória", goals: 1, rating: 9.2, damageDealt: "300K" },
-                { opponent: "Torre dos Magos", date: "03/09/2023", result: "Vitória", goals: 1, rating: 8.9, damageDealt: "280K" },
-                { opponent: "Floresta Sombria", date: "27/08/2023", result: "Vitória", goals: 1, rating: 8.5, damageDealt: "250K" }
-              ],
-              biography: "Ana é uma jogadora experiente de RPG, especializada in magias de alto dano e estratégias de grupo. Com mais de 5 anos de experiência em diversos sistemas de RPG, ela se destaca por sua capacidade de liderança e conhecimento profundo das mecânicas de jogo."
-            },
-            csgo: {
-              id: 3,
-              nickname: apiPlayer.nickname,
-              role: apiPlayer.role,
-              position: apiPlayer.position,
-              name: "Carlos Oliveira",
-              fullName: "Carlos José Oliveira",
-              number: 3,
-              age: 22,
-              nationality: "Brasileiro",
-              height: "1,78 m",
-              weight: "72 kg",
-              team: "Elite Warriors",
-              avatar: "https://images.unsplash.com/photo-1560272564-c83b66b1ad12?auto=format&fit=crop&q=80&w=400",
-              gameType: 'csgo',
-              stats: {
-                matches: 128,
-                goals: 2456, // kills
-                assists: 1965, // deaths
-                yellowCards: 1234, // headshots
-                redCards: 0,
-                minutesPlayed: 11520,
-                kills: 2456,
-                deaths: 1965,
-                headshots: 1234
-              },
-              performance: [1.4, 1.1, 1.3, 1.5, 1.2],
-              lastMatches: [
-                { opponent: "Team Phoenix", date: "10/09/2023", result: "16-10", goals: 32, rating: 1.5, kills: 32, deaths: 15 },
-                { opponent: "Dragon Force", date: "03/09/2023", result: "10-16", goals: 18, rating: 1.1, kills: 18, deaths: 22 },
-                { opponent: "Thunder Squad", date: "27/08/2023", result: "16-12", goals: 25, rating: 1.3, kills: 25, deaths: 20 }
-              ],
-              biography: "Carlos é um jogador profissional de CS:GO, especializado em sniper. Conhecido por sua mira precisa e posicionamento inteligente, ele já participou de diversos campeonatos nacionais e internacionais, sempre se destacando como um dos melhores jogadores de sua equipe."
-            },
-            other: {
-              id: 4,
-              nickname: apiPlayer.nickname,
-              role: apiPlayer.role,
-              position: apiPlayer.position,
-              name: "Julia Santos",
-              fullName: "Julia Pereira Santos",
-              number: 9,
-              age: 27,
-              nationality: "Brasileira",
-              height: "1,70 m",
-              weight: "65 kg",
-              team: "Team Victory",
-              avatar: "https://images.unsplash.com/photo-1560272564-c83b66b1ad12?auto=format&fit=crop&q=80&w=400",
-              gameType: 'other',
-              stats: {
-                matches: 75,
-                goals: 52, 
-                assists: 23, 
-                yellowCards: 0,
-                redCards: 0,
-                minutesPlayed: 6750
-              },
-              performance: [8.5, 9.2, 8.7, 9.0, 8.8],
-              lastMatches: [
-                { opponent: "Team Rivals", date: "10/09/2023", result: "Vitória", goals: 1, rating: 9.0 },
-                { opponent: "Elite Squad", date: "03/09/2023", result: "Vitória", goals: 1, rating: 8.7 },
-                { opponent: "Alpha Team", date: "27/08/2023", result: "Derrota", goals: 0, rating: 7.5 }
-              ],
-              biography: "Julia é uma jogadora versátil que se destaca em diversos tipos de jogos. Sua capacidade de adaptação e aprendizado rápido a tornaram uma jogadora respeitada em várias comunidades gaming."
+      setCarregando(true);
+      try {
+        // Buscar dados do jogador
+        const responseJogador = await axios.get(
+          `https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/players?id=eq.${id}`,
+          { headers: API_HEADERS }
+        );
+        
+        if (responseJogador.data && responseJogador.data.length > 0) {
+          const jogadorData = responseJogador.data[0];
+          setJogador(jogadorData);
+          
+          // Buscar dados do time se o jogador tiver um team_id
+          if (jogadorData.team_id) {
+            try {
+              const responseTime = await axios.get(
+                `https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/teams?id=eq.${jogadorData.team_id}`,
+                { headers: API_HEADERS }
+              );
+              
+              if (responseTime.data && responseTime.data.length > 0) {
+                setTime(responseTime.data[0]);
+              }
+            } catch (error) {
+              console.error("Erro ao buscar time:", error);
             }
-          };
-
-          setPlayer(mockPlayers[selectedGameType]);
-          setIsLoading(false);
-        }, 800);
+          }
+          
+          // Buscar torneios do jogador
+          try {
+            const responseTorneios = await axios.get(
+              `https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/torneios_jogadores?player_id=eq.${id}`,
+              { headers: API_HEADERS }
+            );
+            
+            if (responseTorneios.data) {
+              setTorneios(responseTorneios.data);
+            }
+          } catch (error) {
+            console.error("Erro ao buscar torneios:", error);
+            // Dados mockados para exemplo
+            setTorneios([
+              { id: 1, nome: "Torneio FIFA 2025", data: "2025-06-05" },
+              { id: 2, nome: "Campeonato de Verão PS5", data: "2024-08-12" },
+              { id: 3, nome: "Copa E-Sports", data: "2024-03-15" }
+            ]);
+          }
+        } else {
+          toast({
+            title: "Jogador não encontrado",
+            status: "error",
+            duration: 3000,
+          });
+          navigate("/jogadores");
+        }
       } catch (error) {
-        console.error('Erro ao buscar dados da API:', error);
-        // Fallback para dados mockados em caso de erro
-        setTimeout(() => {
-          const mockPlayers: Record<GameType, Player> = {
-            football: {
-              id: 1,
-              nickname: "ProHacker22",
-              role: "zagueiro",
-              position: "7",
-              name: "Pedro Silva",
-              fullName: "Pedro da Silva Santos",
-              number: 9,
-              age: 27,
-              nationality: "Brasileiro",
-              height: "1,83 m",
-              weight: "76 kg",
-              team: "Avaí FC",
-               avatar: "https://images.unsplash.com/photo-1560272564-c83b66b1ad12?auto=format&fit=crop&q=80&w=400",
-              gameType: 'football',
-              stats: {
-                matches: 15,
-                goals: 9,
-                assists: 5,
-                yellowCards: 2,
-                redCards: 0,
-                minutesPlayed: 1250
-              },
-              performance: [8.2, 7.1, 9.0, 7.8, 8.5],
-              lastMatches: [
-                { opponent: "Figueirense", date: "10/09/2023", result: "3-1", goals: 2, rating: 9.0 },
-                { opponent: "Criciúma", date: "03/09/2023", result: "2-2", goals: 1, rating: 7.8 },
-                { opponent: "Chapecoense", date: "27/08/2023", result: "1-0", goals: 0, rating: 7.1 },
-                { opponent: "Joinville", date: "20/08/2023", result: "2-0", goals: 1, rating: 8.2 },
-                { opponent: "Brusque", date: "13/08/2023", result: "3-2", goals: 1, rating: 8.5 }
-              ],
-              biography: "Revelado nas categorias de base do Avaí FC, Pedro Silva se tornou um dos principais jogadores do time profissional. Conhecido por sua grande técnica, velocidade e capacidade finalizadora, já marcou mais de 50 gols pelo clube. Foi artilheiro do campeonato catarinense em 2022."
-            },
-            rpg: {
-              id: 2,
-              nickname: "ProHacker22",
-              role: "zagueiro",
-              position: "7",
-              name: "Ana Costa",
-              fullName: "Ana Maria Costa",
-              number: 9,
-              age: 27,
-              nationality: "Brasileira",
-              height: "1,65 m",
-              weight: "62 kg",
-              team: "Dragões da Noite",
-              avatar: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&q=80&w=400",
-              gameType: 'rpg',
-              stats: {
-                matches: 42,
-                goals: 35, 
-                assists: 7, 
-                yellowCards: 0,
-                redCards: 0,
-                minutesPlayed: 12600,
-                damageDealt: "2.5M",
-                healingDone: "500K",
-                questsCompleted: 56
-              },
-              performance: [8.7, 9.2, 8.5, 8.9, 9.0],
-              lastMatches: [
-                { opponent: "Masmorra do Dragão", date: "10/09/2023", result: "Vitória", goals: 1, rating: 9.2, damageDealt: "300K" },
-                { opponent: "Torre dos Magos", date: "03/09/2023", result: "Vitória", goals: 1, rating: 8.9, damageDealt: "280K" },
-                { opponent: "Floresta Sombria", date: "27/08/2023", result: "Vitória", goals: 1, rating: 8.5, damageDealt: "250K" }
-              ],
-              biography: "Ana é uma jogadora experiente de RPG, especializada in magias de alto dano e estratégias de grupo. Com mais de 5 anos de experiência em diversos sistemas de RPG, ela se destaca por sua capacidade de liderança e conhecimento profundo das mecânicas de jogo."
-            },
-            csgo: {
-              id: 3,
-              nickname: "ProHacker22",
-              role: "zagueiro",
-              position: "7",
-              name: "Carlos Oliveira",
-              fullName: "Carlos José Oliveira",
-              number: 3,
-              age: 22,
-              nationality: "Brasileiro",
-              height: "1,78 m",
-              weight: "72 kg",
-              team: "Elite Warriors",
-              avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=400",
-              gameType: 'csgo',
-              stats: {
-                matches: 128,
-                goals: 2456, // kills
-                assists: 1965, // deaths
-                yellowCards: 1234, // headshots
-                redCards: 0,
-                minutesPlayed: 11520,
-                kills: 2456,
-                deaths: 1965,
-                headshots: 1234
-              },
-              performance: [1.4, 1.1, 1.3, 1.5, 1.2],
-              lastMatches: [
-                { opponent: "Team Phoenix", date: "10/09/2023", result: "16-10", goals: 32, rating: 1.5, kills: 32, deaths: 15 },
-                { opponent: "Dragon Force", date: "03/09/2023", result: "10-16", goals: 18, rating: 1.1, kills: 18, deaths: 22 },
-                { opponent: "Thunder Squad", date: "27/08/2023", result: "16-12", goals: 25, rating: 1.3, kills: 25, deaths: 20 }
-              ],
-              biography: "Carlos é um jogador profissional de CS:GO, especializado em sniper. Conhecido por sua mira precisa e posicionamento inteligente, ele já participou de diversos campeonatos nacionais e internacionais, sempre se destacando como um dos melhores jogadores de sua equipe."
-            },
-            other: {
-              id: 4,
-              nickname: "ProHacker22",
-              role: "zagueiro",
-              position: "7",
-              name: "Julia Santos",
-              fullName: "Julia Pereira Santos",
-              number: 9,
-              age: 27,
-              nationality: "Brasileira",
-              height: "1,70 m",
-              weight: "65 kg",
-              team: "Team Victory",
-              avatar: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&q=80&w=400",
-              gameType: 'other',
-              stats: {
-                matches: 75,
-                goals: 52, 
-                assists: 23, 
-                yellowCards: 0,
-                redCards: 0,
-                minutesPlayed: 6750
-              },
-              performance: [8.5, 9.2, 8.7, 9.0, 8.8],
-              lastMatches: [
-                { opponent: "Team Rivals", date: "10/09/2023", result: "Vitória", goals: 1, rating: 9.0 },
-                { opponent: "Elite Squad", date: "03/09/2023", result: "Vitória", goals: 1, rating: 8.7 },
-                { opponent: "Alpha Team", date: "27/08/2023", result: "Derrota", goals: 0, rating: 7.5 }
-              ],
-              biography: "Julia é uma jogadora versátil que se destaca em diversos tipos de jogos. Sua capacidade de adaptação e aprendizado rápido a tornaram uma jogadora respeitada em várias comunidades gaming."
-            }
-          };
-          setPlayer(mockPlayers[selectedGameType]);
-          setIsLoading(false);
-        }, 800);
+        console.error("Erro ao carregar dados do jogador:", error);
+        toast({
+          title: "Erro ao carregar dados",
+          status: "error",
+          duration: 3000,
+        });
+      } finally {
+        setCarregando(false);
       }
     };
 
-    fetchPlayerData();
-  }, [selectedGameType]);
+    carregarDadosJogador();
+  }, [id, navigate, toast]);
 
-  const bgColor = useColorModeValue("transparent", "blue.900");
-  const cardBg = useColorModeValue("white", "gray.800");
-  const primaryColor = "blue.500";
-  const secondaryColor = "green.500";
-
-  const getGameIcon = (gameType: GameType) => {
-    switch (gameType) {
-      case 'csgo': return FiTarget;
-      case 'other': return FiUsers;
-      default: return FiStar;
-    }
-  };
-
-  const getTeamTitle = (gameType: GameType, team: string) => {
-    switch (gameType) {
-      case 'rpg': return `Grupo ${team}`;
-      case 'csgo': return `Equipe ${team}`;
-      case 'other': return team;
-      default: return `${team}`;
-    }
-  };
-
-  const getSubtitle = (gameType: GameType) => {
-    switch (gameType) {
-      case 'rpg': return "Perfil do Jogador de RPG";
-      case 'csgo': return "Perfil do Jogador de CS:GO";
-      case 'other': return "Perfil do Jogador";
-      default: return "Perfil do Jogador Profissional";
-    }
-  };
-
-  const renderGameSpecificStats = (player: Player) => {
-    switch (player.gameType) {
-      case 'rpg':
-        return (
-          <>
-            <Stat textAlign="center" p={4} bg="blue.50" borderRadius="lg">
-              <StatLabel color="gray.600">Dano Causado</StatLabel>
-              <StatNumber color={primaryColor}>{player.stats.damageDealt}</StatNumber>
-            </Stat>
-            <Stat textAlign="center" p={4} bg="blue.50" borderRadius="lg">
-              <StatLabel color="gray.600">Cura Realizada</StatLabel>
-              <StatNumber color={primaryColor}>{player.stats.healingDone}</StatNumber>
-            </Stat>
-            <Stat textAlign="center" p={4} bg="blue.50" borderRadius="lg">
-              <StatLabel color="gray.600">Missões Completas</StatLabel>
-              <StatNumber color={primaryColor}>{player.stats.questsCompleted}</StatNumber>
-            </Stat>
-          </>
-        );
-      case 'csgo':
-        return (
-          <>
-            <Stat textAlign="center" p={4} bg="blue.50" borderRadius="lg">
-              <StatLabel color="gray.600">Eliminações</StatLabel>
-              <StatNumber color={primaryColor}>{player.stats.kills}</StatNumber>
-            </Stat>
-            <Stat textAlign="center" p={4} bg="blue.50" borderRadius="lg">
-              <StatLabel color="gray.600">Mortes</StatLabel>
-              <StatNumber color={primaryColor}>{player.stats.deaths}</StatNumber>
-            </Stat>
-            <Stat textAlign="center" p={4} bg="blue.50" borderRadius="lg">
-              <StatLabel color="gray.600">Headshots</StatLabel>
-              <StatNumber color={primaryColor}>{player.stats.headshots}</StatNumber>
-            </Stat>
-          </>
-        );
-      default:
-        return (
-          <>
-            <Stat textAlign="center" p={4} bg="blue.50" borderRadius="lg">
-              <StatLabel color="gray.600">Cartões Amarelos</StatLabel>
-              <StatNumber color={primaryColor}>{player.stats.yellowCards}</StatNumber>
-            </Stat>
-            <Stat textAlign="center" p={4} bg="blue.50" borderRadius="lg">
-              <StatLabel color="gray.600">Cartões Vermelhos</StatLabel>
-              <StatNumber color={primaryColor}>{player.stats.redCards}</StatNumber>
-            </Stat>
-            <Stat textAlign="center" p={4} bg="blue.50" borderRadius="lg">
-              <StatLabel color="gray.600">Minutos Jogados</StatLabel>
-              <StatNumber color={primaryColor}>{player.stats.minutesPlayed}</StatNumber>
-            </Stat>
-          </>
-        );
-    }
-  };
-
-  const renderGameSpecificTableHeaders = (gameType: GameType) => {
-    switch (gameType) {
-      case 'rpg':
-        return <Th>Dano Causado</Th>;
-      case 'csgo':
-        return (
-          <>
-            <Th>Eliminações</Th>
-            <Th>Mortes</Th>
-          </>
-        );
-      default:
-        return <Th>Gols</Th>;
-    }
-  };
-
-  const renderGameSpecificTableCells = (match: any, gameType: GameType) => {
-    switch (gameType) {
-      case 'rpg':
-        return <Td>{match.damageDealt || "N/A"}</Td>;
-      case 'csgo':
-        return (
-          <>
-            <Td>{match.kills || 0}</Td>
-            <Td>{match.deaths || 0}</Td>
-          </>
-        );
-      default:
-        return <Td>{match.goals}</Td>;
-    }
-  };
-
-  if (isLoading) {
+  if (carregando) {
     return (
-      <Flex justify="center" align="center" minH="100vh">
-        <Box textAlign="center">
-          <Text fontSize="xl" mb={4}>Carregando perfil do jogador...</Text>
-          <Progress size="lg" isIndeterminate colorScheme="blue" w="300px" />
+      <Sidebar>
+        <Box 
+          display="flex" 
+          justifyContent="center" 
+          alignItems="center" 
+          minH="100vh"
+          bg="radial-gradient(ellipse at center, #0a0a2a 0%, #000000 70%)"
+        >
+          <Spinner 
+            size="xl" 
+            color={azulNeon} 
+            thickness="4px" 
+            emptyColor="rgba(0, 204, 255, 0.2)"
+          />
         </Box>
-      </Flex>
+      </Sidebar>
     );
   }
 
-  if (!player) {
+  if (!jogador) {
     return (
-      <Flex justify="center" align="center" minH="100vh">
-        <Text fontSize="xl">Jogador não encontrado.</Text>
-      </Flex>
+      <Sidebar>
+        <Box 
+          textAlign="center" 
+          py={10}
+          bg="radial-gradient(ellipse at center, #0a0a2a 0%, #000000 70%)"
+          minH="100vh"
+          display="flex"
+          flexDirection="column"
+          justifyContent="center"
+          alignItems="center"
+        >
+          <Heading 
+            color={azulNeon}
+            bgGradient="linear(to-r, #00ccff, #ffffff)"
+            bgClip="text"
+            mb={4}
+          >
+            Jogador não encontrado
+          </Heading>
+          <Button 
+            leftIcon={<FiArrowLeft />} 
+            bg={azulNeon}
+            color={preto}
+            size="md" 
+            borderRadius="md"
+            _hover={{ 
+              bg: "white", 
+              transform: "translateY(-2px)", 
+              boxShadow: `0 0 15px ${azulNeon}` 
+            }}
+            transition="all 0.2s"
+            fontWeight="bold"
+            onClick={() => navigate("/jogadores")}
+          >
+            Voltar para Jogadores
+          </Button>
+        </Box>
+      </Sidebar>
     );
   }
 
-  const GameIcon = getGameIcon(player.gameType);
+  // Dados padrão caso não estejam preenchidos no banco
+  const dadosJogador = {
+    nome: jogador.nome_completo || "Nome não informado",
+    apelido: jogador.nickname,
+    tag: "JOGADOR PROFISSIONAL",
+    posicao: jogador.position || "Posição não definida",
+    time: time?.name || "Sem time",
+    plataforma: jogador.plataforma || "Plataforma não informada",
+    dataNascimento: jogador.data_nascimento ? new Date(jogador.data_nascimento).toLocaleDateString('pt-BR') : "Não informada",
+    localizacao: jogador.localizacao || "Localização não informada",
+    email: jogador.email || "E-mail não informado",
+    tags: [jogador.role, jogador.position, "Esportes"].filter(Boolean) as string[],
+    avatar: jogador.avatar || "https://images.unsplash.com/photo-1560272564-c83b66b1ad12?auto=format&fit=crop&q=80&w=400",
+    vitoriasTorneios: torneios.map(t => ({
+      nome: t.nome,
+      data: new Date(t.data).toLocaleDateString('pt-BR')
+    })),
+    sobre: jogador.sobre || "Jogador profissional competindo no cenário de e-sports."
+  };
 
   return (
     <Sidebar>
-      <Box bg="transparent" minH="100vh" py={8}>
-        <Container maxW="container.xl">
-          <Flex justify="space-between" 
-            align="center" 
-            mb={8} 
-            marginTop={50} 
-            bgColor="blue.500"
-            padding={10}
-            marginBottom="-35px"
-            borderTopRadius="20px"
+      <Box 
+        bg="radial-gradient(ellipse at center, #0a0a2a 0%, #000000 70%)" 
+        minH="100vh" 
+        py={8}  
+        marginTop="60px" 
+        position="relative"
+        overflow="hidden"
+        _before={{
+          content: '""',
+          position: "absolute",
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          backgroundImage: `
+            radial-gradient(circle at 15% 50%, rgba(0, 204, 255, 0.15) 0%, transparent 25%),
+            radial-gradient(circle at 85% 30%, rgba(119, 0, 255, 0.15) 0%, transparent 25%),
+            linear-gradient(to bottom, rgba(0, 0, 0, 0.9) 0%, rgba(26, 32, 44, 0.9) 100%)
+          `,
+          zIndex: 0
+        }}
+      >
+        <Container maxW="container.lg" position="relative" zIndex={1}>
+          {/* Botão Voltar */}
+          <Button 
+            leftIcon={<FiArrowLeft />} 
+            bg="rgba(0, 0, 0, 0.3)"
+            color={azulNeon}
+            border="1px solid"
+            borderColor="rgba(0, 204, 255, 0.5)"
+            size="md" 
+            borderRadius="md"
+            mb={6}
+            _hover={{ 
+              bg: "rgba(0, 204, 255, 0.2)", 
+              color: "white",
+              animation: `${borderGlow} 1.5s infinite ease-in-out`
+            }}
+            onClick={() => navigate(-1)}
           >
-            <VStack align="flex-start" spacing={1}>
-              <Heading size="lg" color="white">{getTeamTitle(player.gameType, player.team)}</Heading>
-              <Text color="white">{getSubtitle(player.gameType)}</Text>
-            </VStack>
-            <HStack spacing={4}>
-              <Select 
-                value={player.gameType} 
-                onChange={(e) => setSelectedGameType(e.target.value as GameType)}
-                width="180px"
-                bg="white"
-                color="gray.800"
-                fontWeight="medium"
-              >
-                <option value="football">Futebol</option>
-                <option value="rpg">RPG</option>
-                <option value="csgo">CS:GO</option>
-                <option value="other">Outro Jogo</option>
-              </Select>
-              <IconButton
-                aria-label="Compartilhar"
-                icon={<FiShare2 />}
-                variant="outline"
-                colorScheme="blue"
-              />
-              <IconButton
-                aria-label="Favorito"
-                icon={<FiHeart />}
-                variant={isFavorite ? "solid" : "outline"}
-                colorScheme="red"
-                onClick={() => setIsFavorite(!isFavorite)}
-              />
-            </HStack>
-          </Flex>
+            Voltar
+          </Button>
 
-          <Card bg={cardBg} boxShadow="xl" overflow="hidden" mb={8}>
+          {/* Cartão principal */}
+          <Card 
+            bg="linear-gradient(180deg, #0a0a2a 0%, #1a1a4a 100%)"
+            boxShadow="0 10px 30px rgba(0, 0, 0, 0.8)" 
+            overflow="hidden" 
+            borderRadius="xl"
+            border="2px solid"
+            borderColor="rgba(0, 204, 255, 0.3)"
+            position="relative"
+            _before={{
+              content: '""',
+              position: "absolute",
+              top: 0,
+              left: 0,
+              right: 0,
+              height: "4px",
+              background: "linear-gradient(90deg, #00ccff, #0077ff, #7700ff)",
+              animation: `${pulse} 3s infinite ease-in-out`,
+              zIndex: 1
+            }}
+          >
             <CardBody p={0}>
-              <Flex direction={{ base: "column", md: "row" }}>
-                <Box 
-                  bgGradient="linear(to-b, blue.500, blue.700)" 
-                  color="white" 
-                  p={8} 
-                  width={{ base: "100%", md: "35%" }}
-                  display="flex"
-                  flexDirection="column"
-                  alignItems="center"
-                  justifyContent="center"
-                >
-                  <Avatar 
-                    src={player.avatar} 
-                    size="2xl" 
-                    mb={4} 
-                    border="4px solid"
-                    borderColor="white"
-                  />
-                  <Heading size="lg" mb={1}>{player.nickname}</Heading>
-                  <Text fontSize="lg" mb={2}>{player.role} - Posição {player.position}</Text>
-                  <Badge colorScheme="yellow" fontSize="lg" px={3} py={1} borderRadius="full">
-                    {player.gameType === 'football' ? `Camisa ${player.number}` : `Nível ${player.number}`}
-                  </Badge>
+              {/* Seção superior com tema gamer */}
+              <Box 
+                bg="linear-gradient(135deg, #0a0a2a 0%, #1a1a4a 100%)"
+                color={branco} 
+                p={8}
+                position="relative"
+                overflow="hidden"
+                _after={{
+                  content: '""',
+                  position: "absolute",
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  backgroundImage: "radial-gradient(circle at 75% 30%, rgba(0, 204, 255, 0.2) 0%, transparent 30%)",
+                  pointerEvents: "none"
+                }}
+              >
+                <Flex direction={{ base: "column", md: "row" }} align="center">
+                  <Box position="relative">
+                    <Avatar 
+                      src={dadosJogador.avatar} 
+                      size="2xl" 
+                      mr={{ base: 0, md: 8 }} 
+                      mb={{ base: 4, md: 0 }}
+                      border={`4px solid ${azulNeon}`}
+                      boxShadow="0 0 20px rgba(0, 204, 255, 0.7)"
+                    />
+                    <Box
+                      position="absolute"
+                      bottom={0}
+                      right={{ base: "30%", md: 6 }}
+                      bg={azulNeon}
+                      color={preto}
+                      px={3}
+                      py={1}
+                      borderRadius="full"
+                      fontSize="sm"
+                      fontWeight="bold"
+                      boxShadow="0 0 10px rgba(0, 204, 255, 0.7)"
+                    >
+                      #{dadosJogador.posicao}
+                    </Box>
+                  </Box>
                   
-                  <Divider my={6} borderColor="whiteAlpha.400" />
-                  
-                  <VStack spacing={3} align="flex-start" width="100%">
-                    <HStack>
-                      <FiCalendar color="white" />
-                      <Text>{player.age} anos</Text>
-                    </HStack>
-                    <HStack>
-                      <FiMapPin color="white" />
-                      <Text>{player.nationality}</Text>
-                    </HStack>
-                    <HStack>
-                      <FiBarChart2 color="white" />
-                      <Text>{player.height} / {player.weight}</Text>
+                  <VStack align={{ base: "center", md: "flex-start" }} spacing={2} flex="1">
+                    <Heading 
+                      size="lg" 
+                      fontWeight="800"
+                      textShadow="0 2px 4px rgba(0,0,0,0.5)"
+                      bgGradient="linear(to-r, #00ccff, #ffffff)"
+                      bgClip="text"
+                    >
+                      {dadosJogador.apelido}
+                    </Heading>
+                    <Badge 
+                      bg={azulNeon}
+                      color={preto}
+                      fontSize="0.8em" 
+                      px={3} 
+                      py={1} 
+                      borderRadius="full"
+                      boxShadow="0 0 10px rgba(0, 204, 255, 0.7)"
+                    >
+                      {dadosJogador.tag}
+                    </Badge>
+                    <Text fontSize="lg" opacity={0.9}>
+                      {dadosJogador.posicao} • {dadosJogador.time}
+                    </Text>
+                    <HStack spacing={3} mt={2}>
+                      {dadosJogador.tags.map((tag, index) => (
+                        <Badge 
+                          key={index} 
+                          bg="rgba(0, 0, 0, 0.3)"
+                          color={azulNeon}
+                          border="1px solid"
+                          borderColor="rgba(0, 204, 255, 0.5)"
+                          px={3} 
+                          py={1} 
+                          borderRadius="full"
+                          fontSize="sm"
+                          boxShadow="0 0 8px rgba(0, 204, 255, 0.5)"
+                        >
+                          {tag}
+                        </Badge>
+                      ))}
                     </HStack>
                   </VStack>
                   
-                  <HStack spacing={4} mt={6}>
-                    <IconButton
-                      aria-label="Instagram"
-                      icon={<FiInstagram />}
-                      variant="outline"
-                      colorScheme="whiteAlpha"
-                    />
-                    <IconButton
-                      aria-label="Twitter"
-                      icon={<FiTwitter />}
-                      variant="outline"
-                      colorScheme="whiteAlpha"
-                    />
-                    <IconButton
-                      aria-label="Facebook"
-                      icon={<FiFacebook />}
-                      variant="outline"
-                      colorScheme="whiteAlpha"
-                    />
-                  </HStack>
-                </Box>
-                
-                <Box p={8} width={{ base: "100%", md: "65%" }}>
-                  <Tabs colorScheme="yellow" variant="enclosed">
-                    <TabList mb={6}>
-                      <Tab fontWeight="semibold">Estatísticas</Tab>
-                      <Tab fontWeight="semibold">Últimos Jogos</Tab>
-                      <Tab fontWeight="semibold">Biografia</Tab>
-                    </TabList>
-                    
-                    <TabPanels>
-                      <TabPanel>
-                        <SimpleGrid columns={{ base: 2, md: 3 }} spacing={6} mb={8}>
-                          <Stat textAlign="center" p={4} bg="blue.50" borderRadius="lg">
-                            <StatLabel color="gray.600">
-                              {player.gameType === 'football' ? 'Jogos' : 'Partidas'}
-                            </StatLabel>
-                            <StatNumber color={primaryColor}>{player.stats.matches}</StatNumber>
-                          </Stat>
-                          <Stat textAlign="center" p={4} bg="blue.50" borderRadius="lg">
-                            <StatLabel color="gray.600">
-                              {player.gameType === 'football' ? 'Gols' : 
-                               player.gameType === 'csgo' ? 'Eliminações' : 'Vitórias'}
-                            </StatLabel>
-                            <StatNumber color={primaryColor}>{player.stats.goals}</StatNumber>
-                            {player.gameType === 'football' && (
-                              <StatHelpText>Média: {(player.stats.goals / player.stats.matches).toFixed(2)} por jogo</StatHelpText>
-                            )}
-                          </Stat>
-                          <Stat textAlign="center" p={4} bg="blue.50" borderRadius="lg">
-                            <StatLabel color="gray.600">
-                              {player.gameType === 'football' ? 'Assistências' : 
-                               player.gameType === 'csgo' ? 'Mortes' : 'Derrotas'}
-                            </StatLabel>
-                            <StatNumber color={primaryColor}>{player.stats.assists}</StatNumber>
-                          </Stat>
-                          
-                          {renderGameSpecificStats(player)}
-                        </SimpleGrid>
-                        
-                        <Heading size="md" mb={4}>
-                          {player.gameType === 'football' ? 'Desempenho nos Últimos Jogos' : 
-                           player.gameType === 'rpg' ? 'Desempenho nas Últimas Sessões' : 
-                           'Desempenho nas Últimas Partidas'}
-                        </Heading>
-                        <VStack spacing={4} align="stretch">
-                          {player.performance.map((rating, index) => (
-                            <Box key={index}>
-                              <Flex justify="space-between" mb={1}>
-                                <Text fontWeight="medium">
-                                  {player.gameType === 'football' ? 'Jogo' : 
-                                   player.gameType === 'rpg' ? 'Sessão' : 'Partida'} {index + 1}
-                                </Text>
-                                <Text color={rating >= 8 ? "green.500" : rating >= 7 ? "blue.500" : "orange.500"} fontWeight="bold">
-                                  {rating.toFixed(1)}
-                                </Text>
-                              </Flex>
-                              <Progress 
-                                value={rating * 10} 
-                                colorScheme={rating >= 8 ? "green" : rating >= 7 ? "blue" : "orange"} 
-                                size="lg" 
-                                borderRadius="full"
-                              />
-                            </Box>
-                          ))}
-                        </VStack>
-                      </TabPanel>
-                      
-                      <TabPanel>
-                        <Table variant="simple">
-                          <Thead>
-                            <Tr>
-                              <Th>Adversário</Th>
-                              <Th>Data</Th>
-                              <Th>Resultado</Th>
-                              {renderGameSpecificTableHeaders(player.gameType)}
-                              <Th>Avaliação</Th>
-                            </Tr>
-                          </Thead>
-                          <Tbody>
-                            {player.lastMatches.map((match, index) => (
-                              <Tr key={index}>
-                                <Td fontWeight="medium">{match.opponent}</Td>
-                                <Td>{match.date}</Td>
-                                <Td>
-                                  <Badge 
-                                    colorScheme={match.result.includes('V') || match.result.includes('Vitória') ? "green" : 
-                                               match.result.includes('E') || match.result.includes('Empate') ? "yellow" : "red"}
-                                    fontSize="sm"
-                                  >
-                                    {match.result}
-                                  </Badge>
-                                </Td>
-                                {renderGameSpecificTableCells(match, player.gameType)}
-                                <Td>
-                                  <Badge 
-                                    colorScheme={match.rating >= 8 ? "green" : match.rating >= 7 ? "blue" : "orange"}
-                                    fontSize="sm"
-                                  >
-                                    {match.rating.toFixed(1)}
-                                  </Badge>
-                                </Td>
-                              </Tr>
-                            ))}
-                          </Tbody>
-                        </Table>
-                      </TabPanel>
-                      
-                      <TabPanel>
-                        <Heading size="md" mb={4}>Sobre {player.nickname}</Heading>
-                        <Text mb={6} lineHeight="tall">{player.biography}</Text>
-                        
-                        <Heading size="md" mb={4}>Características Técnicas</Heading>
-                        <SimpleGrid columns={{ base: 1, md: 2 }} spacing={4} mb={6}>
-                          <List spacing={3}>
-                            <ListItem>
-                              <ListIcon as={FiCheckCircle} color={secondaryColor} />
-                              {player.gameType === 'football' ? 'Finalização' : 
-                               player.gameType === 'rpg' ? 'Estratégia' : 
-                               player.gameType === 'csgo' ? 'Mira' : 'Habilidade Principal'}
-                            </ListItem>
-                            <ListItem>
-                              <ListIcon as={FiCheckCircle} color={secondaryColor} />
-                              {player.gameType === 'football' ? 'Velocidade' : 
-                               player.gameType === 'rpg' ? 'Coordenação' : 
-                               player.gameType === 'csgo' ? 'Posicionamento' : 'Estratégia'}
-                            </ListItem>
-                            <ListItem>
-                              <ListIcon as={FiCheckCircle} color={secondaryColor} />
-                              {player.gameType === 'football' ? 'Drible' : 
-                               player.gameType === 'rpg' ? 'Conhecimento de Regras' : 
-                               player.gameType === 'csgo' ? 'Comunicação' : 'Trabalho em Equipe'}
-                            </ListItem>
-                          </List>
-                          <List spacing={3}>
-                            <ListItem>
-                              <ListIcon as={FiCheckCircle} color={secondaryColor} />
-                              {player.gameType === 'football' ? 'Passe curto' : 
-                               player.gameType === 'rpg' ? 'Interpretação' : 
-                               player.gameType === 'csgo' ? 'Conhecimento de Mapas' : 'Adaptabilidade'}
-                            </ListItem>
-                            <ListItem>
-                              <ListIcon as={FiCheckCircle} color={secondaryColor} />
-                              {player.gameType === 'football' ? 'Visão de jogo' : 
-                               player.gameType === 'rpg' ? 'Trabalho em Equipe' : 
-                               player.gameType === 'csgo' ? 'Reação Rápida' : 'Versatilidade'}
-                            </ListItem>
-                            <ListItem>
-                              <ListIcon as={FiCheckCircle} color={secondaryColor} />
-                              {player.gameType === 'football' ? 'Resistência física' : 
-                               player.gameType === 'rpg' ? 'Criatividade' : 
-                               player.gameType === 'csgo' ? 'Controle de Recursos' : 'Persistência'}
-                            </ListItem>
-                          </List>
-                        </SimpleGrid>
-                        
-                        <Heading size="md" mb={4}>Conquistas</Heading>
-                        <List spacing={3}>
-                          <ListItem>
-                            <ListIcon as={FiAward} color="yellow.500" />
-                            {player.gameType === 'football' ? 'Artilheiro do Campeonato Catarinense 2022' : 
-                             player.gameType === 'rpg' ? 'Campeã do Torneio Nacional de RPG 2022' : 
-                             player.gameType === 'csgo' ? 'Campeão do Brasileiro de CS:GO 2022' : 
-                             'Campeã do Torneio Multiplayer 2022'}
-                          </ListItem>
-                          <ListItem>
-                            <ListIcon as={FiAward} color="yellow.500" />
-                            {player.gameType === 'football' ? 'Melhor Jogador da Temporada 2021' : 
-                             player.gameType === 'rpg' ? 'Melhor Jogadora na Convenção de Games 2021' : 
-                             player.gameType === 'csgo' ? 'MVP do Torneio Regional 2021' : 
-                             'Melhor Jogadora em Jogo de Estratégia 2021'}
-                          </ListItem>
-                          <ListItem>
-                            <ListIcon as={FiAward} color="yellow.500" />
-                            {player.gameType === 'football' ? 'Seleção da Copa do Brasil 2020' : 
-                             player.gameType === 'rpg' ? 'Desafio da Masmorra Épica completado em tempo recorde' : 
-                             player.gameType === 'csgo' ? 'Top 10 no Ranking Nacional por 6 meses consecutivos' : 
-                             'Prêmio de Adaptabilidade em Campeonato Nacional'}
-                          </ListItem>
-                        </List>
-                      </TabPanel>
-                    </TabPanels>
-                  </Tabs>
-                  
-                  <Flex justify="center" mt={8}>
-                    <Button colorScheme="yellow" size="lg" leftIcon={<GameIcon />}>
-                      Ver Estatísticas Completas
+                  <Box position="absolute" top="24px" right="24px">
+                    <Button 
+                      leftIcon={<FiEdit />} 
+                      bg={azulNeon}
+                      color={preto}
+                      size="sm" 
+                      borderRadius="md"
+                      _hover={{ 
+                        bg: "white", 
+                        transform: "translateY(-2px)", 
+                        boxShadow: `0 0 15px ${azulNeon}` 
+                      }}
+                      transition="all 0.2s"
+                      fontWeight="bold"
+                    >
+                      Editar
                     </Button>
-                  </Flex>
-                </Box>
-              </Flex>
+                  </Box>
+                </Flex>
+              </Box>
+              
+              <Tabs 
+                variant="unstyled" 
+                mb={8} 
+                onChange={(index) => setAbaAtiva(index)}
+                isFitted
+              >
+                <TabList 
+                  bg="rgba(0, 0, 0, 0.3)" 
+                  borderRadius="md" 
+                  p={1} 
+                  mx={6} 
+                  mt={6}
+                  border="1px solid"
+                  borderColor="rgba(0, 204, 255, 0.3)"
+                >
+                  <Tab 
+                    fontWeight="bold" 
+                    color="gray.300"
+                    _selected={{ 
+                      color: branco, 
+                      bg: "rgba(0, 204, 255, 0.2)", 
+                      borderRadius: "md", 
+                      boxShadow: `0 0 10px ${azulNeon}`,
+                      border: "1px solid",
+                      borderColor: azulNeon
+                    }}
+                    py={3}
+                    transition="all 0.3s"
+                    _hover={{ color: branco, transform: "translateY(-2px)" }}
+                  >
+                    Visão Geral
+                  </Tab>
+                  <Tab 
+                    fontWeight="bold" 
+                    color="gray.300"
+                    _selected={{ 
+                      color: branco, 
+                      bg: "rgba(0, 204, 255, 0.2)", 
+                      borderRadius: "md", 
+                      boxShadow: `0 0 10px ${azulNeon}`,
+                      border: "1px solid",
+                      borderColor: azulNeon
+                    }}
+                    py={3}
+                    transition="all 0.3s"
+                    _hover={{ color: branco, transform: "translateY(-2px)" }}
+                  >
+                    Torneios
+                  </Tab>
+                  <Tab 
+                    fontWeight="bold" 
+                    color="gray.300"
+                    _selected={{ 
+                      color: branco, 
+                      bg: "rgba(0, 204, 255, 0.2)", 
+                      borderRadius: "md", 
+                      boxShadow: `0 0 10px ${azulNeon}`,
+                      border: "1px solid",
+                      borderColor: azulNeon
+                    }}
+                    py={3}
+                    transition="all 0.3s"
+                    _hover={{ color: branco, transform: "translateY(-2px)" }}
+                  >
+                    Estatísticas
+                  </Tab>
+                  <Tab 
+                    fontWeight="bold" 
+                    color="gray.300"
+                    _selected={{ 
+                      color: branco, 
+                      bg: "rgba(0, 204, 255, 0.2)", 
+                      borderRadius: "md", 
+                      boxShadow: `0 0 10px ${azulNeon}`,
+                      border: "1px solid",
+                      borderColor: azulNeon
+                    }}
+                    py={3}
+                    transition="all 0.3s"
+                    _hover={{ color: branco, transform: "translateY(-2px)" }}
+                  >
+                    Sobre
+                  </Tab>
+                </TabList>
+              </Tabs>
+
+              <Box p={8}>
+                {abaAtiva === 0 && ( 
+                  <SimpleGrid columns={{ base: 1, md: 2 }} spacing={8}>
+                    <Box>
+                      <Heading 
+                        size="md" 
+                        mb={4} 
+                        fontWeight="700" 
+                        bgGradient="linear(to-r, #00ccff, #ffffff)"
+                        bgClip="text"
+                      >
+                        <Box as="span" borderBottom="2px solid" borderColor={azulNeon} pb={1}>
+                          Informações Pessoais
+                        </Box>
+                      </Heading>
+                      <VStack align="flex-start" spacing={4}>
+                        {[
+                          { icon: null, label: "Nome", value: dadosJogador.nome },
+                          { icon: <FiCalendar />, label: "Data de Nascimento", value: dadosJogador.dataNascimento },
+                          { icon: <FiMapPin />, label: "Localização", value: dadosJogador.localizacao },
+                          { icon: <FiMail />, label: "Email", value: dadosJogador.email }
+                        ].map((item, index) => (
+                          <Box 
+                            key={index} 
+                            w="100%" 
+                            p={4} 
+                            bg="rgba(0, 0, 0, 0.2)" 
+                            borderRadius="md"
+                            border="1px solid"
+                            borderColor="rgba(0, 204, 255, 0.3)"
+                            transition="all 0.2s"
+                            _hover={{ 
+                              transform: "translateX(5px)", 
+                              boxShadow: "0 0 10px rgba(0, 204, 255, 0.3)",
+                              borderColor: azulNeon
+                            }}
+                          >
+                            <Text fontWeight="bold" color={azulNeon} fontSize="sm">{item.label}</Text>
+                            <HStack mt={1} color={branco}>
+                              {item.icon}
+                              <Text fontWeight="medium">{item.value}</Text>
+                            </HStack>
+                          </Box>
+                        ))}
+                      </VStack>
+                    </Box>
+                    
+                    <Box>
+                      <Heading 
+                        size="md" 
+                        mb={4} 
+                        fontWeight="700" 
+                        bgGradient="linear(to-r, #7700ff, #ffffff)"
+                        bgClip="text"
+                      >
+                        <Box as="span" borderBottom="2px solid" borderColor={roxoNeon} pb={1}>
+                          Detalhes do Jogador
+                        </Box>
+                      </Heading>
+                      <VStack align="flex-start" spacing={4}>
+                        {[
+                          { label: "Apelido", value: dadosJogador.apelido },
+                          { label: "Posição", value: dadosJogador.posicao },
+                          { label: "Time", value: dadosJogador.time },
+                          { label: "Plataforma", value: dadosJogador.plataforma }
+                        ].map((item, index) => (
+                          <Box 
+                            key={index} 
+                            w="100%" 
+                            p={4} 
+                            bg="rgba(0, 0, 0, 0.2)" 
+                            borderRadius="md"
+                            border="1px solid"
+                            borderColor="rgba(119, 0, 255, 0.3)"
+                            transition="all 0.2s"
+                            _hover={{ 
+                              transform: "translateX(5px)", 
+                              boxShadow: "0 0 10px rgba(119, 0, 255, 0.3)",
+                              borderColor: roxoNeon
+                            }}
+                          >
+                            <Text fontWeight="bold" color={roxoNeon} fontSize="sm">{item.label}</Text>
+                            <Text fontWeight="medium" mt={1} color={branco}>{item.value}</Text>
+                          </Box>
+                        ))}
+                      </VStack>
+                    </Box>
+                  </SimpleGrid>
+                )}
+                
+                {abaAtiva === 1 && ( 
+                  <Box>
+                    <Heading 
+                      size="md" 
+                      mb={6} 
+                      fontWeight="700" 
+                      bgGradient="linear(to-r, #00ccff, #ffffff)"
+                      bgClip="text"
+                    >
+                      <Box as="span" borderBottom="2px solid" borderColor={azulNeon} pb={1}>
+                        Torneios Participados
+                      </Box>
+                    </Heading>
+                    {dadosJogador.vitoriasTorneios.length > 0 ? (
+                      <SimpleGrid columns={{ base: 1, md: 2 }} spacing={4}>
+                        {dadosJogador.vitoriasTorneios.map((torneio, index) => (
+                          <Box 
+                            key={index} 
+                            p={5} 
+                            border="1px solid"
+                            borderColor="rgba(0, 204, 255, 0.3)"
+                            borderRadius="lg"
+                            bg="rgba(0, 0, 0, 0.2)"
+                            boxShadow="md"
+                            transition="all 0.3s"
+                            _hover={{ 
+                              transform: "translateY(-5px)", 
+                              boxShadow: "0 10px 25px rgba(0, 204, 255, 0.5)",
+                              borderColor: azulNeon
+                            }}
+                            position="relative"
+                            overflow="hidden"
+                            _before={{
+                              content: '""',
+                              position: "absolute",
+                              top: 0,
+                              left: 0,
+                              right: 0,
+                              height: "4px",
+                              background: "linear-gradient(90deg, #00ccff, #0077ff, #7700ff)",
+                            }}
+                          >
+                            <Flex justify="space-between" align="center">
+                              <VStack align="flex-start" spacing={1}>
+                                <Text fontWeight="bold" fontSize="lg" color={branco}>{torneio.nome}</Text>
+                                <HStack color={azulNeon}>
+                                  <FiCalendar size={16} />
+                                  <Text fontSize="sm">{torneio.data}</Text>
+                                </HStack>
+                              </VStack>
+                              <Badge 
+                                bg={azulNeon}
+                                color={preto}
+                                p={2} 
+                                borderRadius="full" 
+                                fontSize="md"
+                                boxShadow={`0 0 10px ${azulNeon}`}
+                              >
+                                <FiAward size={20} />
+                              </Badge>
+                            </Flex>
+                          </Box>
+                        ))}
+                      </SimpleGrid>
+                    ) : (
+                      <Text color="gray.400" textAlign="center" py={8}>
+                        Este jogador ainda não participou de torneios.
+                      </Text>
+                    )}
+                  </Box>
+                )}
+                
+                {abaAtiva === 2 && ( 
+                  <Box textAlign="center" py={10}>
+                    <Heading 
+                      size="md" 
+                      mb={3} 
+                      fontWeight="700" 
+                      bgGradient="linear(to-r, #00ccff, #ffffff)"
+                      bgClip="text"
+                    >
+                      <Box as="span" borderBottom="2px solid" borderColor={azulNeon} pb={1}>
+                        Estatísticas de Performance
+                      </Box>
+                    </Heading>
+                    <SimpleGrid columns={{ base: 2, md: 4 }} spacing={5} mt={8}>
+                      {[
+                        { label: "Vitórias", value: "87%", color: azulNeon },
+                        { label: "Gols", value: "245", color: roxoNeon },
+                        { label: "Assistências", value: "132", color: "#00ff99" },
+                        { label: "Partidas", value: "156", color: "#ff9900" }
+                      ].map((stat, index) => (
+                        <Box 
+                          key={index}
+                          p={5}
+                          bg="rgba(0, 0, 0, 0.2)"
+                          borderRadius="lg"
+                          boxShadow="md"
+                          border="1px solid"
+                          borderColor={`rgba(${stat.color === azulNeon ? "0,204,255" : stat.color === roxoNeon ? "119,0,255" : "0,255,153"}, 0.3)`}
+                          transition="all 0.3s"
+                          _hover={{ 
+                            transform: "translateY(-5px)", 
+                            boxShadow: `0 10px 25px ${stat.color}40`,
+                            borderColor: stat.color
+                          }}
+                        >
+                          <Text fontSize="2xl" fontWeight="bold" color={stat.color}>
+                            {stat.value}
+                          </Text>
+                          <Text color="gray.400" mt={2}>
+                            {stat.label}
+                          </Text>
+                        </Box>
+                      ))}
+                    </SimpleGrid>
+                  </Box>
+                )}
+                
+                {abaAtiva === 3 && ( 
+                  <Box>
+                    <Heading 
+                      size="md" 
+                      mb={4} 
+                      fontWeight="700" 
+                      bgGradient="linear(to-r, #00ccff, #ffffff)"
+                      bgClip="text"
+                    >
+                      <Box as="span" borderBottom="2px solid" borderColor={azulNeon} pb={1}>
+                        Sobre
+                      </Box>
+                    </Heading>
+                    <Text 
+                      mb={6} 
+                      fontSize="lg" 
+                      color={branco} 
+                      bg="rgba(0, 0, 0, 0.2)" 
+                      p={5} 
+                      borderRadius="md"
+                      border="1px solid"
+                      borderColor="rgba(0, 204, 255, 0.3)"
+                    >
+                      {dadosJogador.sobre}
+                    </Text>
+                    
+                    <Divider my={6} borderColor="rgba(0, 204, 255, 0.3)" />
+                    
+                    <Heading 
+                      size="md" 
+                      mb={4} 
+                      fontWeight="700" 
+                      bgGradient="linear(to-r, #7700ff, #ffffff)"
+                      bgClip="text"
+                    >
+                      <Box as="span" borderBottom="2px solid" borderColor={roxoNeon} pb={1}>
+                        Destaques da Carreira
+                      </Box>
+                    </Heading>
+                    <VStack align="stretch" spacing={3}>
+                      {[
+                        `Jogador profissional representando ${dadosJogador.time}`,
+                        "Competidor ativo no cenário de e-sports",
+                        "Dedicado ao aprimoramento contínuo",
+                        "Comprometido com o trabalho em equipe"
+                      ].map((item, index) => (
+                        <HStack 
+                          key={index} 
+                          p={4} 
+                          bg="rgba(0, 0, 0, 0.2)" 
+                          borderRadius="md"
+                          border="1px solid"
+                          borderColor="rgba(0, 204, 255, 0.3)"
+                          transition="all 0.2s"
+                          _hover={{ 
+                            bg: "rgba(0, 204, 255, 0.1)", 
+                            transform: "translateX(5px)",
+                            borderColor: azulNeon
+                          }}
+                        >
+                          <Box color={azulNeon}>
+                            <FiAward />
+                          </Box>
+                          <Text color={branco}>{item}</Text>
+                        </HStack>
+                      ))}
+                    </VStack>
+                  </Box>
+                )}
+              </Box>
             </CardBody>
           </Card>
           
-          <Flex justify="center" pt={4}>
-            <Text color="white" fontSize="sm">
-              © {new Date().getFullYear()} {player.team}. Todos os direitos reservados.
+          <Box mt={8} textAlign="center">
+            <Text fontSize="sm" color="gray.500">
+              © {new Date().getFullYear()} E-Sports Gaming Hub. Todos os direitos reservados.
             </Text>
-          </Flex>
+          </Box>
         </Container>
       </Box>
     </Sidebar>
   );
 };
 
-export default PlayerProfile;
+export default PerfilJogadorEsports;

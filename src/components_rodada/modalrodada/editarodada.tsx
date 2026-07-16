@@ -49,9 +49,6 @@ const ModalEditarRodada: React.FC<ModalEditarRodadaProps> = ({
   const [deleting, setDeleting] = useState(false);
   const toast = useToast();
 
-  const apiKey =
-    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlrc2dnenpndm5vY3V3em1keWRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDc4NDEwNTYsImV4cCI6MjA2MzQxNzA1Nn0.Ulj2yhrvJarDkCEK4zONq2N8z75tyf6ZcRf8K959H3Q";
-
   useEffect(() => {
     if (rodada) {
       setOrderNumber(String(rodada.order_number));
@@ -61,86 +58,72 @@ const ModalEditarRodada: React.FC<ModalEditarRodadaProps> = ({
     }
   }, [rodada]);
 
-  const handleSave = async () => {
-    if (!rodada) return;
-    setLoading(true);
-    try {
-      const response = await axios.patch(
-        `https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/rounds?id=eq.${rodada.id}`,
-        {
-          order_number: Number(orderNumber),
-          start_date: new Date(startDate).toISOString(),
-          end_date: new Date(endDate).toISOString(),
-          status,
-        },
-        {
-          headers: {
-            apikey: apiKey,
-            "Content-Type": "application/json",
-            Prefer: "return=representation",
-          },
-        }
-      );
-
-      if (response.data.length > 0) {
-        toast({
-          title: "Rodada atualizada com sucesso!",
-          status: "success",
-          duration: 3000,
-          isClosable: true,
-        });
-        onUpdate(response.data[0]);
-        onClose();
+const handleSave = async () => {
+  if (!rodada) return;
+  setLoading(true);
+  try {
+    const response = await axios.patch(
+      `http://localhost:3001/api/rounds/${rodada.id}`, 
+      {
+        order_number: Number(orderNumber),
+        start_date: new Date(startDate).toISOString(),
+        end_date: new Date(endDate).toISOString(),
+        status,
       }
-    } catch (error) {
-      console.error("Erro ao atualizar rodada:", error);
-      toast({
-        title: "Erro ao atualizar rodada",
-        status: "error",
-        duration: 3000,
-        isClosable: true,
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
+    );
 
-  const handleDelete = async () => {
-    if (!rodada) return;
-    setDeleting(true);
-    try {
-      await axios.delete(
-        `https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/rounds?id=eq.${rodada.id}`,
-        {
-          headers: {
-            apikey: apiKey,
-            "Content-Type": "application/json",
-            Prefer: "return=representation",
-          },
-        }
-      );
-
+    if (response.data) {
       toast({
-        title: "Rodada deletada com sucesso!",
+        title: "Rodada atualizada com sucesso!",
         status: "success",
         duration: 3000,
         isClosable: true,
       });
-
-      onDelete(rodada.id);
+      onUpdate(response.data); 
       onClose();
-    } catch (error) {
-      console.error("Erro ao deletar rodada:", error);
-      toast({
-        title: "Erro ao deletar rodada",
-        status: "error",
-        duration: 3000,
-        isClosable: true,
-      });
-    } finally {
-      setDeleting(false);
     }
-  };
+  } catch (error) {
+    console.error("Erro ao atualizar rodada:", error);
+    toast({
+      title: "Erro ao atualizar rodada",
+      status: "error",
+      duration: 3000,
+      isClosable: true,
+    });
+  } finally {
+    setLoading(false);
+  }
+};
+
+
+  const handleDelete = async () => {
+  if (!rodada) return;
+  setDeleting(true);
+  try {
+    await axios.delete(`http://localhost:3001/api/rounds/${rodada.id}`); // ✅ chama backend
+
+    toast({
+      title: "Rodada deletada com sucesso!",
+      status: "success",
+      duration: 3000,
+      isClosable: true,
+    });
+
+    onDelete(rodada.id); 
+    onClose();
+  } catch (error) {
+    console.error("Erro ao deletar rodada:", error);
+    toast({
+      title: "Erro ao deletar rodada",
+      status: "error",
+      duration: 3000,
+      isClosable: true,
+    });
+  } finally {
+    setDeleting(false);
+  }
+};
+
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} isCentered size="md">

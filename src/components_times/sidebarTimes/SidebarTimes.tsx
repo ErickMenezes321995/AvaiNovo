@@ -46,7 +46,7 @@ const Sidebar = ({ children }: SidebarProps) => {
 
   const navItems = [
     { icon: MdPerson, label: "Perfil", href: "/perfil" },
-    { icon: MdPerson, label: "Conta Profissional", href: "/Perfilproplayer" },
+    // { icon: MdPerson, label: "Conta Profissional", href: "/Perfilproplayer" },
     { icon: FaUserCircle, label: "Usuario", href: "/usuarios" },
     { icon: FaGamepad, label: "Jogadores", href: "/jogadores" },
     { icon: FaUsers, label: "Times", href: "/times" },

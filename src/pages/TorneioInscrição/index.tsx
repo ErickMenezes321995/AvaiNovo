@@ -93,50 +93,49 @@ export const TeamRegistrationPage = ({ tournamentId }: Props) => {
     Prefer: "return=representation",
   };
 
-  const fetchData = async () => {
-    setLoading(true);
-    try {
-      const [regsRes, teamsRes, tourRes, playersRes] = await Promise.all([
-        axios.get<Registration[]>(
-          `https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/tournament_registrations?tournament_id=eq.${tournamentId}`,
-          { headers }
-        ),
-        axios.get<Team[]>(`https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/teams`, { headers }),
-        axios.get<Tournament[]>(
-          `https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/tournaments?id=eq.${tournamentId}`,
-          { headers }
-        ),
-        axios.get<Player[]>(`https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/players`, { headers }),
-      ]);
+const fetchData = async () => {
+  setLoading(true);
+  try {
+    const [regsRes, teamsRes, tourRes, playersRes] = await Promise.all([
+      axios.get<Registration[]>(`http://localhost:3001/api/tournament_registrations?tournament_id=${tournamentId}`),
+      axios.get<Team[]>(`http://localhost:3001/api/teams`),
+      axios.get<Tournament[]>(`http://localhost:3001/api/tournaments?tournament_id=${tournamentId}`),
+      axios.get<Player[]>(`http://localhost:3001/api/players`),
+    ]);
 
-      setRegistrations(regsRes.data || []);
+    // Inscrições
+    setRegistrations(regsRes.data || []);
 
-      const teamsMap = new Map<number, Team>();
-      teamsRes.data.forEach((team) => teamsMap.set(team.id, team));
-      setTeamsMap(teamsMap);
+    // Mapeamento de teams
+    const teamsMap = new Map<number, Team>();
+    teamsRes.data.forEach((team) => teamsMap.set(team.id, team));
+    setTeamsMap(teamsMap);
 
-      const tournament = tourRes.data[0];
-      setTournamentName(tournament?.description ?? null);
-      setStartDate(tournament?.start_date ?? null);
-      setEndDate(tournament?.end_date ?? null);
+    // Torneio
+    const tournament = tourRes.data[0];
+    setTournamentName(tournament?.description ?? null);
+    setStartDate(tournament?.start_date ?? null);
+    setEndDate(tournament?.end_date ?? null);
 
-      const nickMap = new Map<number, string>();
-      playersRes.data.forEach((player) => {
-        if (player.team_id && player.nickname) {
-          nickMap.set(player.team_id, player.nickname);
-        }
-      });
-      setNicknamesMap(nickMap);
-    } catch (err) {
-      console.error("Erro ao buscar dados:", err);
-    } finally {
-      setLoading(false);
-    }
-  };
+    // Nicks
+    const nickMap = new Map<number, string>();
+    playersRes.data.forEach((player) => {
+      if (player.team_id && player.nickname) {
+        nickMap.set(player.team_id, player.nickname);
+      }
+    });
+    setNicknamesMap(nickMap);
 
-  useEffect(() => {
-    if (tournamentId) fetchData();
-  }, [tournamentId]);
+  } catch (err) {
+    console.error("Erro ao buscar dados:", err);
+  } finally {
+    setLoading(false);
+  }
+};
+
+useEffect(() => {
+  if (tournamentId) fetchData();
+}, [tournamentId]);
 
   const handleEditClick = (reg: Registration) => {
     setSelectedRegistration(reg);

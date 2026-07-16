@@ -26,7 +26,6 @@ import axios from "axios";
 import { useParams, Link as RouterLink } from "react-router-dom";
 import EditarPartida from "../../components_partidas/modalpartidas/editarpartida";
 import CriarPartida from "../../components_partidas/modalpartidas/criarpartida";
-
 interface Tournament {
   id: number;
   description: string;
@@ -74,6 +73,12 @@ const Partidas: React.FC = () => {
     onClose: onCreateClose,
   } = useDisclosure();
 
+   const {
+    isOpen: isDrawOpen,
+    onOpen: onDrawOpen,
+    onClose: onDrawClose,
+  } = useDisclosure();
+
   const apiKey =
     "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlrc2dnenpndm5vY3V3em1keWRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDc4NDEwNTYsImV4cCI6MjA2MzQxNzA1Nn0.Ulj2yhrvJarDkCEK4zONq2N8z75tyf6ZcRf8K959H3Q";
 
@@ -83,42 +88,34 @@ const Partidas: React.FC = () => {
     Prefer: "return=representation",
   };
 
-  useEffect(() => {
-    const fetchData = async () => {
-      setLoading(true);
-      try {
-        const [tournamentRes, matchesRes, teamsRes] = await Promise.all([
-          axios.get<Tournament[]>(
-            `https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/tournaments?id=eq.${tournamentId}`,
-            { headers }
-          ),
-          axios.get<Match[]>(
-            `https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/matches?tournament_id=eq.${tournamentId}`,
-            { headers }
-          ),
-          axios.get<Team[]>(
-            `https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/teams`,
-            { headers }
-          ),
-        ]);
+useEffect(() => {
+  const fetchData = async () => {
+    setLoading(true);
+    try {
+      const [tournamentRes, matchesRes, teamsRes] = await Promise.all([
+        axios.get<Tournament[]>(`http://localhost:3001/api/tournaments?id=${tournamentId}`),
+        axios.get<Match[]>(`http://localhost:3001/api/matches?tournament_id=${tournamentId}`),
+        axios.get<Team[]>(`http://localhost:3001/api/teams`),
+      ]);
 
-        if (tournamentRes.data.length > 0) {
-          setTournament(tournamentRes.data[0]);
-        }
-
-        setMatches(matchesRes.data);
-        setTeams(teamsRes.data);
-      } catch (error) {
-        console.error("Erro ao buscar dados:", error);
-      } finally {
-        setLoading(false);
+      if (tournamentRes.data.length > 0) {
+        setTournament(tournamentRes.data[0]);
       }
-    };
 
-    if (tournamentId && !isNaN(tournamentId)) {
-      fetchData();
+      setMatches(matchesRes.data);
+      setTeams(teamsRes.data);
+    } catch (error) {
+      console.error("Erro ao buscar dados:", error);
+    } finally {
+      setLoading(false);
     }
-  }, [tournamentId]);
+  };
+
+  if (tournamentId && !isNaN(tournamentId)) {
+    fetchData();
+  }
+}, [tournamentId]);
+
 
   const getTimeById = (id: number) => {
     return teams.find((team) => team.id === id) || { id: -1, name: "Time", logo: "" };
@@ -449,6 +446,7 @@ const Partidas: React.FC = () => {
           teams={teams}
           apiKey={apiKey}
           onCreated={handleCreatedMatch}
+
         />
 
         <Text mt={12} fontSize="sm" color="#00BFFFcc" textAlign="center">

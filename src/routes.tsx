@@ -1,4 +1,9 @@
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, 
+  Route, 
+  Routes } 
+  from "react-router-dom";
+
+  
 import PrivateRoute from "../src/private/PrivateRoute";
 import App from "./App";
 import About from "./pages/About/About";
@@ -12,7 +17,7 @@ import LoginPage from "./pages/LoginPage/LoginPage";
 import CadastroTorcedor from "./pages/CadastroTorcedorPage/CadastroTorcedorPage";
 import CadastroGamer from "./pages/cadastrogamer/index";
 import LiveMatchPage from "./pages/LiveMatchPage/LiveMatchPage";
-import PlayersList from "./pages/ListaPlayer/ListaPlayer";
+import UserList from "./pages/ListaUser/ListaUser";
 import GamerList from "./pages/ListaGamer/index";
 import ListTimes from "./pages/ListaTimes/ListaTimes";
 import RequireRole from "../src/components/Auth/RequireRole";
@@ -22,8 +27,11 @@ import { TeamRegistrationWrapper } from "./pages/TorneioInscrição/TeamRegistra
 import  Partidas  from "./pages/Partidas/index";
 import Rodadas from "./pages/Rodadas/index";
 import ClassificacaoMock from "./pages/Classificacao";
-import Perfilproplayer from "./pages/PerfilProPlayer/index";
+// import Perfilproplayer from "./pages/PerfilProPlayer/index";
 import ForumMockApp from "./pages/forum/index";
+import Profissional from "./pages/Profissional/index";
+import Timesp from "./pages/Profissional/times";
+import Home2 from "./pages/Profissional/home2";
 
 
 export const AppRoutes = () => {
@@ -45,14 +53,17 @@ export const AppRoutes = () => {
       <Route path="CadastroGamer" element={<CadastroGamer/>}/>
       <Route path="torneio" element={<TournamentsList/>}/>
       <Route path="LiveMatchPage"element={<RequireRole allowedRoles={["admin", "player"]}><LiveMatchPage /></RequireRole>}/>
-      <Route path="usuarios"element={<RequireRole allowedRoles={["admin", "player"]}><PlayersList /></RequireRole>}/>
+      <Route path="usuarios"element={<RequireRole allowedRoles={["admin", "player"]}><UserList /></RequireRole>}/>
       <Route path="jogadores" element={<RequireRole allowedRoles={["admin", "player"]}><GamerList /></RequireRole>}/>
       <Route path="times"element={<PrivateRoute><RequireRole allowedRoles={["admin", "player"]}><ListTimes /></RequireRole></PrivateRoute>}/>
       <Route path="perfil"element={<PrivateRoute><RequireRole allowedRoles={["admin", "player"]}><Profiles /></RequireRole></PrivateRoute>}/>
       <Route path="inscricao/:id"element={<PrivateRoute><RequireRole allowedRoles={["admin", "player"]}><  TeamRegistrationWrapper /></RequireRole></PrivateRoute>}/>
       <Route path="/torneio/Partidas/:id" element={<PrivateRoute><RequireRole allowedRoles={["admin", "player"]}><Partidas/></RequireRole></PrivateRoute>}/>
       <Route path="torneio/rodadas/:id" element={<PrivateRoute><RequireRole allowedRoles={["admin", "player"]}><Rodadas/></RequireRole></PrivateRoute>}/>
-      <Route path="Perfilproplayer" element={<Perfilproplayer/>}/>
+      {/* <Route path="Perfilproplayer/:id" element={<Perfilproplayer/>}/> */}
+      <Route path="profissional" element={<Profissional/>}/>
+      <Route path="Timesp" element={<Timesp/>}/>
+       <Route path="Home2" element={<Home2/>}/>
       <Route path="ForumMockApp" element={<ForumMockApp/>}/>
       <Route path="*" element={<Navigate to="/" />} />
     </Route>

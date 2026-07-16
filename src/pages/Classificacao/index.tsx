@@ -69,37 +69,37 @@ const Classificacao: React.FC = () => {
     Prefer: "return=representation",
   };
 
-  useEffect(() => {
-    const fetchData = async () => {
-      setLoading(true);
-      try {
-        const [tournamentRes, teamsRes, matchesRes] = await Promise.all([
-          axios.get<Tournament[]>(
-            `https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/tournaments?id=eq.${tournamentId}`,
-            { headers }
-          ),
-          axios.get<Team[]>(
-            `https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/teams`,
-            { headers }
-          ),
-          axios.get<Match[]>(
-            `https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/matches?tournament_id=eq.${tournamentId}`,
-            { headers }
-          ),
-        ]);
+ useEffect(() => {
+  const fetchData = async () => {
+    setLoading(true);
+    try {
+      const [tournamentRes, teamsRes, matchesRes] = await Promise.all([
+        // rota interna para buscar torneio
+        axios.get<Tournament[]>(`http://localhost:3001/api/tournaments?tournament_id=${tournamentId}`),
+        // rota interna para buscar times
+        axios.get<Team[]>(`http://localhost:3001/api/teams`),
+        // rota interna para buscar partidas
+        axios.get<Match[]>(`http://localhost:3001/api/matches?tournament_id=${tournamentId}`),
+      ]);
 
-        if (tournamentRes.data.length > 0) setTournament(tournamentRes.data[0]);
-        setTeams(teamsRes.data);
-        setMatches(matchesRes.data);
-      } catch (err) {
-        console.error("Erro ao buscar classificação:", err);
-      } finally {
-        setLoading(false);
+      // Ajuste para manter compatibilidade com arrays
+      if (tournamentRes.data.length > 0) {
+        setTournament(tournamentRes.data[0]);
       }
-    };
+      setTeams(teamsRes.data);
+      setMatches(matchesRes.data);
+    } catch (error) {
+      console.error("Erro ao buscar classificação:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-    if (tournamentId && !isNaN(tournamentId)) fetchData();
-  }, [tournamentId]);
+  if (tournamentId && !isNaN(tournamentId)) {
+    fetchData();
+  }
+}, [tournamentId]);
+
 
   const calculateStats = (): TeamStats[] => {
     return teams.map((team) => {

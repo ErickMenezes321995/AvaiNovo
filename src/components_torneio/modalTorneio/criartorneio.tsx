@@ -49,35 +49,35 @@ export const RegisterTeamModal: FC<RegisterTeamModalProps> = ({
   };
 
   useEffect(() => {
-    if (!isOpen) return;
+  if (!isOpen) return;
 
-    const fetchAvailableTeams = async () => {
-      try {
-        const teamsRes = await axios.get(
-          "https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/teams",
-          { headers }
-        );
-        const allTeams = teamsRes.data;
+  const fetchAvailableTeams = async () => {
+    try {
+      // Pega todos os times do backend
+      const teamsRes = await axios.get(`http://localhost:3001/api/teams`);
+      const allTeams = teamsRes.data;
 
-        const registrationsRes = await axios.get(
-          `https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/tournament_registrations?tournament_id=eq.${tournamentId}`,
-          { headers }
-        );
-        const registeredTeamIds = registrationsRes.data.map((reg: any) => reg.team_id);
+      // Pega todas as inscrições do torneio
+      const registrationsRes = await axios.get(
+        `http://localhost:3001/api/tournament_registrations?tournament_id=${tournamentId}`
+      );
+      const registeredTeamIds = registrationsRes.data.map((reg: any) => reg.team_id);
 
-        const filtered = allTeams.filter(
-          (team: any) => !registeredTeamIds.includes(team.id)
-        );
+      // Filtra apenas os times que ainda não estão registrados
+      const filtered = allTeams.filter(
+        (team: any) => !registeredTeamIds.includes(team.id)
+      );
 
-        setAvailableTeams(filtered);
-      } catch (err) {
-        console.error("Erro ao buscar times disponíveis", err);
-        setAvailableTeams([]);
-      }
-    };
+      setAvailableTeams(filtered);
+    } catch (err) {
+      console.error("Erro ao buscar times disponíveis", err);
+      setAvailableTeams([]);
+    }
+  };
 
-    fetchAvailableTeams();
-  }, [isOpen, tournamentId]);
+  fetchAvailableTeams();
+}, [isOpen, tournamentId]);
+
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
@@ -86,62 +86,58 @@ export const RegisterTeamModal: FC<RegisterTeamModalProps> = ({
   };
 
   const handleRegister = async () => {
-    if (!formData.team_id) {
-      toast({
-        title: "Selecione um time",
-        status: "error",
-        duration: 4000,
-        isClosable: true,
-      });
-      return;
-    }
+  if (!formData.team_id) {
+    toast({
+      title: "Selecione um time",
+      status: "error",
+      duration: 4000,
+      isClosable: true,
+    });
+    return;
+  }
 
-    setLoading(true);
+  setLoading(true);
 
-    try {
-      const now = new Date().toISOString();
+  try {
+    const now = new Date().toISOString();
 
-      await axios.post(
-        "https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/tournament_registrations",
-        {
-          team_id: Number(formData.team_id),
-          tournament_id: tournamentId,
-          group_label: formData.group_label,
-          approved: formData.approved === "true",
-          registered_at: now,
-          created_at: now,
-        },
-        { headers }
-      );
+    await axios.post("http://localhost:3001/api/tournament_registrations", {
+      team_id: Number(formData.team_id),
+      tournament_id: tournamentId,
+      group_label: formData.group_label,
+      approved: formData.approved === "true",
+      registered_at: now,
+      created_at: now,
+    });
 
-      toast({
-        title: "Time inscrito com sucesso!",
-        status: "success",
-        duration: 3000,
-        isClosable: true,
-      });
+    toast({
+      title: "Time inscrito com sucesso!",
+      status: "success",
+      duration: 3000,
+      isClosable: true,
+    });
 
-      onSuccess();
-      onClose();
+    onSuccess();
+    onClose();
 
-      setFormData({
-        team_id: "",
-        group_label: "A",
-        approved: "false",
-      });
-    } catch (err) {
-      console.error(err);
-      toast({
-        title: "Erro ao inscrever o time",
-        description: "Verifique os dados e tente novamente.",
-        status: "error",
-        duration: 4000,
-        isClosable: true,
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
+    setFormData({
+      team_id: "",
+      group_label: "A",
+      approved: "false",
+    });
+  } catch (err) {
+    console.error(err);
+    toast({
+      title: "Erro ao inscrever o time",
+      description: "Verifique os dados e tente novamente.",
+      status: "error",
+      duration: 4000,
+      isClosable: true,
+    });
+  } finally {
+    setLoading(false);
+  }
+};
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} isCentered size="md">

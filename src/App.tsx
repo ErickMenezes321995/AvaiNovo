@@ -25,7 +25,9 @@ function App() {
     "/perfil",
     "/torneio",
     "/perfilproplayer",
+    // "/profissional",
     "/forummockapp",
+    // "/timesp"
   ];
 
 

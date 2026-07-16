@@ -81,71 +81,74 @@ export const EditRegistrationModal: FC<EditRegistrationModalProps> = ({
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  const handleUpdate = async () => {
-    setLoading(true);
-    try {
-      await axios.patch(
-        `https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/tournament_registrations?id=eq.${registration.id}`,
-        {
-          team_id: registration.team_id,
-          registered_at: registration.registered_at,
-          created_at: registration.created_at,
-          approved: formData.approved === "true",
-          group_label: formData.group_label,
-          tournament_id: registration.tournament_id,
-        },
-        { headers }
-      );
+const handleUpdate = async () => {
+  setLoading(true);
+  try {
+    await axios.patch(
+      `http://localhost:3001/api/tournament_registrations/${registration.id}`,
+      {
+        team_id: registration.team_id,
+        registered_at: registration.registered_at,
+        created_at: registration.created_at,
+        approved: formData.approved === "true",
+        group_label: formData.group_label,
+        tournament_id: registration.tournament_id,
+      }
+    );
 
-      toast({
-        title: "Inscrição atualizada com sucesso!",
-        status: "success",
-        duration: 3000,
-        isClosable: true,
-      });
-      onSuccess();
-      onClose();
-    } catch (err) {
-      toast({
-        title: "Erro ao atualizar inscrição",
-        description: "Verifique os dados e tente novamente.",
-        status: "error",
-        isClosable: true,
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
+    toast({
+      title: "Inscrição atualizada com sucesso!",
+      status: "success",
+      duration: 3000,
+      isClosable: true,
+    });
+
+    onSuccess();
+    onClose();
+  } catch (err) {
+    console.error(err);
+    toast({
+      title: "Erro ao atualizar inscrição",
+      description: "Verifique os dados e tente novamente.",
+      status: "error",
+      isClosable: true,
+    });
+  } finally {
+    setLoading(false);
+  }
+};
+
+
 
   const handleDelete = async () => {
-    setLoading(true);
-    try {
-      await axios.delete(
-        `https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/tournament_registrations?id=eq.${registration.id}`,
-        { headers }
-      );
+  setLoading(true);
+  try {
+    await axios.delete(
+      `http://localhost:3001/api/tournament_registrations/${registration.id}`
+    );
 
-      toast({
-        title: "Inscrição excluída com sucesso!",
-        status: "success",
-        duration: 3000,
-        isClosable: true,
-      });
+    toast({
+      title: "Inscrição excluída com sucesso!",
+      status: "success",
+      duration: 3000,
+      isClosable: true,
+    });
 
-      onSuccess();
-      onClose();
-    } catch (err) {
-      toast({
-        title: "Erro ao excluir inscrição",
-        description: "Tente novamente mais tarde.",
-        status: "error",
-        isClosable: true,
-      });
-    } finally {
-      setLoading(false);
-      setShowConfirmDelete(false);
-    }
-  };
+    onSuccess();
+    onClose();
+  } catch (err) {
+    console.error(err);
+    toast({
+      title: "Erro ao excluir inscrição",
+      description: "Tente novamente mais tarde.",
+      status: "error",
+      isClosable: true,
+    });
+  } finally {
+    setLoading(false);
+    setShowConfirmDelete(false);
+  }
+};
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} isCentered size="xl">

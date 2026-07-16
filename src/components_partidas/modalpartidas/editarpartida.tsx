@@ -73,30 +73,19 @@ const EditarPartida: React.FC<EditarPartidaProps> = ({
   const [loading, setLoading] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
-  useEffect(() => {
+   useEffect(() => {
     if (match) setFormData(match);
   }, [match]);
 
+  // Buscar rounds e torneios do backend local
   useEffect(() => {
-    if (!apiKey) return;
+    if (!isOpen) return;
 
     const fetchRoundsAndTournaments = async () => {
       try {
         const [roundsRes, tournamentsRes] = await Promise.all([
-          axios.get("https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/rounds", {
-            headers: {
-              apikey: apiKey,
-              "Content-Type": "application/json",
-              Prefer: "return=representation",
-            },
-          }),
-          axios.get("https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/tournaments", {
-            headers: {
-              apikey: apiKey,
-              "Content-Type": "application/json",
-              Prefer: "return=representation",
-            },
-          }),
+          axios.get("http://localhost:3001/api/rounds"),
+          axios.get("http://localhost:3001/api/tournaments"),
         ]);
 
         setRounds(roundsRes.data);
@@ -107,17 +96,15 @@ const EditarPartida: React.FC<EditarPartidaProps> = ({
     };
 
     fetchRoundsAndTournaments();
-  }, [apiKey]);
+  }, [isOpen]);
 
   if (!formData) return null;
 
   const handleChange = (field: keyof Match, value: any) => {
-    setFormData({
-      ...formData,
-      [field]: value,
-    });
+    setFormData({ ...formData, [field]: value });
   };
 
+  // Salvar alterações da partida via backend local
   const handleSave = async () => {
     setLoading(true);
 
@@ -131,18 +118,11 @@ const EditarPartida: React.FC<EditarPartidaProps> = ({
     const updatedMatch = { ...formData, winner_team_id };
 
     try {
-      await axios.patch(
-        `https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/matches?id=eq.${formData.id}`,
-        updatedMatch,
-        {
-          headers: {
-            apikey: apiKey,
-            "Content-Type": "application/json",
-            Prefer: "return=representation",
-          },
-        }
+      const response = await axios.patch(
+        `http://localhost:3001/api/matches/${formData.id}`,
+        updatedMatch
       );
-      onUpdated(updatedMatch);
+      onUpdated(response.data);
       onClose();
     } catch (error) {
       console.error("Erro ao salvar a partida:", error);
@@ -151,10 +131,12 @@ const EditarPartida: React.FC<EditarPartidaProps> = ({
     }
   };
 
+  // Excluir partida via backend local
   const handleDelete = async () => {
     setDeleting(true);
     try {
-      await onDelete(formData.id);
+      await axios.delete(`http://localhost:3001/api/matches/${formData.id}`);
+      onDelete(formData.id);
       onClose();
     } catch (error) {
       console.error("Erro ao deletar a partida:", error);

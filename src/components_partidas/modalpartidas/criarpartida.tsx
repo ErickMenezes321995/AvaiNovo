@@ -16,7 +16,9 @@ import {
   HStack,
   Textarea,
 } from "@chakra-ui/react";
+import { useDisclosure } from "@chakra-ui/react";
 import axios from "axios";
+import SorteioPartida from "./../modalpartidas/sorteiopartida";
 
 interface Match {
   id: number;
@@ -54,7 +56,7 @@ interface Team {
 interface Round {
   id: number;
   order_number: number;
-  tournament_id: number; // ✅ Adicione isso
+  tournament_id: number; 
 }
 
 interface Tournament {
@@ -90,28 +92,25 @@ const CriarPartida: React.FC<CriarPartidaProps> = ({
     winner_team_id: null,
   });
 
+  const {
+    isOpen: isSorteioOpen,
+    onOpen: onSorteioOpen,
+    onClose: onSorteioClose,
+  } = useDisclosure();
+
   const [rounds, setRounds] = useState<Round[]>([]);
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
   const [loading, setLoading] = useState(false);
 
+
   useEffect(() => {
+    if (!isOpen) return;
+
     const fetchData = async () => {
       try {
         const [roundsRes, tournamentsRes] = await Promise.all([
-          axios.get("https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/rounds", {
-            headers: {
-              apikey: apiKey,
-              "Content-Type": "application/json",
-              Prefer: "return=representation",
-            },
-          }),
-          axios.get("https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/tournaments", {
-            headers: {
-              apikey: apiKey,
-              "Content-Type": "application/json",
-              Prefer: "return=representation",
-            },
-          }),
+          axios.get<Round[]>(`http://localhost:3001/api/rounds`),
+          axios.get<Tournament[]>(`http://localhost:3001/api/tournaments`),
         ]);
         setRounds(roundsRes.data);
         setTournaments(tournamentsRes.data);
@@ -120,10 +119,8 @@ const CriarPartida: React.FC<CriarPartidaProps> = ({
       }
     };
 
-    if (isOpen) {
-      fetchData();
-    }
-  }, [isOpen, apiKey]);
+    fetchData();
+  }, [isOpen]);
 
   const handleChange = (field: keyof MatchCreateData, value: any) => {
     setFormData((prev) => ({
@@ -132,6 +129,7 @@ const CriarPartida: React.FC<CriarPartidaProps> = ({
     }));
   };
 
+  // Criar partida via backend
   const handleCreate = async () => {
     setLoading(true);
 
@@ -146,18 +144,11 @@ const CriarPartida: React.FC<CriarPartidaProps> = ({
 
     try {
       const response = await axios.post(
-        "https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/matches",
-        matchToSend,
-        {
-          headers: {
-            apikey: apiKey,
-            "Content-Type": "application/json",
-            Prefer: "return=representation",
-          },
-        }
+        `http://localhost:3001/api/matches`,
+        matchToSend
       );
 
-      onCreated(response.data[0]);
+      onCreated(response.data);
       onClose();
     } catch (error) {
       console.error("Erro ao criar partida:", error);
@@ -166,7 +157,13 @@ const CriarPartida: React.FC<CriarPartidaProps> = ({
     }
   };
 
+  const handleOpenSorteio = () =>{
+    onSorteioOpen();
+    onClose();
+  }
+  
   return (
+    <>
     <Modal isOpen={isOpen} onClose={onClose} isCentered size="md">
       <ModalOverlay />
       <ModalContent bg="white" color="blue.900" borderRadius="2xl" p={4} boxShadow="xl">
@@ -188,20 +185,20 @@ const CriarPartida: React.FC<CriarPartidaProps> = ({
             <FormControl>
               <FormLabel>Rodada</FormLabel>
              <Select
-  value={formData.round_id}
-  onChange={(e) => handleChange("round_id", Number(e.target.value))}
-  bg="gray.100"
-  isDisabled={!formData.tournament_id} // opcional: desativa se nenhum torneio foi selecionado
->
-  <option value="">Selecione uma rodada</option>
-  {rounds
-    .filter((round) => round.tournament_id === formData.tournament_id)
-    .map((round) => (
-      <option key={round.id} value={round.id}>
-        Rodada {round.order_number}
-      </option>
-    ))}
-</Select>
+              value={formData.round_id}
+              onChange={(e) => handleChange("round_id", Number(e.target.value))}
+              bg="gray.100"
+              isDisabled={!formData.tournament_id}
+            >
+              <option value="">Selecione uma rodada</option>
+              {rounds
+                .filter((round) => round.tournament_id === formData.tournament_id)
+                .map((round) => (
+                  <option key={round.id} value={round.id}>
+                    Rodada {round.order_number}
+                  </option>
+                ))}
+            </Select>
 
             </FormControl>
 
@@ -310,9 +307,19 @@ const CriarPartida: React.FC<CriarPartidaProps> = ({
             </FormControl>
           </VStack>
         </ModalBody>
-        <ModalFooter>
-          <Button variant="outline" mr={3} onClick={onClose} color="blue.700" borderColor="blue.500">
+        <ModalFooter
+        sx={{
+          bg:"transparent",
+          display:"flex",
+          alignItems:"center",
+          justifyContent:"space-between"
+        }}
+        >
+          <Button variant="outline" onClick={onClose} color="blue.700" borderColor="blue.500">
             Cancelar
+          </Button>
+          <Button onClick={handleOpenSorteio}>
+            Sortear 
           </Button>
           <Button colorScheme="blue" onClick={handleCreate} isLoading={loading}>
             Criar
@@ -320,6 +327,20 @@ const CriarPartida: React.FC<CriarPartidaProps> = ({
         </ModalFooter>
       </ModalContent>
     </Modal>
+
+    <SorteioPartida
+    isOpen={isSorteioOpen}
+    onClose={onSorteioClose}
+    teams={teams}
+    apiKey={apiKey}
+    onCreated={(newMatch) =>{
+      console.log("Partida criada no Sorteio!", newMatch);
+      onCreated(newMatch);
+      onSorteioClose();
+    }}
+    tournamentId={formData.tournament_id}
+    />
+    </>
   );
 };
 

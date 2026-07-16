@@ -1,5 +1,6 @@
-import { Flex, Grid, Heading, Image, Text } from "@chakra-ui/react";
+import { Flex, Grid, Heading, Image, Text, Button } from "@chakra-ui/react";
 import SectionContainer from "../../components/SectionContainer/SectionContainer";
+import { FaGamepad } from "react-icons/fa";
 
 const games = [
   
@@ -88,6 +89,82 @@ const ESports = () => {
           </Flex>
         ))}
       </Grid>
+       <Flex
+         position="relative"
+         minH="30vh"
+         align="center"
+         justify="center"
+         bgGradient="linear(to-r, #03396c, #055e9b)"
+         overflow="hidden"
+         py={{ base: 8, md: 7 }}
+       >
+         {/* Ícone de controle PS5 estilizado como marca d’água */}
+         <FaGamepad
+           style={{
+             position: "absolute",
+             right: "3em",
+             bottom: "10px",
+             fontSize: "120px",
+             opacity: 0.08,
+             color: "white",
+             zIndex: 1,
+           }}
+         />
+       
+         <Flex
+           direction="column"
+           align="center"
+           justify="center"
+           textAlign="center"
+           zIndex={2}
+           px={4}
+         >
+           <Text
+             fontSize={{ base: "lg", sm: "xl", md: "2xl" }}
+             fontWeight="semibold"
+             color="white"
+             mb={2}
+             fontFamily="'Orbitron', sans-serif"
+             letterSpacing="wide"
+           >
+             Conheça Nossa Equipe de Alto Nível
+           </Text>
+       
+           <Text
+             fontSize={{ base: "sm", sm: "md" }}
+             color="whiteAlpha.900"
+             mt={1}
+             mb={6}
+             maxW="500px"
+           >
+             Descubra os times e atletas que representam nossa excelência e
+             profissionalismo no cenário competitivo.
+           </Text>
+       
+           <Button
+             size="md"
+             px={7}
+             fontSize="sm"
+             fontWeight="bold"
+             color="blue.900"
+             bg="yellow.400"
+             _hover={{
+               bg: "yellow.300",
+               boxShadow: "0 0 12px rgba(255, 255, 0, 0.4)",
+               transform: "translateY(-2px)",
+             }}
+             _active={{
+               bg: "yellow.500",
+               transform: "translateY(0px)",
+             }}
+             borderRadius="md"
+             transition="all 0.2s ease-in-out"
+             onClick={() => (window.location.href = "/times")}
+           >
+             Ver Times & Jogadores
+           </Button>
+         </Flex>
+       </Flex>
     </SectionContainer>
   );
 };

@@ -93,7 +93,7 @@ return (
               id="header"
               align="center"
               justify="space-between"
-              bg={location.pathname === "/" ? headerColor : theme.colors.blue[600]}
+             bg={["/", "/Home2"].includes(location.pathname) ? headerColor : "blue.600"}
               h={{ base: "5.75em", lg: "8.25em" }}
               p={{
                 base: "0 1em",

@@ -79,43 +79,32 @@ const Rodadas: React.FC = () => {
   });
 
   useEffect(() => {
-    const fetchData = async () => {
-      setLoading(true);
-      const apiKey =
-        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlrc2dnenpndm5vY3V3em1keWRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDc4NDEwNTYsImV4cCI6MjA2MzQxNzA1Nn0.Ulj2yhrvJarDkCEK4zONq2N8z75tyf6ZcRf8K959H3Q";
-      const headers = {
-        apikey: apiKey,
-        "Content-Type": "application/json",
-        Prefer: "return=representation",
-      };
-      try {
-        const [tournamentRes, rodadasRes, teamsRes] = await Promise.all([
-          axios.get<Tournament[]>(
-            `https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/tournaments?id=eq.${tournamentId}`,
-            { headers }
-          ),
-          axios.get<Rodada[]>(
-            `https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/rounds?tournament_id=eq.${tournamentId}&select=*,matches(*)`,
-            { headers }
-          ),
-          axios.get<Team[]>(
-            `https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/teams`,
-            { headers }
-          ),
-        ]);
+  const fetchData = async () => {
+    setLoading(true);
+    try {
+      const [tournamentRes, rodadasRes, teamsRes] = await Promise.all([
+        axios.get<Tournament[]>(`http://localhost:3001/api/tournaments?tournament_id=${tournamentId}`),
+        axios.get<Rodada[]>(`http://localhost:3001/api/rounds?tournament_id=${tournamentId}`),
+        axios.get<Team[]>(`http://localhost:3001/api/teams`),
+      ]);
 
-        if (tournamentRes.data.length > 0) setTournament(tournamentRes.data[0]);
-        setRodadas(rodadasRes.data);
-        setTeams(teamsRes.data);
-      } catch (error) {
-        console.error("Erro ao buscar dados:", error);
-      } finally {
-        setLoading(false);
+      if (tournamentRes.data.length > 0) {
+        setTournament(tournamentRes.data[0]);
       }
-    };
+      setRodadas(rodadasRes.data);
+      setTeams(teamsRes.data);
+    } catch (error) {
+      console.error("Erro ao buscar dados:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-    if (tournamentId && !isNaN(tournamentId)) fetchData();
-  }, [tournamentId]);
+  if (tournamentId && !isNaN(tournamentId)) {
+    fetchData();
+  }
+}, [tournamentId]);
+
 
   const isDateInRange = (start: string, end: string) => {
     const today = new Date();
@@ -145,7 +134,7 @@ const Rodadas: React.FC = () => {
     setRodadas((prev) =>
       prev.map((r) =>
         r.id === updatedRodada.id
-          ? { ...r, ...updatedRodada } // preserva matches pois não sobrescrevemos
+          ? { ...r, ...updatedRodada } 
           : r
       )
     );
@@ -166,7 +155,7 @@ const Rodadas: React.FC = () => {
         minHeight="100vh"
         bg="transparent"
       >
-        {/* HEADER */}
+        
         <Flex
           justify="space-between"
           align="center"
@@ -234,7 +223,7 @@ const Rodadas: React.FC = () => {
           </Button>
         </Flex>
 
-        {/* NAVIGATION */}
+       
         <Flex
           bg="blue.700"
           justify="center"
@@ -268,14 +257,13 @@ const Rodadas: React.FC = () => {
           ))}
         </Flex>
 
-        {/* MAIN CONTENT: lado a lado */}
+        
         {loading ? (
           <Flex justify="center" align="center" minH="200px">
             <Spinner size="xl" color="yellow.400" />
           </Flex>
         ) : (
           <Flex gap={6} height="70vh" overflow="hidden">
-            {/* Lista Rodadas - lado esquerdo */}
             <Box
               flex="1"
               bg="blue.700"
@@ -318,7 +306,6 @@ const Rodadas: React.FC = () => {
               </VStack>
             </Box>
 
-            {/* Partidas da rodada selecionada - lado direito */}
             <Box
               flex="3"
               bg="blue.900"

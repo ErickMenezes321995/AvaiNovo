@@ -88,224 +88,214 @@ import { PlayerManagementModal } from "../../components_times/AddPlayerToTeamMod
 
    
     useEffect(() => {
-        const fetchUsers = async () => {
-        try {
-            const response = await axios.get(
-            "https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/teams",
-            {
-                headers: {
-                apikey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlrc2dnenpndm5vY3V3em1keWRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDc4NDEwNTYsImV4cCI6MjA2MzQxNzA1Nn0.Ulj2yhrvJarDkCEK4zONq2N8z75tyf6ZcRf8K959H3Q",
-                "Content-Type": "application/json",
-                Prefer: "return=representation",
-                },
+          const fetchUsers = async () => {
+            try {
+              const response = await axios.get("http://localhost:3001/api/teams"); // 
+              setPlayers(response.data);
+            } catch (error) {
+              console.error("Erro ao buscar Times:", error);
+            } finally {
+              setLoading(false);
             }
-            );
-            setPlayers(response.data);
-        } catch (error) {
-            console.error("Erro ao buscar Times:", error);
-        } finally {
-            setLoading(false);
-        }
-        };
+          };
 
-        fetchUsers();
-    }, []);
-
+          fetchUsers();
+        }, []);
 
     
-        const handleAddSave = async () => { 
-        if (
-           ! newPlayer.name ||
-          ! newPlayer.logo ||
-           newPlayer.captain_id === undefined ||
-           newPlayer.captain_id === null
+          const handleAddSave = async () => {
 
-        ) {
+          if (
+            !newPlayer.name ||
+            !newPlayer.logo ||
+            newPlayer.captain_id === undefined ||
+            newPlayer.captain_id === null
+          ) {
             toast({
-            title: "Campos obrigatórios",
-            description: "Preencha todos os campos antes de adicionar.",
-            status: "warning",
-            duration: 4000,
-            isClosable: true,
+              title: "Campos obrigatórios",
+              description: "Preencha todos os campos antes de adicionar.",
+              status: "warning",
+              duration: 4000,
+              isClosable: true,
             });
             return;
-        }
+          }
 
-        const cleanPayload = Object.fromEntries(
-            Object.entries(newPlayer).map(([key, value]) => [key, value === undefined ? null : value])
-        );
+          const cleanPayload = {
+            name: String(newPlayer.name),
+            logo: String(newPlayer.logo),
+            captain_id: Number(newPlayer.captain_id),
+            active: Boolean(newPlayer.active),
+          };
 
-        try {
-            const response = await axios.post(
-            `https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/teams`,
-            cleanPayload,
-            {
+          try {
+           
+            const response = await axios.post<{ id: number; name: string; logo: string; captain_id: number; active: boolean }>(
+              "http://localhost:3001/api/teams",
+              cleanPayload,
+              {
                 headers: {
-                apikey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlrc2dnenpndm5vY3V3em1keWRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDc4NDEwNTYsImV4cCI6MjA2MzQxNzA1Nn0.Ulj2yhrvJarDkCEK4zONq2N8z75tyf6ZcRf8K959H3Q",
-                "Content-Type": "application/json",
-                Prefer: "return=representation",
+                  "Content-Type": "application/json",
                 },
-            }
+              }
             );
 
             toast({
-            title: "Time adicionado com sucesso!",
-            description: `${newPlayer.name} foi registrado.`,
-            status: "success",
-            duration: 4000,
-            isClosable: true,
+              title: "Time adicionado com sucesso!",
+              description: `${newPlayer.name} foi registrado.`,
+              status: "success",
+              duration: 4000,
+              isClosable: true,
             });
 
-            setPlayers((prev) => [...prev, response.data[0]]);
+        
+            setPlayers((prev) => [...prev, response.data]);
+            
+          
             setNewPlayer({
-            name: "",
-            logo: "",
-            captain_id: 0,
-            active: false,
+              name: "",
+              logo: "",
+              captain_id: 0,
+              active: false,
             });
-            onAddClose();
-        } catch (error) {
-        if (axios.isAxiosError(error)) {
-            console.error("Erro ao adicionar Time:", error);
 
-            toast({
-            title: "Erro ao adicionar Time",
-            description:
-                error.response?.status === 409
-                ? "Conflito: name ou user_id já existem."
-                : "Verifique sua conexão ou tente novamente.",
-            status: "error",
-            duration: 4000,
-            isClosable: true,
-            });
-        } else {
-            console.error("Erro desconhecido:", error);
-            toast({
-            title: "Erro inesperado",
-            description: "Tente novamente mais tarde.",
-            status: "error",
-            duration: 4000,
-            isClosable: true,
-            });
-        }
+            onAddClose();
+          } catch (error: unknown) {
+            if (axios.isAxiosError(error)) {
+              console.error("Erro ao adicionar Time:", error);
+
+              toast({
+                title: "Erro ao adicionar Time",
+                description:
+                  error.response?.status === 409
+                    ? "Conflito: name ou captain_id já existem."
+                    : "Verifique sua conexão ou tente novamente.",
+                status: "error",
+                duration: 4000,
+                isClosable: true,
+              });
+            } else {
+              console.error("Erro desconhecido:", error);
+              toast({
+                title: "Erro inesperado",
+                description: "Tente novamente mais tarde.",
+                status: "error",
+                duration: 4000,
+                isClosable: true,
+              });
+            }
+          }
+        };
+
+
+
+
+       const handleSave = async () => {
+  if (!selectedPlayer) return;
+
+  if (!selectedPlayer.name || !selectedPlayer.captain_id || !selectedPlayer.logo) {
+    toast({
+      title: "Campos obrigatórios",
+      description: "Preencha os campos essenciais antes de salvar.",
+      status: "warning",
+      duration: 4000,
+      isClosable: true,
+    });
+    return;
+  }
+
+  const { id, created_at, ...rest } = selectedPlayer;
+
+  // Monta o payload convertendo valores undefined em null
+  const cleanPayload = Object.fromEntries(
+    Object.entries(rest).map(([k, v]) => [k, v === undefined ? null : v])
+  );
+
+  try {
+    // Chama a rota interna do Next.js
+    const response = await axios.patch(`http://localhost:3001/api/teams/${id}`, cleanPayload, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    // Atualiza lista local de players com o objeto retornado do PATCH
+    setPlayers((prev) =>
+      prev.map((p) => (p.id === response.data.id ? response.data : p))
+    );
+
+    onClose();
+
+    toast({
+      title: "Time atualizado",
+      description: "As informações foram salvas com sucesso.",
+      status: "success",
+      duration: 4000,
+      isClosable: true,
+    });
+  } catch (error: unknown) {
+    if (axios.isAxiosError(error)) {
+      console.error("Erro ao salvar Time:", error);
+    } else {
+      console.error("Erro desconhecido:", error);
     }
+
+    toast({
+      title: "Erro ao salvar",
+      description: "Não foi possível atualizar o Time.",
+      status: "error",
+      duration: 4000,
+      isClosable: true,
+    });
+  }
 };
 
 
-  
-
-        const handleSave = async () => {
-        if (!selectedPlayer) return;
-
-        if (!selectedPlayer.name || !selectedPlayer.captain_id || !selectedPlayer.logo) {
-            toast({
-            title: "Campos obrigatórios",
-            description: "Preencha os campos essenciais antes de salvar.",
-            status: "warning",
-            duration: 4000,
-            isClosable: true,
-            });
-            return;
-        }
-
-        const { id, created_at, ...rest } = selectedPlayer;
-        const cleanPayload = Object.fromEntries(
-            Object.entries(rest).map(([k, v]) => [k, v === undefined ? null : v])
-        );
-
-        try {
-            await axios.patch(
-            `https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/teams?id=eq.${id}`,
-            cleanPayload,
-            {
-                headers: {
-                apikey:  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlrc2dnenpndm5vY3V3em1keWRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDc4NDEwNTYsImV4cCI6MjA2MzQxNzA1Nn0.Ulj2yhrvJarDkCEK4zONq2N8z75tyf6ZcRf8K959H3Q",
-                "Content-Type": "application/json",
-                Prefer: "return=representation",
-                },
-            }
-            );
-
-            const updatedPlayers = players.map((p) => (p.id === id ? selectedPlayer : p));
-            setPlayers(updatedPlayers);
-            onClose();
-
-            toast({
-            title: "Time atualizado",
-            description: "As informações foram salvas com sucesso.",
-            status: "success",
-            duration: 4000,
-            isClosable: true,
-            });
-        } catch (error) {
-            console.error("Erro ao salvar Time:", error);
-            toast({
-            title: "Erro ao salvar",
-            description: "Não foi possível atualizar o Time.",
-            status: "error",
-            duration: 4000,
-            isClosable: true,
-            });
-        }
-    };
-
 
         
-        const handleDelete = async () => {
-        if (!selectedPlayer) return;
+       const handleDelete = async () => {
+  if (!selectedPlayer) return;
 
-        try {
-            // 🔸 (Opcional) Delete related records — se necessário
-            // await axios.delete(
-            //   `https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/players?user_id=eq.${selectedPlayer.user_id}`,
-            //   {
-            //     headers: {
-            //       apikey: "SUA_API_KEY_AQUI",
-            //       "Content-Type": "application/json",
-            //       Prefer: "return=representation",
-            //     },
-            //   }
-            // );
+  try {
+    // Chama a rota interna do Next.js
+    await axios.delete(`http://localhost:3001/api/teams/${selectedPlayer.id}`, {
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
 
-            // 🔹 Deletar o player principal
-            await axios.delete(
-            `https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/teams?id=eq.${selectedPlayer.id}`,
-            {
-                headers: {
-                apikey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlrc2dnenpndm5vY3V3em1keWRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDc4NDEwNTYsImV4cCI6MjA2MzQxNzA1Nn0.Ulj2yhrvJarDkCEK4zONq2N8z75tyf6ZcRf8K959H3Q",
-                "Content-Type": "application/json",
-                Prefer: "return=representation",
-                },
-            }
-            );
+    
+    setPlayers((prev) => prev.filter((p) => p.id !== selectedPlayer.id));
+    setSelectedPlayer(null);
+    onClose();
 
-            setPlayers(players.filter((p) => p.id !== selectedPlayer.id));
-            setSelectedPlayer(null);
-            onClose();
+    toast({
+      title: "Time deletado",
+      description: "O Time foi removido com sucesso.",
+      status: "success",
+      duration: 4000,
+      isClosable: true,
+    });
+  } catch (error: unknown) {
+    if (axios.isAxiosError(error)) {
+      console.error("Erro ao deletar Time:", error);
+    } else {
+      console.error("Erro desconhecido:", error);
+    }
 
-            toast({
-            title: "Time deletado",
-            description: "O Time foi removido com sucesso.",
-            status: "success",
-            duration: 4000,
-            isClosable: true,
-            });
-        } catch (error) {
-            const err = error as AxiosError;
-            console.error("Erro ao deletar Time:", err);
+    toast({
+      title: "Erro ao deletar",
+      description:
+        axios.isAxiosError(error) && error.response?.status === 409
+          ? "Conflito ao deletar Time (referência cruzada)."
+          : "Ocorreu um problema ao remover o Time.",
+      status: "error",
+      duration: 4000,
+      isClosable: true,
+    });
+  }
+};
 
-            toast({
-            title: "Erro ao deletar",
-            description:
-                err.response?.status === 409
-                ? "Conflito ao deletar Time (referência cruzada)."
-                : "Ocorreu um problema ao remover o Time.",
-            status: "error",
-            duration: 4000,
-            isClosable: true,
-            });
-        }
-    };
 
 
  return (
