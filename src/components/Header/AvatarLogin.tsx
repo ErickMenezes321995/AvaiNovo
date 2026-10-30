@@ -46,7 +46,10 @@ const StoreAndAuthButton = () => {
       console.log("🔄 Buscando dados via API para:", userEmail);
       setIsFetchingName(true);
       
-      const response = await fetch('http://localhost:3001/api/players');
+      const token = localStorage.getItem("token");
+      const response = await fetch('http://localhost:8080/api/players', {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
             
       if (response.ok) {
         const allUsers = await response.json();

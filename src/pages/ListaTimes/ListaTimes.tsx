@@ -88,9 +88,14 @@ import { PlayerManagementModal } from "../../components_times/AddPlayerToTeamMod
 
    
     useEffect(() => {
+         const token = localStorage.getItem("token");
           const fetchUsers = async () => {
             try {
-              const response = await axios.get("http://localhost:3001/api/teams"); // 
+              const response = await axios.get("http://localhost:8080/api/team", {
+                headers: {
+                  "Authorization": `Bearer ${token}`
+                }
+              });
               setPlayers(response.data);
             } catch (error) {
               console.error("Erro ao buscar Times:", error);
@@ -129,14 +134,14 @@ import { PlayerManagementModal } from "../../components_times/AddPlayerToTeamMod
           };
 
           try {
-           
+            const token = localStorage.getItem("token");
             const response = await axios.post<{ id: number; name: string; logo: string; captain_id: number; active: boolean }>(
-              "http://localhost:3001/api/teams",
+              "http://localhost:8080/api/team",
               cleanPayload,
               {
                 headers: {
-                  "Content-Type": "application/json",
-                },
+                  "Authorization": `Bearer ${token}`
+                }
               }
             );
 
@@ -213,9 +218,12 @@ import { PlayerManagementModal } from "../../components_times/AddPlayerToTeamMod
 
   try {
     // Chama a rota interna do Next.js
-    const response = await axios.patch(`http://localhost:3001/api/teams/${id}`, cleanPayload, {
+     const token = localStorage.getItem("token");
+     console.log("TOKEN:", token);
+    const response = await axios.put(`http://localhost:8080/api/team/${id}`, cleanPayload, {
       headers: {
         "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`
       },
     });
 
@@ -257,10 +265,11 @@ import { PlayerManagementModal } from "../../components_times/AddPlayerToTeamMod
   if (!selectedPlayer) return;
 
   try {
-    // Chama a rota interna do Next.js
-    await axios.delete(`http://localhost:3001/api/teams/${selectedPlayer.id}`, {
+    const token = localStorage.getItem("token");
+    await axios.delete(`http://localhost:8080/api/team/${selectedPlayer.id}`, {
       headers: {
         "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`
       },
     });
 

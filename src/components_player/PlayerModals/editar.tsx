@@ -15,6 +15,7 @@ import {
   Grid,
   GridItem,
   Select,
+  Text,
   AlertDialog,
   AlertDialogOverlay,
   AlertDialogContent,
@@ -29,7 +30,7 @@ import {
     nickname?: string;
     role?: string;
     position?: string | number;
-    user_id?: string | number;
+    user_id?: string | number | null;
     team_id?: string | number | null;
     }
 
@@ -41,6 +42,7 @@ interface EditPlayerModalProps {
   handleSave: () => Promise<void>;
   onDeleteAlertOpen: () => void;
   positions?: string[];
+  users: { id: string | number; name: string; mail?: string; email?: string }[];
 }
 
 export function EditPlayerModal({
@@ -51,6 +53,7 @@ export function EditPlayerModal({
   handleSave,
   onDeleteAlertOpen,
   positions = ["Atacante", "Meio-campista", "Defensor", "Goleiro"],
+  users,
 }: EditPlayerModalProps) {
   const [isSaving, setIsSaving] = useState(false);
   const toast = useToast();
@@ -66,7 +69,7 @@ export function EditPlayerModal({
     
     let processedValue: any = value;
     if (field === "user_id" || field === "team_id") {
-      processedValue = value === "" ? null : value;
+      processedValue = value === "" ? null : field === "user_id" ? Number(value) : value;
     }
     
     setSelectedPlayer({ ...selectedPlayer, [field]: processedValue });
@@ -236,19 +239,24 @@ export function EditPlayerModal({
             <GridItem colSpan={1}>
               <FormControl mb={2}>
                 <FormLabel fontSize="12px" fontWeight="600" color="#666666" mb={1}>
-                  ID do Usuário
+                  Usuario
                 </FormLabel>
-                <Input
-                  type="number"
-                  value={selectedPlayer.user_id || ""}
+                <Select
+                  value={selectedPlayer.user_id ?? ""}
                   onChange={(e) => handleInputChange("user_id", e.target.value)}
-                  placeholder="ID do usuário"
                   fontSize="13px"
                   border="1px solid #d0d0d0"
                   borderRadius="3px"
                   height="32px"
                   _focus={{ borderColor: "#a3bde3", boxShadow: "0 0 0 1px #a3bde3" }}
-                />
+                >
+                  <option value="">Selecione um usuario</option>
+                  {users.map((user) => (
+                    <option key={user.id} value={user.id}>
+                      {user.name}
+                    </option>
+                  ))}
+                </Select>
               </FormControl>
             </GridItem>
 
@@ -371,75 +379,102 @@ export function DeletePlayerAlert({
   };
 
   return (
-    <AlertDialog
-      isOpen={isOpen}
-      leastDestructiveRef={cancelRef}
-      onClose={onClose}
+<AlertDialog
+  isOpen={isOpen}
+  leastDestructiveRef={cancelRef}
+  onClose={onClose}
+  isCentered
+>
+  <AlertDialogOverlay
+    bg="rgba(0, 0, 0, 0.35)"
+  />
+
+  <AlertDialogContent
+    width="380px"
+    maxWidth="calc(100% - 32px)"
+    margin="0"
+    padding="0"
+    borderRadius="4px"
+    border="1px solid #a3bde3"
+    boxShadow="0 4px 12px rgba(0, 0, 0, 0.18)"
+    overflow="hidden"
+  >
+    <AlertDialogHeader
+      margin="0"
+      padding="8px 12px"
+      bg="rgba(7, 111, 214, 0.7)"
+      borderBottom="1px solid #a3bde3"
+      fontSize="15px"
+      fontWeight="600"
+      color="white"
+      fontFamily="Arial, sans-serif"
     >
-      <AlertDialogOverlay />
-      <AlertDialogContent borderRadius="4px" border="1px solid #a3bde3" boxShadow="0 2px 8px rgba(0,0,0,0.15)">
-        <AlertDialogHeader
-          bg="rgba(7, 111, 214, 0.7)"
-          borderBottom="1px solid #a3bde3"
-          py={2}
-          px={3}
-          fontSize="15px"
-          fontWeight="600"
-          color="white"
-          fontFamily="Arial, sans-serif"
-          borderTopRadius="4px"
-        >
-          Confirmar Exclusão
-        </AlertDialogHeader>
-        
-        <AlertDialogBody py={4} px={4} fontSize="13px" color="#666666">
-          Tem certeza que deseja excluir {playerName}? 
-          Esta ação não pode ser desfeita.
-        </AlertDialogBody>
-        
-        <AlertDialogFooter
-          bg="#f5f5f5"
-          borderTop="1px solid #e0e0e0"
-          py={3}
-          px={4}
-          borderBottomRadius="4px"
-        >
-          <Button
-            bg="#f0f0f0"
-            color="#666666"
-            border="1px solid #d0d0d0"
-            borderRadius="3px"
-            fontWeight="normal"
-            _hover={{ bg: "#e5e5e5" }}
-            fontSize="13px"
-            height="28px"
-            px={4}
-            mr={2}
-            ref={cancelRef}
-            onClick={onClose}
-            isDisabled={isDeleting}
-          >
-            Cancelar
-          </Button>
-          
-          <Button
-            bg="#ffcccc"
-            color="#8b0000"
-            border="1px solid #ff9999"
-            borderRadius="3px"
-            fontWeight="normal"
-            _hover={{ bg: "#ffb3b3" }}
-            fontSize="13px"
-            height="28px"
-            px={4}
-            onClick={handleDeleteClick}
-            isLoading={isDeleting}
-            loadingText="Deletando..."
-          >
-            Deletar
-          </Button>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+      Confirmar Exclusão
+    </AlertDialogHeader>
+
+    <AlertDialogBody
+      margin="0"
+      padding="16px"
+      fontSize="13px"
+      color="#555"
+      lineHeight="1.5"
+    >
+      <Text>
+        Tem certeza que deseja excluir <strong>{playerName}</strong>?
+      </Text>
+
+      <Text
+        marginTop="4px"
+        color="#777"
+      >
+        Esta ação não pode ser desfeita.
+      </Text>
+    </AlertDialogBody>
+
+    <AlertDialogFooter
+      margin="0"
+      padding="8px 12px"
+      bg="#f5f5f5"
+      borderTop="1px solid #e0e0e0"
+      justifyContent="flex-end"
+    >
+      <Button
+        bg="#f0f0f0"
+        color="#666"
+        border="1px solid #d0d0d0"
+        borderRadius="3px"
+        fontWeight="normal"
+        _hover={{ bg: "#e5e5e5" }}
+        fontSize="13px"
+        height="30px"
+        px={4}
+        mr={2}
+        ref={cancelRef}
+        onClick={onClose}
+        isDisabled={isDeleting}
+      >
+        Cancelar
+      </Button>
+
+      <Button
+        bg="#ffcccc"
+        color="#8b0000"
+        border="1px solid #ff9999"
+        borderRadius="3px"
+        fontWeight="normal"
+        _hover={{ bg: "#ffb3b3" }}
+        fontSize="13px"
+        height="30px"
+        px={4}
+        onClick={handleDeleteClick}
+        isLoading={isDeleting}
+        loadingText="Deletando..."
+      >
+        Deletar
+      </Button>
+    </AlertDialogFooter>
+  </AlertDialogContent>
+</AlertDialog>
+
   );
 }

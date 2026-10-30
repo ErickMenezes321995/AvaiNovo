@@ -126,7 +126,8 @@ const PerfilSimples: React.FC = () => {
 
       const response = await axios.get<Usuario[]>(url, {
         headers: {
-          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${localStorage.getItem("token")}`,
+            apikey: SUPABASE_ANON_KEY,
           Accept: "application/json",
         },
       });
@@ -196,7 +197,8 @@ const PerfilSimples: React.FC = () => {
 
     await axios.patch(url, atualizacao, {
       headers: {
-        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${localStorage.getItem("token")}`,
+            apikey: SUPABASE_ANON_KEY,
         "Content-Type": "application/json",
       },
     });
@@ -244,7 +246,8 @@ const PerfilSimples: React.FC = () => {
 
     await axios.delete(url, {
       headers: {
-        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${localStorage.getItem("token")}`,
+            apikey: SUPABASE_ANON_KEY,
         "Content-Type": "application/json",
       },
     });

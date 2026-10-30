@@ -18,7 +18,7 @@ import {
 } from "@chakra-ui/react";
 import { useDisclosure } from "@chakra-ui/react";
 import axios from "axios";
-import SorteioPartida from "./../modalpartidas/sorteiopartida";
+import SorteioPartida from "./sorteiopartida";
 
 interface Match {
   id: number;
@@ -68,7 +68,6 @@ interface CriarPartidaProps {
   isOpen: boolean;
   onClose: () => void;
   teams: Team[];
-  apiKey: string;
   onCreated: (createdMatch: Match) => void;
 }
 
@@ -76,7 +75,6 @@ const CriarPartida: React.FC<CriarPartidaProps> = ({
   isOpen,
   onClose,
   teams,
-  apiKey,
   onCreated,
 }) => {
   const [formData, setFormData] = useState<MatchCreateData>({
@@ -108,9 +106,18 @@ const CriarPartida: React.FC<CriarPartidaProps> = ({
 
     const fetchData = async () => {
       try {
+        const token = localStorage.getItem("token");
         const [roundsRes, tournamentsRes] = await Promise.all([
-          axios.get<Round[]>(`http://localhost:3001/api/rounds`),
-          axios.get<Tournament[]>(`http://localhost:3001/api/tournaments`),
+          axios.get<Round[]>(`http://localhost:8080/api/rounds`, {
+            headers: {
+              "Authorization": `Bearer ${token}`
+            }
+          }),
+          axios.get<Tournament[]>(`http://localhost:8080/api/tournaments`, {
+            headers: {
+              "Authorization": `Bearer ${token}`
+            }
+          }),
         ]);
         setRounds(roundsRes.data);
         setTournaments(tournamentsRes.data);
@@ -143,9 +150,15 @@ const CriarPartida: React.FC<CriarPartidaProps> = ({
     const matchToSend = { ...formData, winner_team_id };
 
     try {
+      const token = localStorage.getItem("token");
       const response = await axios.post(
-        `http://localhost:3001/api/matches`,
-        matchToSend
+        `http://localhost:8080/api/matches`,
+        matchToSend,
+        {
+          headers: {
+            "Authorization": `Bearer ${token}`
+          }
+        }
       );
 
       onCreated(response.data);
@@ -325,23 +338,23 @@ const CriarPartida: React.FC<CriarPartidaProps> = ({
             Criar
           </Button>
         </ModalFooter>
-      </ModalContent>
+     </ModalContent>
     </Modal>
 
-    <SorteioPartida
-    isOpen={isSorteioOpen}
-    onClose={onSorteioClose}
-    teams={teams}
-    apiKey={apiKey}
-    onCreated={(newMatch) =>{
-      console.log("Partida criada no Sorteio!", newMatch);
-      onCreated(newMatch);
-      onSorteioClose();
-    }}
-    tournamentId={formData.tournament_id}
-    />
+     <SorteioPartida
+        isOpen={isSorteioOpen}
+        onClose={onSorteioClose}
+        teams={teams}
+        onCreated={(newMatch) =>{
+          console.log("Partida criada no Sorteio!", newMatch);
+          onCreated(newMatch);
+          onSorteioClose();
+        }}
+        tournamentId={formData.tournament_id}
+        />
     </>
   );
 };
 
 export default CriarPartida;
+// 

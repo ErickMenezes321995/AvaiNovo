@@ -60,10 +60,11 @@ const ModalNovaRodada: React.FC<ModalNovaRodadaProps> = ({
   };
 
   try {
-    const response = await fetch("http://localhost:3001/api/rounds", {
-      method: "POST",
+    const response = await fetch("http://localhost:8080/api/rounds", {
+      method: "Post",
       headers: {
-        "Content-Type": "application/json",
+        Authorization: `Bearer ${localStorage.getItem("token")}`,
+        "Content-Type": "application/json"
       },
       body: JSON.stringify(body),
     });

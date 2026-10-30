@@ -22,13 +22,14 @@ import AddPlayerModal from "../../components_user/modal/adicionar";
 import EditPlayerModal from "../../components_user/modal/editar";
 
 interface Player {
-  id: string;
+  id: number;
   name: string;
   mail?: string;
   birthday?: string;
   phone?: string;
   password?: string;
-  created_at?: string;
+  role?: 'admin' | 'player';
+  createdAt?: string;
 }
 
 const PlayersList: React.FC = () => {
@@ -71,16 +72,29 @@ const PlayersList: React.FC = () => {
     fetchUsers();
   }, []);
 
-  const fetchUsers = async () => {
-    try {
-      const response = await axios.get<Player[]>("http://localhost:3001/api/players");
-      setPlayers(response.data);
-    } catch (error) {
-      console.error("Erro ao buscar usuários:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
+const fetchUsers = async () => {
+  try {
+    const token = localStorage.getItem("token");
+
+    console.log("TOKEN:", token);
+
+    const response = await axios.get<Player[]>(
+      "http://localhost:8080/users",
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      }
+    );
+
+    setPlayers(response.data);
+
+  } catch (error) {
+    console.error("ERRO AO BUSCAR USUÁRIOS:", error);
+  } finally {
+    setLoading(false);
+  }
+};
 
   const handleEditPlayer = (player: Player) => {
     setSelectedPlayer(player);
@@ -97,7 +111,7 @@ const PlayersList: React.FC = () => {
     );
   };
 
-  const handlePlayerDeleted = (playerId: string) => {
+  const handlePlayerDeleted = (playerId: number) => {
     setPlayers((prev) => prev.filter((p) => p.id !== playerId));
     setSelectedPlayer(null);
   };
@@ -190,8 +204,8 @@ const PlayersList: React.FC = () => {
                       <Td>{player.birthday || "-"}</Td>
                       <Td>{player.phone || "-"}</Td>
                       <Td>
-                        {player.created_at
-                          ? player.created_at.slice(0, 16).replace("T", " ")
+                        {player.createdAt
+                          ? player.createdAt.slice(0, 16).replace("T", " ")
                           : "-"}
                       </Td>
                       <Td>

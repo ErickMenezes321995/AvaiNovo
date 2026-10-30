@@ -13,7 +13,7 @@ import {
   Button,
   Heading
 } from "@chakra-ui/react";
-import { FC, useEffect, useState } from "react";
+import { FC, useEffect, useRef, useState } from "react";
 import axios from "axios";
 
 interface Player {
@@ -67,6 +67,7 @@ export const PlayerManagementModal: FC<PlayerManagementModalProps> = ({
     }[];
   }>({});
   const [loadingMembers, setLoadingMembers] = useState<boolean>(false);
+  const addingMemberships = useRef(new Set<string>());
 
   const toast = useToast();
 
@@ -76,10 +77,11 @@ export const PlayerManagementModal: FC<PlayerManagementModalProps> = ({
     const fetchPlayers = async () => {
       setLoadingPlayers(true);
       try {
+        const token = localStorage.getItem("token");
         const response = await axios.get(
-          "http://localhost:3001/api/gamer",
+          "http://localhost:8080/api/gamer",
           {
-            headers: { 'Content-Type': 'application/json' },
+            headers: { Authorization: `Bearer ${token}` },
             timeout: 10000
           }
         );
@@ -99,10 +101,11 @@ export const PlayerManagementModal: FC<PlayerManagementModalProps> = ({
     const fetchTeams = async () => {
       setLoadingTeams(true);
       try {
+        const token = localStorage.getItem("token");
         const response = await axios.get(
-          "http://localhost:3001/api/teams",
+          "http://localhost:8080/api/team",
           {
-            headers: { 'Content-Type': 'application/json' },
+            headers: { Authorization: `Bearer ${token}` },
             timeout: 10000
           }
         );
@@ -127,11 +130,12 @@ export const PlayerManagementModal: FC<PlayerManagementModalProps> = ({
   const fetchTeamMembers = async (teamId: number) => {
     setLoadingMembers(true);
     try {
+      const token = localStorage.getItem("token");
       const response = await axios.get(
-        `http://localhost:3001/api/team-memberships?team_id=${teamId}`,
+        `http://localhost:8080/api/team_memberships?team_id=${teamId}`,
         {
           headers: {
-            'Content-Type': 'application/json'
+            Authorization: `Bearer ${token}`
           },
           timeout: 10000
         }
@@ -139,12 +143,22 @@ export const PlayerManagementModal: FC<PlayerManagementModalProps> = ({
 
       const memberships = response.data;
 
-      const teamPlayers = memberships.map((membership: any) => ({
-        membershipId: membership.id,
-        player: membership.players, 
-        joined_at: membership.joined_at,
-        left_at: membership.left_at,
-      }));
+      const teamPlayers = memberships.flatMap((membership: any) => {
+        const membershipTeamId = membership.teamId ?? membership.team_id;
+        if (Number(membershipTeamId) !== teamId) return [];
+
+        const playerId = membership.playerId ?? membership.player_id;
+        const player = players.find((item) => item.id === Number(playerId));
+
+        if (!player) return [];
+
+        return [{
+          membershipId: membership.id,
+          player,
+          joined_at: membership.joined_at,
+          left_at: membership.left_at,
+        }];
+      });
 
       setTeamMembers((prev) => ({ ...prev, [teamId]: teamPlayers }));
 
@@ -184,8 +198,8 @@ export const PlayerManagementModal: FC<PlayerManagementModalProps> = ({
     await fetchTeamMembers(teamId);
   };
 
-  const handleAddPlayerToTeam = async (player: Player) => {
-    if (!selectedTeamId) {
+  const handleAddPlayerToTeam = async (player: Player, teamId = selectedTeamId) => {
+    if (!teamId) {
       toast({
         title: "Selecione um time antes.",
         status: "warning",
@@ -193,6 +207,10 @@ export const PlayerManagementModal: FC<PlayerManagementModalProps> = ({
       });
       return;
     }
+
+    const requestKey = `${teamId}:${player.id}`;
+    if (addingMemberships.current.has(requestKey)) return;
+    addingMemberships.current.add(requestKey);
 
     const now = new Date().toISOString();
 
@@ -205,10 +223,11 @@ export const PlayerManagementModal: FC<PlayerManagementModalProps> = ({
 
 
     try {
+      const token = localStorage.getItem("token");
       await axios.post(
-        "http://localhost:3001/api/team-memberships", 
+        "http://localhost:8080/api/team_memberships", 
         {
-          team_id: selectedTeamId,
+          team_id: teamId,
           player_id: player.id,
           role: player.role,
           joined_at: now,
@@ -216,7 +235,7 @@ export const PlayerManagementModal: FC<PlayerManagementModalProps> = ({
         },
         {
           headers: {
-            'Content-Type': 'application/json'
+            Authorization: `Bearer ${token}`
           },
           timeout: 10000
         }
@@ -228,14 +247,14 @@ export const PlayerManagementModal: FC<PlayerManagementModalProps> = ({
         duration: 2000
       });
 
-      await fetchTeamMembers(selectedTeamId);
+      await fetchTeamMembers(teamId);
 
     } catch (error) {
       console.error("Erro ao adicionar jogador:", error);
 
       setTeamMembers(prev => ({
         ...prev,
-        [selectedTeamId]: prev[selectedTeamId]?.filter(m => m.membershipId !== newMember.membershipId) || []
+        [teamId]: prev[teamId]?.filter(m => m.membershipId !== newMember.membershipId) || []
       }));
 
       let errorMessage = "Erro ao adicionar jogador";
@@ -260,6 +279,8 @@ export const PlayerManagementModal: FC<PlayerManagementModalProps> = ({
         duration: 4000,
         isClosable: true
       });
+    } finally {
+      addingMemberships.current.delete(requestKey);
     }
   };
 
@@ -278,9 +299,10 @@ export const PlayerManagementModal: FC<PlayerManagementModalProps> = ({
     const originalTeamMembers = { ...teamMembers };
 
     try {
+       const token = localStorage.getItem("token");
       const addPromises = filteredPlayers.map(player =>
         axios.post(
-          "http://localhost:3001/api/team-memberships", 
+          "http://localhost:8080/api/team_memberships", 
           {
             team_id: selectedTeamId,
             player_id: player.id,
@@ -290,7 +312,7 @@ export const PlayerManagementModal: FC<PlayerManagementModalProps> = ({
           },
           {
             headers: {
-              'Content-Type': 'application/json'
+              Authorization: `Bearer ${token}`
             },
             timeout: 10000
           }
@@ -377,12 +399,13 @@ export const PlayerManagementModal: FC<PlayerManagementModalProps> = ({
     }));
 
     try {
-      const url = `http://localhost:3001/api/team-memberships/${membershipId}`;
+      const token = localStorage.getItem("token");
+      const url = `http://localhost:8080/api/team_memberships/${membershipId}`;
 
       const response = await axios.delete(url, {
         timeout: 10000,
         headers: {
-          'Content-Type': 'application/json'
+          Authorization: `Bearer ${token}`
         }
       });
 
@@ -425,7 +448,7 @@ export const PlayerManagementModal: FC<PlayerManagementModalProps> = ({
     .filter(
       (player) =>
         !selectedTeamId ||
-        !teamMembers[selectedTeamId]?.some((m) => m.player.id === player.id)
+        !teamMembers[selectedTeamId]?.some((m) => m.player?.id === player.id)
     )
     .filter((player) =>
       player.nickname.toLowerCase().includes(searchPlayers.toLowerCase())
@@ -496,6 +519,7 @@ export const PlayerManagementModal: FC<PlayerManagementModalProps> = ({
                         onDragOver={(e) => e.preventDefault()}
                         onDrop={(e) => {
                           e.preventDefault();
+                          e.stopPropagation();
                           const playerId = e.dataTransfer.getData(
                             "application/player-id"
                           );
@@ -504,7 +528,7 @@ export const PlayerManagementModal: FC<PlayerManagementModalProps> = ({
                           );
                           if (player) {
                             setSelectedTeamId(team.id);
-                            setTimeout(() => handleAddPlayerToTeam(player), 0);
+                            handleAddPlayerToTeam(player, team.id);
                           }
                         }}
                         align="center"

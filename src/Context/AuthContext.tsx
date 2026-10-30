@@ -1,16 +1,13 @@
-import React, { 
-  createContext, 
-  useState, 
-  useEffect, 
-  ReactNode, 
-  useContext 
+import React, {
+  createContext,
+  useState,
+  ReactNode,
+  useContext
 } from "react";
-
 
 export interface UserPayload {
   sub: string;
-  email?: string;
-  role: 'admin' | 'player'; 
+  role: 'admin' | 'user' | 'player';
   exp: number;
   [key: string]: any;
 }
@@ -31,79 +28,102 @@ const defaultValue: AuthContextType = {
 
 export const AuthContext = createContext<AuthContextType>(defaultValue);
 
-
 export const useAuth = () => useContext(AuthContext);
 
 function parseJwt(token: string): UserPayload | null {
   try {
     const base64Url = token.split('.')[1];
-    const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+
+    const base64 = base64Url
+      .replace(/-/g, '+')
+      .replace(/_/g, '/');
+
     const jsonPayload = decodeURIComponent(
       atob(base64)
         .split('')
-        .map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
+        .map(
+          c =>
+            '%' +
+            ('00' + c.charCodeAt(0).toString(16)).slice(-2)
+        )
         .join('')
     );
+
     const payload = JSON.parse(jsonPayload);
+
     const currentTime = Math.floor(Date.now() / 1000);
+
     if (payload.exp && payload.exp < currentTime) {
-      console.warn("Token expirado");
       return null;
     }
+
     return payload;
-  } catch (e) {
-    console.error("Erro ao decodificar o token:", e);
+
+  } catch (error) {
+    console.error("Erro ao decodificar JWT:", error);
     return null;
   }
 }
 
-export const AuthProvider = ({ children }: { children: ReactNode }) => {
+export const AuthProvider = ({
+  children
+}: {
+  children: ReactNode;
+}) => {
+
   const storedToken = localStorage.getItem("token");
-  const [token, setToken] = useState<string | null>(storedToken);
-  const [user, setUser] = useState<UserPayload | null>(() =>
-    storedToken ? parseJwt(storedToken) : null
+
+  const initialUser = storedToken
+    ? parseJwt(storedToken)
+    : null;
+
+  const [token, setToken] = useState<string | null>(
+    initialUser ? storedToken : null
   );
 
-  useEffect(() => {
-    if (token) {
-      const decodedUser = parseJwt(token);
-      if (decodedUser) {
-        localStorage.setItem("token", token);
-        setUser(decodedUser);
-      } else {
-        setToken(null);
-        localStorage.removeItem("token");
-        setUser(null);
-      }
-    } else {
-      localStorage.removeItem("token");
-      setUser(null);
-    }
-  }, [token]);
+  const [user, setUser] = useState<UserPayload | null>(
+    initialUser
+  );
 
   const login = (newToken: string) => {
+
     const decoded = parseJwt(newToken);
-    if (decoded) {
-      localStorage.setItem("token", newToken);
-      setToken(newToken);
-      setUser(decoded);
-    } else {
-      console.warn("Token inválido ou expirado no login.");
+
+    if (!decoded) {
+      console.warn("Token inválido ou expirado.");
+      return;
     }
+
+    localStorage.setItem("token", newToken);
+
+    localStorage.setItem(
+      "role",
+      decoded.role?.toLowerCase() || ""
+    );
+
+    setToken(newToken);
+    setUser(decoded);
   };
 
   const logout = () => {
-    setToken(null);
+
     localStorage.removeItem("token");
+    localStorage.removeItem("role");
     localStorage.removeItem("access_token");
 
-    setTimeout(() => {
-      window.location.href = "/";
-    }, 400);
+    setToken(null);
+    setUser(null);
   };
 
   return (
-    <AuthContext.Provider value={{ token, user, login, logout }}>
+    <AuthContext.Provider
+      value={{
+        token,
+        user,
+        login,
+        logout
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

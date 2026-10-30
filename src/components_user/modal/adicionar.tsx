@@ -101,7 +101,7 @@ const AddPlayerModal: React.FC<AddPlayerModalProps> = ({
     const phoneNumbersOnly = newPlayer.phone.replace(/\D/g, "");
 
     try {
-      const response = await axios.post("http://localhost:3001/api/players", {
+      const response = await axios.post("http://localhost:8080/users", {
         name: newPlayer.name,
         mail: newPlayer.mail,
         birthday: newPlayer.birthday,

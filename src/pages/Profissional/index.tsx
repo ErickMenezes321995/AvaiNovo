@@ -82,7 +82,7 @@ const PlayersPage: FC = () => {
     const fetchPlayers = async () => {
       setLoadingPlayers(true);
       try {
-        const response = await axios.get("http://localhost:3001/api/gamer");
+        const response = await axios.get("http://localhost:8080/api/gamer");
         const playersWithRatings = response.data.map((player: Player) => ({
           ...player,
           rating: Math.floor(Math.random() * 5) + 1
@@ -102,7 +102,7 @@ const PlayersPage: FC = () => {
 
     const fetchTeams = async () => {
       try {
-        const response = await axios.get("http://localhost:3001/api/teams");
+        const response = await axios.get("http://localhost:8080/api/team");
         setTeams(response.data);
       } catch (error) {
         console.error("Erro ao buscar times:", error);

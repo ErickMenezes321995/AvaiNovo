@@ -51,7 +51,8 @@ export const EditRegistrationModal: FC<EditRegistrationModalProps> = ({
   const [showConfirmDelete, setShowConfirmDelete] = useState(false);
 
   const headers = {
-    apikey:
+    Authorization: `Bearer ${localStorage.getItem("token")}`,
+            apikey:
       "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlrc2dnenpndm5vY3V3em1keWRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDc4NDEwNTYsImV4cCI6MjA2MzQxNzA1Nn0.Ulj2yhrvJarDkCEK4zONq2N8z75tyf6ZcRf8K959H3Q",
     "Content-Type": "application/json",
   };
@@ -84,8 +85,9 @@ export const EditRegistrationModal: FC<EditRegistrationModalProps> = ({
 const handleUpdate = async () => {
   setLoading(true);
   try {
+    const token = localStorage.getItem("token");
     await axios.patch(
-      `http://localhost:3001/api/tournament_registrations/${registration.id}`,
+      `http://localhost:8080/api/tournament_registrations/${registration.id}`,
       {
         team_id: registration.team_id,
         registered_at: registration.registered_at,
@@ -93,7 +95,8 @@ const handleUpdate = async () => {
         approved: formData.approved === "true",
         group_label: formData.group_label,
         tournament_id: registration.tournament_id,
-      }
+      },
+      { headers:{Authporization: `Bearer ${token}`}}
     );
 
     toast({
@@ -123,8 +126,10 @@ const handleUpdate = async () => {
   const handleDelete = async () => {
   setLoading(true);
   try {
+    const token = localStorage.getItem("token");
     await axios.delete(
-      `http://localhost:3001/api/tournament_registrations/${registration.id}`
+      `http://localhost:8080/api/tournament_registrations/${registration.id}`,
+      {headers: {Authorization: `Bearer ${token}`}}
     );
 
     toast({

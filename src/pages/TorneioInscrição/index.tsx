@@ -85,22 +85,24 @@ export const TeamRegistrationPage = ({ tournamentId }: Props) => {
   const accent = "#00BFFF";
   const tableBg = useColorModeValue("#001f3f", "#002b5c");
 
-  const apiKey =
-    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlrc2dnenpndm5vY3V3em1keWRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDc4NDEwNTYsImV4cCI6MjA2MzQxNzA1Nn0.Ulj2yhrvJarDkCEK4zONq2N8z75tyf6ZcRf8K959H3Q";
-  const headers = {
-    apikey: apiKey,
-    "Content-Type": "application/json",
-    Prefer: "return=representation",
-  };
 
 const fetchData = async () => {
   setLoading(true);
   try {
+    const token = localStorage.getItem("token");
     const [regsRes, teamsRes, tourRes, playersRes] = await Promise.all([
-      axios.get<Registration[]>(`http://localhost:3001/api/tournament_registrations?tournament_id=${tournamentId}`),
-      axios.get<Team[]>(`http://localhost:3001/api/teams`),
-      axios.get<Tournament[]>(`http://localhost:3001/api/tournaments?tournament_id=${tournamentId}`),
-      axios.get<Player[]>(`http://localhost:3001/api/players`),
+      axios.get<Registration[]>(`http://localhost:8080/api/tournament_registrations?tournament_id=${tournamentId}`,
+        {headers: { Authorization: `Bearer ${token}`}}
+      ),
+      axios.get<Team[]>(`http://localhost:8080/api/team`,
+        {headers: { Authorization: `Bearer ${token}`}}
+      ),
+      axios.get<Tournament[]>(`http://localhost:8080/api/tournaments?tournament_id=${tournamentId}`,
+        {headers: { Authorization: `Bearer ${token}`}}
+      ),
+      axios.get<Player[]>(`http://localhost:8080/api/gamer`,
+        {headers: { Authorization: `Bearer ${token}`}}
+      ),
     ]);
 
     // Inscrições

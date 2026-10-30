@@ -41,25 +41,30 @@ export const RegisterTeamModal: FC<RegisterTeamModalProps> = ({
   const [loading, setLoading] = useState(false);
   const [availableTeams, setAvailableTeams] = useState<{ id: number; name: string }[]>([]);
 
-  const headers = {
-    apikey:
-      "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlrc2dnenpndm5vY3V3em1keWRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDc4NDEwNTYsImV4cCI6MjA2MzQxNzA1Nn0.Ulj2yhrvJarDkCEK4zONq2N8z75tyf6ZcRf8K959H3Q",
-    "Content-Type": "application/json",
-    Prefer: "return=representation",
-  };
+ 
 
   useEffect(() => {
   if (!isOpen) return;
 
+  const token = localStorage.getItem("token");
   const fetchAvailableTeams = async () => {
     try {
       // Pega todos os times do backend
-      const teamsRes = await axios.get(`http://localhost:3001/api/teams`);
+      const teamsRes = await axios.get(`http://localhost:8080/api/team`, {
+        headers: {
+          "Authorization": `Bearer ${token}`
+        }
+      });
       const allTeams = teamsRes.data;
 
       // Pega todas as inscrições do torneio
       const registrationsRes = await axios.get(
-        `http://localhost:3001/api/tournament_registrations?tournament_id=${tournamentId}`
+        `http://localhost:8080/api/tournament_registrations?tournament_id=${tournamentId}`,
+        {
+          headers: {
+            "Authorization": `Bearer ${token}`
+          }
+        }
       );
       const registeredTeamIds = registrationsRes.data.map((reg: any) => reg.team_id);
 
@@ -99,15 +104,21 @@ export const RegisterTeamModal: FC<RegisterTeamModalProps> = ({
   setLoading(true);
 
   try {
+    const token = localStorage.getItem("token");
     const now = new Date().toISOString();
 
-    await axios.post("http://localhost:3001/api/tournament_registrations", {
+    await axios.post("http://localhost:8080/api/tournament_registrations", 
+      {
       team_id: Number(formData.team_id),
       tournament_id: tournamentId,
       group_label: formData.group_label,
       approved: formData.approved === "true",
       registered_at: now,
       created_at: now,
+    }, {
+      headers: {
+        "Authorization": `Bearer ${token}`
+      }
     });
 
     toast({

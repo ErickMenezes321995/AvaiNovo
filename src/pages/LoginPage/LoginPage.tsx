@@ -44,70 +44,49 @@ const LoginPage: React.FC = () => {
 const handleLogin = async () => {
   setIsLoading(true);
   setResetMessage('');
-  try {
-    
 
-    const response = await fetch('https://amazonhelp.app.n8n.cloud/webhook/hub/login', {
+  try {
+    const response = await fetch('http://localhost:8080/auth/login', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': 'Basic ZXNwb3J0cy1odWI6UGFzc3dvcmRAMTIz',
       },
       body: JSON.stringify({
-        email,
+        mail: email,
         password: senha,
       }),
     });
 
-    
-
     const data = await response.json();
-    
 
     if (!response.ok) {
-      console.error('Erro na resposta:', data);
-
-      if (response.status === 500 && data?.message?.toLowerCase().includes('error in workflow')) {
-        throw new Error('Erro interno ao tentar fazer login. Verifique suas credenciais ou tente novamente mais tarde.');
-      }
-
-      if (
-        response.status === 401 ||
-        data?.error?.toLowerCase().includes('unauthorized') ||
-        data?.message?.toLowerCase().includes('invalid') ||
-        data?.message?.toLowerCase().includes('incorrect')
-      ) {
-        throw new Error('Login ou senha inválido.');
-      }
-
-      throw new Error(data?.error || data?.message || 'Erro no login');
+      throw new Error(
+        data?.message || 'Login ou senha inválidos.'
+      );
     }
 
-    const token = data.token || data.access_token;
-    
+    const token = data.token;
 
     if (!token) {
-      throw new Error('Token não retornado');
+      throw new Error('Token não retornado pelo servidor.');
     }
 
     const payload = JSON.parse(atob(token.split('.')[1]));
-    
 
-    // Normaliza o role para garantir comparação correta
-   const rawRole = payload.role;
-  const role = rawRole?.toLowerCase().trim();
- 
+    const role = payload.role?.toLowerCase().trim();
 
     localStorage.setItem('token', token);
     localStorage.setItem('access_token', token);
     localStorage.setItem('role', role);
 
+    login(token);
 
-     login(token);
+    const redirectionPath =
+      role === 'admin'
+        ? '/usuarios'
+        : '/painel-noticias';
 
-    const redirectionPath = role?.toLowerCase() === 'admin' ? '/usuarios' : '/painel-noticias';
-   
-   navigate(redirectionPath);
+    navigate(redirectionPath);
 
     toast({
       title: 'Login realizado com sucesso',
@@ -118,25 +97,21 @@ const handleLogin = async () => {
       position: 'top',
     });
 
-   
-   
-
   } catch (err) {
     const error = err as Error;
-    const message = error.message || 'Erro inesperado. Tente novamente.';
 
-    console.error('Erro no try/catch do login:', error);
+    console.error('Erro no login:', error);
 
     toast({
       title: 'Erro ao entrar',
-      description: message,
+      description: error.message || 'Erro inesperado. Tente novamente.',
       status: 'error',
       duration: 4000,
       isClosable: true,
       position: 'top',
     });
+
   } finally {
-    
     setIsLoading(false);
   }
 };

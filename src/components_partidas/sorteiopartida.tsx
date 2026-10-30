@@ -72,7 +72,6 @@ interface SorteioPartidaProps {
   isOpen: boolean;
   onClose: () => void;
   teams: Team[];
-  apiKey: string;
   onCreated: (createdMatch: Match) => void;
   tournamentId: number;
 }
@@ -86,7 +85,6 @@ const SorteioPartida: React.FC<SorteioPartidaProps > = ({
   isOpen,
   onClose,
   teams,
-  apiKey,
   onCreated,
   tournamentId,
 }) => {
@@ -122,8 +120,8 @@ const SorteioPartida: React.FC<SorteioPartidaProps > = ({
     const fetchData = async () => {
       try {
         const [roundsRes, tournamentsRes] = await Promise.all([
-          axios.get<Round[]>(`http://localhost:3001/api/rounds`),
-          axios.get<Tournament[]>(`http://localhost:3001/api/tournaments`),
+          axios.get<Round[]>(`http://localhost:8080/api/rounds`),
+          axios.get<Tournament[]>(`http://localhost:8080/api/tournaments`),
         ]);
         setRounds(roundsRes.data);
         setTournaments(tournamentsRes.data);
@@ -192,7 +190,7 @@ const SorteioPartida: React.FC<SorteioPartidaProps > = ({
     try {
       // Buscar partidas recentes do mesmo torneio e rodada
       const response = await axios.get<Match[]>(
-        `http://localhost:3001/api/matches?tournament_id=${formData.tournament_id}&round_id=${formData.round_id}`
+        `http://localhost:8080/api/matches?tournament_id=${formData.tournament_id}&round_id=${formData.round_id}`
       );
       
       // Encontrar a partida mais recente com os times correspondentes
@@ -245,7 +243,7 @@ const SorteioPartida: React.FC<SorteioPartidaProps > = ({
 
         // Criar partida no backend
         const response = await axios.post(
-          `http://localhost:3001/api/matches`,
+          `http://localhost:8080/api/matches`,
           matchToSend
         );
 
@@ -353,7 +351,7 @@ const SorteioPartida: React.FC<SorteioPartidaProps > = ({
 
       // Criar partida no backend
       const response = await axios.post(
-        `http://localhost:3001/api/matches`,
+        `http://localhost:8080/api/matches`,
         matchToSend
       );
 

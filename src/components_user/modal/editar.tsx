@@ -29,13 +29,13 @@ import { HiEye, HiEyeOff } from "react-icons/hi";
 import axios from "axios";
 
 interface Player {
-  id: string;
+  id: number;
   name: string;
   mail?: string;
   birthday?: string;
   phone?: string;
   password?: string;
-  role?: string;
+   role?: 'admin' | 'player';
   created_at?: string;
 }
 
@@ -48,7 +48,7 @@ interface EditPlayerModalProps {
   cancelRef: React.RefObject<HTMLButtonElement>;
   player: Player | null;
   onPlayerUpdated: (updatedPlayer: Player) => void;
-  onPlayerDeleted: (playerId: string) => void;
+  onPlayerDeleted: (playerId: number) => void;
   formatPhone: (value: string) => string;
   validateEmail: (email: string) => boolean;
 }
@@ -72,12 +72,16 @@ const EditPlayerModal: React.FC<EditPlayerModalProps> = ({
   const [isDeleting, setIsDeleting] = useState(false);
   const toast = useToast();
 
-  useEffect(() => {
-    if (player && isOpen) {
-      setEditedPlayer({ ...player });
-      setShowPassword(false);
-    }
-  }, [player, isOpen]);
+ useEffect(() => {
+  if (player && isOpen) {
+    setEditedPlayer({
+      ...player,
+      password: "",
+    });
+
+    setShowPassword(false);
+  }
+}, [player, isOpen]);
 
   const toggleShowPassword = () => setShowPassword((show) => !show);
 
@@ -116,18 +120,29 @@ const EditPlayerModal: React.FC<EditPlayerModalProps> = ({
     setIsSaving(true);
     const phoneNumbersOnly = (editedPlayer.phone ?? "").replace(/\D/g, "");
 
-    try {
-      const response = await axios.patch(
-        `http://localhost:3001/api/players/${editedPlayer.id}`,
-        {
-          name: editedPlayer.name,
-          mail: editedPlayer.mail,
-          birthday: editedPlayer.birthday,
-          phone: phoneNumbersOnly,
-          role: editedPlayer.role,
-          ...(editedPlayer.password && { password: editedPlayer.password }),
-        }
-      );
+
+     try {
+  const token = localStorage.getItem("token");
+
+  const response = await axios.patch(
+    `http://localhost:8080/users/${editedPlayer.id}`,
+    {
+      name: editedPlayer.name,
+      mail: editedPlayer.mail,
+      birthday: editedPlayer.birthday,
+      phone: phoneNumbersOnly,
+      role: editedPlayer.role,
+      ...(editedPlayer.password && {
+        password: editedPlayer.password,
+      }),
+    },
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+    }
+  );
 
       const updatedPlayer = {
         ...editedPlayer,
@@ -160,34 +175,50 @@ const EditPlayerModal: React.FC<EditPlayerModalProps> = ({
   };
 
   const handleDelete = async () => {
-    if (!editedPlayer) return;
+  if (!editedPlayer) return;
 
-    setIsDeleting(true);
-    try {
-      await axios.delete(`http://localhost:3001/api/players/${editedPlayer.id}`);
-      onPlayerDeleted(editedPlayer.id);
-      toast({
-        title: "Usuário deletado",
-        description: "O usuário foi removido com sucesso.",
-        status: "success",
-        duration: 4000,
-        isClosable: true,
-      });
-      onDeleteAlertClose();
-      handleClose();
-    } catch (error) {
-      console.error("Erro ao deletar jogador:", error);
-      toast({
-        title: "Erro ao deletar",
-        description: "Ocorreu um problema ao remover o usuário.",
-        status: "error",
-        duration: 4000,
-        isClosable: true,
-      });
-    } finally {
-      setIsDeleting(false);
-    }
-  };
+  setIsDeleting(true);
+
+  try {
+    const token = localStorage.getItem("token");
+
+    await axios.delete(
+      `http://localhost:8080/users/${editedPlayer.id}`,
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      }
+    );
+
+    onPlayerDeleted(editedPlayer.id);
+
+    toast({
+      title: "Usuário deletado",
+      description: "O usuário foi removido com sucesso.",
+      status: "success",
+      duration: 4000,
+      isClosable: true,
+    });
+
+    onDeleteAlertClose();
+    handleClose();
+
+  } catch (error) {
+    console.error("Erro ao deletar jogador:", error);
+
+    toast({
+      title: "Erro ao deletar",
+      description: "Ocorreu um problema ao remover o usuário.",
+      status: "error",
+      duration: 4000,
+      isClosable: true,
+    });
+
+  } finally {
+    setIsDeleting(false);
+  }
+};
 
   const handlePhoneChange = (value: string) => {
     const formatted = formatPhone(value);

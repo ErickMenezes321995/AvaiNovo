@@ -24,7 +24,7 @@ import {
     nickname?: string;
     role?: string;
     position?: string | number;
-    user_id?: string | number;
+    user_id?: string | number | null;
     team_id?: string | number | null;
     }
 
@@ -38,6 +38,7 @@ interface AddPlayerModalProps {
   setNewPlayer: (player: Omit<Player, "id" | "created_at">) => void; 
   handleAddSave: () => Promise<void>;
   positions?: string[];
+  users: { id: string | number; name: string; mail?: string; email?: string }[];
 }
 
 export function AddPlayerModal({
@@ -47,6 +48,7 @@ export function AddPlayerModal({
   setNewPlayer,
   handleAddSave,
   positions = ["Atacante", "Meio-campista", "Defensor", "Goleiro"],
+  users,
 }: AddPlayerModalProps) {
   const [isLoading, setIsLoading] = useState(false);
   const toast = useToast();
@@ -57,7 +59,7 @@ export function AddPlayerModal({
         nickname: "",
         role: "",
         position: "",
-        user_id: 0,
+        user_id: null,
         team_id: null,
       });
     }
@@ -207,7 +209,7 @@ export function AddPlayerModal({
                   height="32px"
                   _focus={{ borderColor: "#a3bde3", boxShadow: "0 0 0 1px #a3bde3" }}
                 >
-                  <option value="">Selecione a posição</option>
+                  <option value="">Selecione uma posicao</option>
                   {positions.map((pos) => (
                     <option key={pos} value={pos}>
                       {pos}
@@ -220,19 +222,24 @@ export function AddPlayerModal({
             <GridItem colSpan={1}>
               <FormControl mb={2}>
                 <FormLabel fontSize="12px" fontWeight="600" color="#666666" mb={1}>
-                  ID do Usuário
+                  Usuario
                 </FormLabel>
-                <Input
-                  type="number"
+                <Select
                   value={getInputValue(newPlayer.user_id)}
                   onChange={(e) => handleInputChange("user_id", e.target.value)}
-                  placeholder="ID do usuário"
                   fontSize="13px"
                   border="1px solid #d0d0d0"
                   borderRadius="3px"
                   height="32px"
                   _focus={{ borderColor: "#a3bde3", boxShadow: "0 0 0 1px #a3bde3" }}
-                />
+                >
+                  <option value="">Selecione um usuario</option>
+                  {users.map((user) => (
+                    <option key={user.id} value={user.id}>
+                      {user.name}
+                    </option>
+                  ))}
+                </Select>
               </FormControl>
             </GridItem>
 

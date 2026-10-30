@@ -88,8 +88,8 @@ const TeamsPage: FC = () => {
       try {
         // Buscar times
         const [teamsResponse, playersResponse] = await Promise.all([
-          axios.get("http://localhost:3001/api/teams"),
-          axios.get("http://localhost:3001/api/gamer")
+          axios.get("http://localhost:8080/api/team"),
+          axios.get("http://localhost:8080/api/gamer")
         ]);
 
         setTeams(teamsResponse.data);

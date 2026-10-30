@@ -64,7 +64,8 @@ const Classificacao: React.FC = () => {
   const apiKey =
     "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlrc2dnenpndm5vY3V3em1keWRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDc4NDEwNTYsImV4cCI6MjA2MzQxNzA1Nn0.Ulj2yhrvJarDkCEK4zONq2N8z75tyf6ZcRf8K959H3Q";
   const headers = {
-    apikey: apiKey,
+    Authorization: `Bearer ${localStorage.getItem("token")}`,
+            apikey: apiKey,
     "Content-Type": "application/json",
     Prefer: "return=representation",
   };
@@ -75,11 +76,11 @@ const Classificacao: React.FC = () => {
     try {
       const [tournamentRes, teamsRes, matchesRes] = await Promise.all([
         // rota interna para buscar torneio
-        axios.get<Tournament[]>(`http://localhost:3001/api/tournaments?tournament_id=${tournamentId}`),
+        axios.get<Tournament[]>(`http://localhost:8080/api/tournaments?tournament_id=${tournamentId}`),
         // rota interna para buscar times
-        axios.get<Team[]>(`http://localhost:3001/api/teams`),
+        axios.get<Team[]>(`http://localhost:8080/api/team`),
         // rota interna para buscar partidas
-        axios.get<Match[]>(`http://localhost:3001/api/matches?tournament_id=${tournamentId}`),
+        axios.get<Match[]>(`http://localhost:8080/api/matches?tournament_id=${tournamentId}`),
       ]);
 
       // Ajuste para manter compatibilidade com arrays
@@ -103,8 +104,9 @@ const Classificacao: React.FC = () => {
 
   const calculateStats = (): TeamStats[] => {
     return teams.map((team) => {
+      const teamId = Number(team.id);
       const jogos = matches.filter(
-        (m) => m.team1_id === team.id || m.team2_id === team.id
+        (m) => Number(m.team1_id) === teamId || Number(m.team2_id) === teamId
       );
 
       let wins = 0,
@@ -114,9 +116,9 @@ const Classificacao: React.FC = () => {
         goals_against = 0;
 
       jogos.forEach((j) => {
-        const isTeam1 = j.team1_id === team.id;
-        const gf = isTeam1 ? j.score_team1 : j.score_team2;
-        const ga = isTeam1 ? j.score_team2 : j.score_team1;
+        const isTeam1 = Number(j.team1_id) === teamId;
+        const gf = Number(isTeam1 ? j.score_team1 : j.score_team2) || 0;
+        const ga = Number(isTeam1 ? j.score_team2 : j.score_team1) || 0;
 
         goals_for += gf;
         goals_against += ga;
@@ -279,7 +281,7 @@ const Classificacao: React.FC = () => {
                   <Text>E: {team.draws}</Text>
                   <Text>D: {team.losses}</Text>
                   <Text>GP: {team.goals_for}</Text>
-                  <Text>GC: {team.goals_against}</Text>
+                  <Text>GC: {team.points}</Text>
                 </Flex>
               </Flex>
             ))}

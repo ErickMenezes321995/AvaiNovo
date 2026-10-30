@@ -82,8 +82,14 @@ const TournamentsList: React.FC = () => {
   useEffect(() => {
   const fetchTournaments = async () => {
     try {
+      const token = localStorage.getItem("token");
       const response = await axios.get(
-        "http://localhost:3001/api/tournaments" // ou "http://localhost:3001/api/tournaments"
+        "http://localhost:8080/api/tournaments",
+        {
+          headers: {
+            "Authorization": `Bearer ${token}`
+          }
+        }
       );
       setTournaments(response.data);
     } catch (error) {
@@ -132,7 +138,12 @@ const TournamentsList: React.FC = () => {
   };
 
   try {
-    const response = await axios.post("http://localhost:3001/api/tournaments", cleanPayload);
+    const token = localStorage.getItem("token");
+    const response = await axios.post("http://localhost:8080/api/tournaments", cleanPayload, {
+      headers: {
+        "Authorization": `Bearer ${token}`
+      }
+    });
 
     toast({
       title: "Torneio adicionado com sucesso!",
@@ -185,7 +196,12 @@ const TournamentsList: React.FC = () => {
 
   const handleEdit = async (id: number, updatedData: Partial<Tournament>) => {
   try {
-    const response = await axios.patch(`http://localhost:3001/api/tournaments/${id}`, updatedData);
+    const token = localStorage.getItem("token");
+    const response = await axios.patch(`http://localhost:8080/api/tournaments/${id}`, updatedData, {
+      headers: {
+        "Authorization": `Bearer ${token}`
+      }
+    });
 
     toast({
       title: "Torneio atualizado!",
@@ -226,8 +242,12 @@ const handleEditWrapper = async () => {
   if (!selectedTournament) return;
 
   try {
-    // Chama o endpoint Next.js que faz proxy para Supabase
-    await axios.delete(`http://localhost:3001/api/tournaments/${selectedTournament.id}`);
+    const token = localStorage.getItem("token");
+    await axios.delete(`http://localhost:8080/api/tournaments/${selectedTournament.id}`, {
+      headers: {
+        "Authorization": `Bearer ${token}`
+      }
+    });
 
     // Remove o torneio da lista local
     setTournaments(prev => prev.filter(t => t.id !== selectedTournament.id));

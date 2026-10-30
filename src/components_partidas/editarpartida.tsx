@@ -53,7 +53,6 @@ interface EditarPartidaProps {
   onClose: () => void;
   match: Match | null;
   teams: Team[];
-  apiKey: string;
   onUpdated: (updatedMatch: Match) => void;
   onDelete: (matchId: number) => Promise<void>;
 }
@@ -63,7 +62,6 @@ const EditarPartida: React.FC<EditarPartidaProps> = ({
   onClose,
   match,
   teams,
-  apiKey,
   onUpdated,
   onDelete,
 }) => {
@@ -83,9 +81,18 @@ const EditarPartida: React.FC<EditarPartidaProps> = ({
 
     const fetchRoundsAndTournaments = async () => {
       try {
+        const token = localStorage.getItem("token");
         const [roundsRes, tournamentsRes] = await Promise.all([
-          axios.get("http://localhost:3001/api/rounds"),
-          axios.get("http://localhost:3001/api/tournaments"),
+          axios.get("http://localhost:8080/api/rounds", {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }),
+          axios.get("http://localhost:8080/api/tournaments", {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }),
         ]);
 
         setRounds(roundsRes.data);
@@ -118,9 +125,10 @@ const EditarPartida: React.FC<EditarPartidaProps> = ({
     const updatedMatch = { ...formData, winner_team_id };
 
     try {
-      const response = await axios.patch(
-        `http://localhost:3001/api/matches/${formData.id}`,
-        updatedMatch
+      const response = await axios.put(
+        `http://localhost:8080/api/matches/${formData.id}`,
+        updatedMatch,
+          {headers: {Authorization: `Bearer ${localStorage.getItem("token")}`}}
       );
       onUpdated(response.data);
       onClose();
@@ -135,7 +143,12 @@ const EditarPartida: React.FC<EditarPartidaProps> = ({
   const handleDelete = async () => {
     setDeleting(true);
     try {
-      await axios.delete(`http://localhost:3001/api/matches/${formData.id}`);
+      const token = localStorage.getItem("token");
+      await axios.delete(`http://localhost:8080/api/matches/${formData.id}`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
       onDelete(formData.id);
       onClose();
     } catch (error) {

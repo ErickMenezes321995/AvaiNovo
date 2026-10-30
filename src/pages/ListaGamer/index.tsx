@@ -44,12 +44,13 @@ import Sidebar from "../../components_player/sidebarPlayer/sidebarPlayer";
     nickname?: string;
     role?: string;
     position?: string | number;
-    user_id?: string | number;
+    user_id?: string | number | null;
     team_id?: string | number | null;
     }
 
     const PlayersList: React.FC = () => {
     const [players, setPlayers] = useState<Player[]>([]);
+    const [users, setUsers] = useState<{ id: string | number; name: string; mail?: string; email?: string }[]>([]);
     const [loading, setLoading] = useState(true);
     const { isOpen, onOpen, onClose } = useDisclosure();
     const [selectedPlayer, setSelectedPlayer] = useState<Player | null>(null);
@@ -62,7 +63,7 @@ import Sidebar from "../../components_player/sidebarPlayer/sidebarPlayer";
     nickname: "",
     role: "",
     position: "",
-    user_id: 0,
+    user_id: null,
     team_id: null,
     });
 
@@ -75,23 +76,47 @@ import Sidebar from "../../components_player/sidebarPlayer/sidebarPlayer";
 
      
         useEffect(() => {
-          const fetchUsers = async () => {
-            try {
-              const response = await axios.get<Player[]>("http://localhost:3001/api/gamer", {
-                headers: {
-                  "Content-Type": "application/json",
-                },
-              });
+         const fetchUsers = async () => {
+              try {
+                const token = localStorage.getItem("token");
 
-              setPlayers(response.data);
+                console.log("TOKEN:", token);
+
+                const response = await axios.get<Player[]>(
+                  "http://localhost:8080/api/gamer",
+                  {
+                    headers: {
+                      Authorization: `Bearer ${token}`,
+                    },
+                  }
+                );
+
+                setPlayers(response.data);
+
+              } catch (error) {
+                console.error("ERRO AO BUSCAR USUÁRIOS:", error);
+              } finally {
+                setLoading(false);
+              }
+            };
+          fetchUsers();
+        }, []);
+
+        useEffect(() => {
+          const fetchRegisteredUsers = async () => {
+            try {
+              const token = localStorage.getItem("token");
+              const response = await axios.get<{ id: string | number; name: string; }[]>(
+                "http://localhost:8080/users",
+                { headers: { Authorization: `Bearer ${token}` } }
+              );
+              setUsers(response.data);
             } catch (error) {
-              console.error("Erro ao buscar usuários:", error);
-            } finally {
-              setLoading(false);
+              console.error("Erro ao buscar usuários para o formulário de jogador:", error);
             }
           };
 
-          fetchUsers();
+          fetchRegisteredUsers();
         }, []);
 
 
@@ -118,10 +143,14 @@ import Sidebar from "../../components_player/sidebarPlayer/sidebarPlayer";
           );
 
           try {
+             const token = localStorage.getItem("token");
+
+                console.log("TOKEN:", token);
       
-            const response = await axios.post<Player>("http://localhost:3001/api/gamer", cleanPayload, {
+            const response = await axios.post<Player>("http://localhost:8080/api/gamer", cleanPayload, {
               headers: {
                 "Content-Type": "application/json",
+                 Authorization: `Bearer ${token}`,
               },
             });
 
@@ -138,7 +167,7 @@ import Sidebar from "../../components_player/sidebarPlayer/sidebarPlayer";
               nickname: "",
               role: "",
               position: "",
-              user_id: 0,
+              user_id: null,
               team_id: null,
             });
             onAddClose();
@@ -185,8 +214,9 @@ import Sidebar from "../../components_player/sidebarPlayer/sidebarPlayer";
         }
 
         try {
-          const response = await axios.patch<Player>(
-            `http://localhost:3001/api/gamer/${selectedPlayer.id}`,
+          const token = localStorage.getItem("token");
+          const response = await axios.put<Player>(
+            `http://localhost:8080/api/gamer/${selectedPlayer.id}`,
             {
               nickname: selectedPlayer.nickname,
               role: selectedPlayer.role,
@@ -194,7 +224,9 @@ import Sidebar from "../../components_player/sidebarPlayer/sidebarPlayer";
               user_id: selectedPlayer.user_id ?? null,
               team_id: selectedPlayer.team_id ?? null,
             },
-            { headers: { "Content-Type": "application/json" } }
+            { headers: { 
+              "Content-Type": "application/json", 
+              Authorization: `Bearer ${token}` } }
           );
 
           const updatedPlayer = { ...selectedPlayer, ...response.data };
@@ -227,7 +259,14 @@ import Sidebar from "../../components_player/sidebarPlayer/sidebarPlayer";
 
       try {
 
-        await axios.delete(`http://localhost:3001/api/gamer/${selectedPlayer.id}`);
+         const token = localStorage.getItem("token");
+
+        await axios.delete( `http://localhost:8080/api/gamer/${selectedPlayer.id}`,
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
 
         setPlayers(players.filter((p) => p.id !== selectedPlayer.id));
         setSelectedPlayer(null);
@@ -382,6 +421,7 @@ import Sidebar from "../../components_player/sidebarPlayer/sidebarPlayer";
         isOpen={isAddModalOpen}
         onClose={onAddClose}
         newPlayer={newPlayer}
+        users={users}
         setNewPlayer={setNewPlayer}
         handleAddSave={handleAddSave}
       />
@@ -391,6 +431,7 @@ import Sidebar from "../../components_player/sidebarPlayer/sidebarPlayer";
       isOpen={isEditModalOpen}
       onClose={onEditClose}
       selectedPlayer={selectedPlayer}
+      users={users}
       setSelectedPlayer={setSelectedPlayer}
       handleSave={handleSave}
       onDeleteAlertOpen={onDeleteAlertOpen}

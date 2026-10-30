@@ -115,7 +115,7 @@ const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     // const signupResponse = await fetch("https://yksggzzgvnocuwzmdyda.supabase.co/auth/v1/signup", {
     //   method: "POST",
     //   headers: {
-    //     apikey:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlrc2dnenpndm5vY3V3em1keWRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDc4NDEwNTYsImV4cCI6MjA2MzQxNzA1Nn0.Ulj2yhrvJarDkCEK4zONq2N8z75tyf6ZcRf8K959H3Q",
+    //     Authorization: `Bearer ${localStorage.getItem("token")}`,
     //     "Content-Type": "application/json",
     //   },
     //   body: JSON.stringify({
@@ -147,10 +147,10 @@ const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     //   user_id: signupData.user.id,
     // });
 
-    const profileResponse = await fetch("https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/users", {
+    const profileResponse = await fetch("http://localhost:8080/users", {
       method: "POST",
       headers: {
-        apikey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlrc2dnenpndm5vY3V3em1keWRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDc4NDEwNTYsImV4cCI6MjA2MzQxNzA1Nn0.Ulj2yhrvJarDkCEK4zONq2N8z75tyf6ZcRf8K959H3Q",
+        Authorization: `Bearer ${localStorage.getItem("token")}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
@@ -186,7 +186,7 @@ const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
       position: "bottom", 
     });
 
-    onOpen(); 
+    navigate('/login');
 
     } catch (error: any) {
       console.error("Erro no cadastro:", error);

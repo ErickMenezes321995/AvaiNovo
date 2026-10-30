@@ -82,16 +82,26 @@ const Rodadas: React.FC = () => {
   const fetchData = async () => {
     setLoading(true);
     try {
+      const token = localStorage.getItem("token");
       const [tournamentRes, rodadasRes, teamsRes] = await Promise.all([
-        axios.get<Tournament[]>(`http://localhost:3001/api/tournaments?tournament_id=${tournamentId}`),
-        axios.get<Rodada[]>(`http://localhost:3001/api/rounds?tournament_id=${tournamentId}`),
-        axios.get<Team[]>(`http://localhost:3001/api/teams`),
+        axios.get<Tournament[]>(`http://localhost:8080/api/tournaments?tournament_id=${tournamentId}`,
+          {headers: {Authorization: `Bearer ${token}`}}
+        ),
+        axios.get<Rodada[]>(`http://localhost:8080/api/rounds?tournament_id=${tournamentId}`, {
+          headers: {Authorization: `Bearer ${token}`}
+        }),
+        axios.get<Team[]>(`http://localhost:8080/api/team`, {
+          headers: {Authorization: `Bearer ${token}`}
+        }),
       ]);
 
       if (tournamentRes.data.length > 0) {
         setTournament(tournamentRes.data[0]);
       }
-      setRodadas(rodadasRes.data);
+      setRodadas(rodadasRes.data.map((rodada) => ({
+        ...rodada,
+        matches: Array.isArray(rodada.matches) ? rodada.matches : [],
+      })));
       setTeams(teamsRes.data);
     } catch (error) {
       console.error("Erro ao buscar dados:", error);
@@ -119,9 +129,35 @@ const Rodadas: React.FC = () => {
   const getTimeById = (id: number) =>
     teams.find((team) => team.id === id) || { id: -1, name: "Time", logo: "" };
 
-  const toggleRodada = (id: number) => {
-    setExpandedRodadaId((prev) => (prev === id ? null : id));
+  const toggleRodada = async (rodada: Rodada) => {
+    if (expandedRodadaId === rodada.id) {
+      setExpandedRodadaId(null);
+      return;
+    }
+
+    setExpandedRodadaId(rodada.id);
+
+    try {
+      const token = localStorage.getItem("token");
+      const response = await axios.get<Match[]>(
+        `http://localhost:8080/api/matches?round_id=${rodada.id}`,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      const matches = Array.isArray(response.data) ? response.data : [];
+
+      setRodadas((prev) => prev.map((item) =>
+        item.id === rodada.id ? { ...item, matches } : item
+      ));
+    } catch (error) {
+      console.error("Erro ao buscar partidas da rodada:", error);
+      setRodadas((prev) => prev.map((item) =>
+        item.id === rodada.id ? { ...item, matches: [] } : item
+      ));
+    }
   };
+
+  const selectedRodada = rodadas.find((rodada) => rodada.id === expandedRodadaId);
+  const selectedMatches = selectedRodada?.matches ?? [];
 
   const navLinks = [
     { label: "Inscrições", href: `/inscricao/${tournamentId}`, icon: FaClipboardList },
@@ -290,7 +326,7 @@ const Rodadas: React.FC = () => {
                         <FaEdit />
                       </Button>
                       <Button
-                        onClick={() => toggleRodada(r.id)}
+                        onClick={() => toggleRodada(r)}
                         bg={expandedRodadaId === r.id ? "yellow.400" : "blue.600"}
                         color={expandedRodadaId === r.id ? "black" : "white"}
                         borderRadius="md"
@@ -314,11 +350,9 @@ const Rodadas: React.FC = () => {
               overflowY="auto"
               border="1px solid #444"
             >
-              {expandedRodadaId ? (
-                rodadas.find((r) => r.id === expandedRodadaId)?.matches.length ? (
-                  rodadas
-                    .find((r) => r.id === expandedRodadaId)!
-                    .matches.map((match) => {
+              {expandedRodadaId !== null ? (
+                selectedMatches.length ? (
+                  selectedMatches.map((match) => {
                       const team1 = getTimeById(match.team1_id);
                       const team2 = getTimeById(match.team2_id);
                       const isFinalizado = match.status === "FINALIZADO";
@@ -463,17 +497,17 @@ const Rodadas: React.FC = () => {
         <Text mt={12} fontSize="sm" color="#00BFFFcc" textAlign="center">
           &copy; 2025 Campeonato Avaí Sports. Todos os direitos reservados.
         </Text>
-<ModalNovaRodada
-  isOpen={isModalOpen}
-  onClose={() => setIsModalOpen(false)}
-  novaRodadaData={novaRodadaData}
-  setNovaRodadaData={setNovaRodadaData}
-  onRodadaCriada={(novaRodada) => {
-    setRodadas((prev) => [...prev, { ...novaRodada, matches: [] }]);
-    setIsModalOpen(false);
-  }}
-  tournament_id={tournamentId} // ✅ Aqui foi adicionado
-/>
+        <ModalNovaRodada
+          isOpen={isModalOpen}
+          onClose={() => setIsModalOpen(false)}
+          novaRodadaData={novaRodadaData}
+          setNovaRodadaData={setNovaRodadaData}
+          onRodadaCriada={(novaRodada) => {
+            setRodadas((prev) => [...prev, { ...novaRodada, matches: [] }]);
+            setIsModalOpen(false);
+          }}
+          tournament_id={tournamentId} // ✅ Aqui foi adicionado
+        />
 
 
        <ModalEditarRodada

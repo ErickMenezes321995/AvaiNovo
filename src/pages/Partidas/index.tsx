@@ -24,8 +24,8 @@ import {
 import Sidebar from "../../components_times/sidebarTimes/SidebarTimes";
 import axios from "axios";
 import { useParams, Link as RouterLink } from "react-router-dom";
-import EditarPartida from "../../components_partidas/modalpartidas/editarpartida";
-import CriarPartida from "../../components_partidas/modalpartidas/criarpartida";
+import EditarPartida from "../../components_partidas/editarpartida";
+import CriarPartida from "../../components_partidas/criarpartida";
 interface Tournament {
   id: number;
   description: string;
@@ -79,23 +79,35 @@ const Partidas: React.FC = () => {
     onClose: onDrawClose,
   } = useDisclosure();
 
-  const apiKey =
-    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlrc2dnenpndm5vY3V3em1keWRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDc4NDEwNTYsImV4cCI6MjA2MzQxNzA1Nn0.Ulj2yhrvJarDkCEK4zONq2N8z75tyf6ZcRf8K959H3Q";
 
-  const headers = {
-    apikey: apiKey,
-    "Content-Type": "application/json",
-    Prefer: "return=representation",
-  };
+  const token = localStorage.getItem("token");
 
 useEffect(() => {
   const fetchData = async () => {
     setLoading(true);
     try {
       const [tournamentRes, matchesRes, teamsRes] = await Promise.all([
-        axios.get<Tournament[]>(`http://localhost:3001/api/tournaments?id=${tournamentId}`),
-        axios.get<Match[]>(`http://localhost:3001/api/matches?tournament_id=${tournamentId}`),
-        axios.get<Team[]>(`http://localhost:3001/api/teams`),
+        axios.get<Tournament[]>(`http://localhost:8080/api/tournaments?id=${tournamentId}`,
+          {
+            headers:{
+              Authorization: `Bearer ${token}`
+            }
+          }
+        ),
+        axios.get<Match[]>(`http://localhost:8080/api/matches?tournament_id=${tournamentId}`,
+          {
+            headers:{
+              Authorization: `Bearer ${token}`
+            }
+          }
+        ),
+        axios.get<Team[]>(`http://localhost:8080/api/team`,
+          {
+            headers:{
+              Authorization: `Bearer ${token}`
+            }
+          }
+        ),
       ]);
 
       if (tournamentRes.data.length > 0) {
@@ -157,7 +169,7 @@ useEffect(() => {
               : null,
           status: "FINALIZADO",
         },
-        { headers }
+        { headers: { Authorization: `Bearer ${token}` } }
       );
 
       const updatedMatches = matches.map((m) =>
@@ -195,7 +207,7 @@ useEffect(() => {
   const handleDeleteMatch = async (id: number) => {
     await axios.delete(
       `https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/matches?id=eq.${id}`,
-      { headers }
+      { headers: { Authorization: `Bearer ${token}` } }
     );
     setMatches((prev) => prev.filter((m) => m.id !== id));
   };
@@ -435,7 +447,6 @@ useEffect(() => {
           onClose={onClose}
           match={selectedMatch}
           teams={teams}
-          apiKey={apiKey}
           onUpdated={handleUpdatedMatch}
           onDelete={handleDeleteMatch}
         />
@@ -444,7 +455,6 @@ useEffect(() => {
           isOpen={isCreateOpen}
           onClose={onCreateClose}
           teams={teams}
-          apiKey={apiKey}
           onCreated={handleCreatedMatch}
 
         />
