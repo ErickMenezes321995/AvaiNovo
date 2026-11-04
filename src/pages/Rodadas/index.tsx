@@ -21,8 +21,8 @@ import {
   FaEdit,
 } from "react-icons/fa";
 import Sidebar from "../../components_times/sidebarTimes/SidebarTimes";
-import ModalNovaRodada from "../../components_rodada/modalrodada/novarodada";
-import ModalEditarRodada from "../../components_rodada/modalrodada/editarodada";
+import ModalNovaRodada from "../../components_rodada/novarodada";
+import ModalEditarRodada from "../../components_rodada/editarodada";
 import axios from "axios";
 import { useParams, Link as RouterLink } from "react-router-dom";
 

@@ -96,11 +96,11 @@ return (
              bg={["/", "/Home2"].includes(location.pathname) ? headerColor : "blue.600"}
               h={{ base: "5.75em", lg: "8.25em" }}
               p={{
-                base: "0 1em",
+                base: "0 0.5em",
                 sm: "0.75em 1em",
                 md: "0.75em 0.85em",
-                lg: "0 4.5em",
-                "2xl": "0 7.5em",
+                lg: "0 4.5em 0 1.5em",
+                "2xl": "0 7.5em 0 4em",
               }}
               zIndex="5"
               top="0"
@@ -121,16 +121,20 @@ return (
 
               <Flex
                 align="center"
-                justify="space-between"
-                w={{ md: "95%", lg: "85%", "2xl": "60%" }}
-                minW="60%"
-                display={{ base: "none", lg: "flex" }}
+                justify="flex-end"
+                flex="1"
+                minW={0}
+                ml={{ xl: 6 }}
+                gap={{ xl: 4, "2xl": 6 }}
+                display={{ base: "none", xl: "flex" }}
               >
                 {navLinks.map((link) => (
                   <Box
                       key={link.name}
                       as={NavLink}
                       to={link.path}
+                      flexShrink={0}
+                      whiteSpace="nowrap"
                       color="neutral.white"
                       borderBottom="3px solid transparent"
                       paddingBottom="0.5em"
@@ -165,7 +169,7 @@ return (
                 variant="ghost"
                 colorScheme="blue"
                 color="blue.100"
-                display={{ base: "flex", lg: "none" }}
+                display={{ base: "flex", xl: "none" }}
               />
             </Flex>
 

@@ -50,19 +50,14 @@ export const EditRegistrationModal: FC<EditRegistrationModalProps> = ({
   const [teamName, setTeamName] = useState("");
   const [showConfirmDelete, setShowConfirmDelete] = useState(false);
 
-  const headers = {
-    Authorization: `Bearer ${localStorage.getItem("token")}`,
-            apikey:
-      "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlrc2dnenpndm5vY3V3em1keWRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDc4NDEwNTYsImV4cCI6MjA2MzQxNzA1Nn0.Ulj2yhrvJarDkCEK4zONq2N8z75tyf6ZcRf8K959H3Q",
-    "Content-Type": "application/json",
-  };
+
 
   useEffect(() => {
     if (registration.team_id) {
       axios
         .get(
-          `https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/teams?id=eq.${registration.team_id}`,
-          { headers }
+          `http://localhost:8080/api/teams?id=eq.${registration.team_id}`,
+          { headers: { Authorization: `Bearer ${localStorage.getItem("token")}`}}
         )
         .then((res) => {
           const team = res.data[0];
@@ -86,7 +81,7 @@ const handleUpdate = async () => {
   setLoading(true);
   try {
     const token = localStorage.getItem("token");
-    await axios.patch(
+    await axios.put(
       `http://localhost:8080/api/tournament_registrations/${registration.id}`,
       {
         team_id: registration.team_id,

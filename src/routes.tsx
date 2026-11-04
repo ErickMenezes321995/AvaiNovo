@@ -23,13 +23,14 @@ import ListTimes from "./pages/ListaTimes/ListaTimes";
 import RequireRole from "../src/components/Auth/RequireRole";
 import Profiles from "../src/pages/Profiles/Profiles";
 import TournamentsList from "./pages/TournamentsList/TournamentsList";
+import Campeonatos from "./pages/Campeonatos/Campeonatos";
 import { TeamRegistrationWrapper } from "./pages/TorneioInscrição/TeamRegistrationWrapper";
 import  Partidas  from "./pages/Partidas/index";
 import Rodadas from "./pages/Rodadas/index";
 import ClassificacaoMock from "./pages/Classificacao";
 // import Perfilproplayer from "./pages/PerfilProPlayer/index";
 import ForumMockApp from "./pages/forum/index";
-import Profissional from "./pages/Profissional/index";
+import Profissional from "./pages/Profissional/playersPage";
 import Timesp from "./pages/Profissional/times";
 import Home2 from "./pages/Profissional/home2";
 
@@ -46,6 +47,7 @@ export const AppRoutes = () => {
       <Route path="patrocinadores-parceiros" element={<Sponsors />} />
       <Route path="e-sports" element={<ESports />} />
       <Route path="contato" element={<ContactUs />} />
+      <Route path="campeonatos" element={<Campeonatos />} />
       <Route path="chaveamento/:id" element={<Bracket />} />
       <Route path="login" element={<LoginPage/>}/>
       <Route path="/torneio/classificacao/:id" element={<ClassificacaoMock/>} />
@@ -61,7 +63,7 @@ export const AppRoutes = () => {
       <Route path="/torneio/Partidas/:id" element={<PrivateRoute><RequireRole allowedRoles={["admin", "player"]}><Partidas/></RequireRole></PrivateRoute>}/>
       <Route path="torneio/rodadas/:id" element={<PrivateRoute><RequireRole allowedRoles={["admin", "player"]}><Rodadas/></RequireRole></PrivateRoute>}/>
       {/* <Route path="Perfilproplayer/:id" element={<Perfilproplayer/>}/> */}
-      <Route path="profissional" element={<Profissional/>}/>
+      {/* <Route path="profissional" element={<Profissional/>}/> */}
       <Route path="Timesp" element={<Timesp/>}/>
        <Route path="Home2" element={<Home2/>}/>
       <Route path="ForumMockApp" element={<ForumMockApp/>}/>

@@ -233,22 +233,23 @@ const Home = () => {
   >
     {/* Badge premium */}
     <Box
-      bg="linear-gradient(135deg, #ffd700 0%, #ffed4e 100%)"
-      color="blue.900"
+      bg="rgba(255, 215, 0, 0.12)"
+      color="#ffe28a"
       px={4}
       py={1}
+      border="1px solid"
+      borderColor="rgba(255, 215, 0, 0.38)"
       borderRadius="full"
       fontSize="xs"
-      fontWeight="black"
+      fontWeight="bold"
       letterSpacing="wider"
       textTransform="uppercase"
       mb={6}
-      boxShadow="0 4px 12px rgba(255, 215, 0, 0.3)"
       sx={{
         fontFamily: "'Orbitron', sans-serif",
       }}
     >
-      Elite Gaming
+      COMPETIÇÕES
     </Box>
 
     <Text
@@ -256,13 +257,10 @@ const Home = () => {
       fontWeight="bold"
       color="white"
       mb={4}
-      fontFamily="'Orbitron', sans-serif"
-      letterSpacing="tighter"
-      textTransform="uppercase"
-      textShadow="0 0 15px rgba(0, 212, 255, 0.5), 0 0 25px rgba(0, 212, 255, 0.3)"
-      lineHeight="1.1"
+      letterSpacing="tight"
+      lineHeight="1.15"
     >
-      Conheça Nossa{" "}
+      Acompanhe a{" "}
       <Box as="span" 
         bgGradient="linear-gradient(135deg, #ffd700 0%, #ffed4e 100%)"
         bgClip="text"
@@ -271,76 +269,44 @@ const Home = () => {
           WebkitTextFillColor: "transparent",
         }}
       >
-        Equipe de Elite
+        temporada
       </Box>
     </Text>
 
     <Text
-      fontSize={{ base: "md", sm: "lg", md: "xl" }}
-      color="whiteAlpha.900"
+      fontSize={{ base: "md", sm: "lg" }}
+      color="whiteAlpha.800"
       mb={8}
-      maxW="600px"
+      maxW="640px"
       fontWeight="medium"
-      lineHeight="1.6"
-      sx={{
-        textShadow: "0 2px 4px rgba(0, 0, 0, 0.3)"
-      }}
+      lineHeight="1.75"
     >
-      Descubra os times e atletas de alto desempenho que representam nossa 
-      excelência e domínio no cenário competitivo global.
+      Confira os torneios, acompanhe as partidas e consulte a classificação
+      atualizada dos times.
     </Text>
 
     <Button
+      as={RouterLink}
+      to="/Home2"
       size="lg"
       px={10}
       py={6}
       fontSize="md"
-      fontWeight="extrabold"
+      fontWeight="bold"
       color="blue.900"
       bgGradient="linear-gradient(135deg, #ffd700 0%, #ffed4e 100%)"
       _hover={{
         bgGradient: "linear-gradient(135deg, #ffed4e 0%, #ffd700 100%)",
-        boxShadow: "0 0 25px rgba(255, 215, 0, 0.6), 0 5px 15px rgba(0, 0, 0, 0.2)",
-        transform: "translateY(-3px) scale(1.02)",
+        boxShadow: "0 8px 20px rgba(255, 215, 0, 0.22)",
+        transform: "translateY(-2px)",
       }}
       _active={{
-        transform: "translateY(0px) scale(0.98)",
+        transform: "translateY(0px)",
       }}
       borderRadius="xl"
-      transition="all 0.3s cubic-bezier(0.4, 0, 0.2, 1)"
-      onClick={() => (window.location.href = "/home2")}
-      position="relative"
-      overflow="hidden"
-      sx={{
-        fontFamily: "'Orbitron', sans-serif",
-        letterSpacing: "wide",
-        '&::before': {
-          content: '""',
-          position: 'absolute',
-          top: '-50%',
-          left: '-50%',
-          width: '200%',
-          height: '200%',
-          background: 'linear-gradient(45deg, transparent, rgba(255, 255, 255, 0.3), transparent)',
-          transform: 'rotate(45deg)',
-          transition: 'all 0.5s ease',
-          opacity: 0,
-        },
-        '&:hover::before': {
-          animation: 'shine 1.5s infinite',
-          opacity: 1,
-        },
-        '@keyframes shine': {
-          '0%': {
-            left: '-50%',
-          },
-          '100%': {
-            left: '150%',
-          },
-        }
-      }}
+      transition="all 0.2s ease"
     >
-      VER TIMES & JOGADORES
+      Ver competições
       <Box as="span" ml={2} fontSize="lg">→</Box>
     </Button>
 

@@ -197,7 +197,7 @@ const TournamentsList: React.FC = () => {
   const handleEdit = async (id: number, updatedData: Partial<Tournament>) => {
   try {
     const token = localStorage.getItem("token");
-    const response = await axios.patch(`http://localhost:8080/api/tournaments/${id}`, updatedData, {
+    const response = await axios.put(`http://localhost:8080/api/tournaments/${id}`, updatedData, {
       headers: {
         "Authorization": `Bearer ${token}`
       }
