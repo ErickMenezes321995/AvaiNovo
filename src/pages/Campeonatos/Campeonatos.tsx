@@ -329,7 +329,6 @@ const Campeonatos = () => {
             py={2}
             mb={5}
           >
-            
             Competições do Avaí E-Sports
           </HStack>
           <Heading size={{ base: "2xl", md: "4xl" }} maxW="760px" lineHeight="1.08" letterSpacing="-0.035em">

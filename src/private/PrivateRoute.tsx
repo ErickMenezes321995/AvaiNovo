@@ -41,6 +41,7 @@ const PrivateRoute = ({ children }: PrivateRouteProps) => {
 
   return <>{children}</>;
 };
+const teste = "";
 
 export default PrivateRoute;
 
