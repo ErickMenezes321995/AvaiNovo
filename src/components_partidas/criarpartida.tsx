@@ -108,12 +108,12 @@ const CriarPartida: React.FC<CriarPartidaProps> = ({
       try {
         const token = localStorage.getItem("token");
         const [roundsRes, tournamentsRes] = await Promise.all([
-          axios.get<Round[]>(`http://localhost:8080/api/rounds`, {
+          axios.get<Round[]>(`https://app-esports-hub-api.onrender.com/api/rounds`, {
             headers: {
               "Authorization": `Bearer ${token}`
             }
           }),
-          axios.get<Tournament[]>(`http://localhost:8080/api/tournaments`, {
+          axios.get<Tournament[]>(`https://app-esports-hub-api.onrender.com/api/tournaments`, {
             headers: {
               "Authorization": `Bearer ${token}`
             }
@@ -152,7 +152,7 @@ const CriarPartida: React.FC<CriarPartidaProps> = ({
     try {
       const token = localStorage.getItem("token");
       const response = await axios.post(
-        `http://localhost:8080/api/matches`,
+        `https://app-esports-hub-api.onrender.com/api/matches`,
         matchToSend,
         {
           headers: {

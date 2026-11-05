@@ -79,7 +79,7 @@ const fetchUsers = async () => {
     console.log("TOKEN:", token);
 
     const response = await axios.get<Player[]>(
-      "http://localhost:8080/users",
+      "https://app-esports-hub-api.onrender.com/users",
       {
         headers: {
           Authorization: `Bearer ${token}`,

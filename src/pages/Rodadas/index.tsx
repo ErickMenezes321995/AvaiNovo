@@ -84,13 +84,13 @@ const Rodadas: React.FC = () => {
     try {
       const token = localStorage.getItem("token");
       const [tournamentRes, rodadasRes, teamsRes] = await Promise.all([
-        axios.get<Tournament[]>(`http://localhost:8080/api/tournaments?tournament_id=${tournamentId}`,
+        axios.get<Tournament[]>(`https://app-esports-hub-api.onrender.com/api/tournaments?tournament_id=${tournamentId}`,
           {headers: {Authorization: `Bearer ${token}`}}
         ),
-        axios.get<Rodada[]>(`http://localhost:8080/api/rounds?tournament_id=${tournamentId}`, {
+        axios.get<Rodada[]>(`https://app-esports-hub-api.onrender.com/api/rounds?tournament_id=${tournamentId}`, {
           headers: {Authorization: `Bearer ${token}`}
         }),
-        axios.get<Team[]>(`http://localhost:8080/api/team`, {
+        axios.get<Team[]>(`https://app-esports-hub-api.onrender.com/api/team`, {
           headers: {Authorization: `Bearer ${token}`}
         }),
       ]);
@@ -140,7 +140,7 @@ const Rodadas: React.FC = () => {
     try {
       const token = localStorage.getItem("token");
       const response = await axios.get<Match[]>(
-        `http://localhost:8080/api/matches?round_id=${rodada.id}`,
+        `https://app-esports-hub-api.onrender.com/api/matches?round_id=${rodada.id}`,
         { headers: { Authorization: `Bearer ${token}` } }
       );
       const matches = Array.isArray(response.data) ? response.data : [];

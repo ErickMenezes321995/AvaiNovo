@@ -91,16 +91,16 @@ const fetchData = async () => {
   try {
     const token = localStorage.getItem("token");
     const [regsRes, teamsRes, tourRes, playersRes] = await Promise.all([
-      axios.get<Registration[]>(`http://localhost:8080/api/tournament_registrations?tournament_id=${tournamentId}`,
+      axios.get<Registration[]>(`https://app-esports-hub-api.onrender.com/api/tournament_registrations?tournament_id=${tournamentId}`,
         {headers: { Authorization: `Bearer ${token}`}}
       ),
-      axios.get<Team[]>(`http://localhost:8080/api/team`,
+      axios.get<Team[]>(`https://app-esports-hub-api.onrender.com/api/team`,
         {headers: { Authorization: `Bearer ${token}`}}
       ),
-      axios.get<Tournament[]>(`http://localhost:8080/api/tournaments?tournament_id=${tournamentId}`,
+      axios.get<Tournament[]>(`https://app-esports-hub-api.onrender.com/api/tournaments?tournament_id=${tournamentId}`,
         {headers: { Authorization: `Bearer ${token}`}}
       ),
-      axios.get<Player[]>(`http://localhost:8080/api/gamer`,
+      axios.get<Player[]>(`https://app-esports-hub-api.onrender.com/api/gamer`,
         {headers: { Authorization: `Bearer ${token}`}}
       ),
     ]);

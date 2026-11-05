@@ -341,11 +341,11 @@ const Bracket: React.FC = () => {
 
       try {
         const [roundRes, teamRes, tournamentRes, registrationRes, matchRes] = await Promise.all([
-          fetchJson("http://localhost:8080/api/rounds/active"),
-          fetchJson("http://localhost:8080/api/team/active"),
-          fetchJson("http://localhost:8080/api/tournaments/active"),
-          fetchJson("http://localhost:8080/api/tournament_registrations/active"),
-          fetchJson("http://localhost:8080/api/matches/active"),
+          fetchJson("https://app-esports-hub-api.onrender.com/api/rounds/active"),
+          fetchJson("https://app-esports-hub-api.onrender.com/api/team/active"),
+          fetchJson("https://app-esports-hub-api.onrender.com/api/tournaments/active"),
+          fetchJson("https://app-esports-hub-api.onrender.com/api/tournament_registrations/active"),
+          fetchJson("https://app-esports-hub-api.onrender.com/api/matches/active"),
         ]);
 
         const activeRounds: Round[] = Array.isArray(roundRes) ? roundRes : [];

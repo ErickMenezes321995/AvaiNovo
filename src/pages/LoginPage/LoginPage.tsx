@@ -46,7 +46,7 @@ const handleLogin = async () => {
   setResetMessage('');
 
   try {
-    const response = await fetch('http://localhost:8080/auth/login', {
+    const response = await fetch('https://app-esports-hub-api.onrender.com/auth/login', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

@@ -147,7 +147,7 @@ const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     //   user_id: signupData.user.id,
     // });
 
-    const profileResponse = await fetch("http://localhost:8080/users", {
+    const profileResponse = await fetch("https://app-esports-hub-api.onrender.com/users", {
       method: "POST",
       headers: {
         Authorization: `Bearer ${localStorage.getItem("token")}`,

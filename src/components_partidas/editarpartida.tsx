@@ -83,12 +83,12 @@ const EditarPartida: React.FC<EditarPartidaProps> = ({
       try {
         const token = localStorage.getItem("token");
         const [roundsRes, tournamentsRes] = await Promise.all([
-          axios.get("http://localhost:8080/api/rounds", {
+          axios.get("https://app-esports-hub-api.onrender.com/api/rounds", {
             headers: {
               Authorization: `Bearer ${token}`,
             },
           }),
-          axios.get("http://localhost:8080/api/tournaments", {
+          axios.get("https://app-esports-hub-api.onrender.com/api/tournaments", {
             headers: {
               Authorization: `Bearer ${token}`,
             },
@@ -126,7 +126,7 @@ const EditarPartida: React.FC<EditarPartidaProps> = ({
 
     try {
       const response = await axios.put(
-        `http://localhost:8080/api/matches/${formData.id}`,
+        `https://app-esports-hub-api.onrender.com/api/matches/${formData.id}`,
         updatedMatch,
           {headers: {Authorization: `Bearer ${localStorage.getItem("token")}`}}
       );
@@ -144,7 +144,7 @@ const EditarPartida: React.FC<EditarPartidaProps> = ({
     setDeleting(true);
     try {
       const token = localStorage.getItem("token");
-      await axios.delete(`http://localhost:8080/api/matches/${formData.id}`, {
+      await axios.delete(`https://app-esports-hub-api.onrender.com/api/matches/${formData.id}`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },

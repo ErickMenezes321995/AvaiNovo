@@ -60,7 +60,7 @@ const ModalNovaRodada: React.FC<ModalNovaRodadaProps> = ({
   };
 
   try {
-    const response = await fetch("http://localhost:8080/api/rounds", {
+    const response = await fetch("https://app-esports-hub-api.onrender.com/api/rounds", {
       method: "Post",
       headers: {
         Authorization: `Bearer ${localStorage.getItem("token")}`,

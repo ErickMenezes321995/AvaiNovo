@@ -87,21 +87,21 @@ useEffect(() => {
     setLoading(true);
     try {
       const [tournamentRes, matchesRes, teamsRes] = await Promise.all([
-        axios.get<Tournament[]>(`http://localhost:8080/api/tournaments?id=${tournamentId}`,
+        axios.get<Tournament[]>(`https://app-esports-hub-api.onrender.com/api/tournaments?id=${tournamentId}`,
           {
             headers:{
               Authorization: `Bearer ${token}`
             }
           }
         ),
-        axios.get<Match[]>(`http://localhost:8080/api/matches?tournament_id=${tournamentId}`,
+        axios.get<Match[]>(`https://app-esports-hub-api.onrender.com/api/matches?tournament_id=${tournamentId}`,
           {
             headers:{
               Authorization: `Bearer ${token}`
             }
           }
         ),
-        axios.get<Team[]>(`http://localhost:8080/api/team`,
+        axios.get<Team[]>(`https://app-esports-hub-api.onrender.com/api/team`,
           {
             headers:{
               Authorization: `Bearer ${token}`

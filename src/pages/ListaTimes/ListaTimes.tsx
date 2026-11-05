@@ -91,7 +91,7 @@ import { PlayerManagementModal } from "../../components_times/AddPlayerToTeamMod
          const token = localStorage.getItem("token");
           const fetchUsers = async () => {
             try {
-              const response = await axios.get("http://localhost:8080/api/team", {
+              const response = await axios.get("https://app-esports-hub-api.onrender.com/api/team", {
                 headers: {
                   "Authorization": `Bearer ${token}`
                 }
@@ -136,7 +136,7 @@ import { PlayerManagementModal } from "../../components_times/AddPlayerToTeamMod
           try {
             const token = localStorage.getItem("token");
             const response = await axios.post<{ id: number; name: string; logo: string; captain_id: number; active: boolean }>(
-              "http://localhost:8080/api/team",
+              "https://app-esports-hub-api.onrender.com/api/team",
               cleanPayload,
               {
                 headers: {
@@ -220,7 +220,7 @@ import { PlayerManagementModal } from "../../components_times/AddPlayerToTeamMod
     // Chama a rota interna do Next.js
      const token = localStorage.getItem("token");
      console.log("TOKEN:", token);
-    const response = await axios.put(`http://localhost:8080/api/team/${id}`, cleanPayload, {
+    const response = await axios.put(`https://app-esports-hub-api.onrender.com/api/team/${id}`, cleanPayload, {
       headers: {
         "Content-Type": "application/json",
         "Authorization": `Bearer ${token}`
@@ -266,7 +266,7 @@ import { PlayerManagementModal } from "../../components_times/AddPlayerToTeamMod
 
   try {
     const token = localStorage.getItem("token");
-    await axios.delete(`http://localhost:8080/api/team/${selectedPlayer.id}`, {
+    await axios.delete(`https://app-esports-hub-api.onrender.com/api/team/${selectedPlayer.id}`, {
       headers: {
         "Content-Type": "application/json",
         "Authorization": `Bearer ${token}`
