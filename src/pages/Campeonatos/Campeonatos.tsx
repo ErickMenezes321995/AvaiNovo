@@ -218,6 +218,7 @@ const Campeonatos = () => {
   const [filter, setFilter] = useState<TournamentFilter>("todos");
   const [loading, setLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
+   const teste = "";
 
   const loadChampionships = useCallback(async () => {
     setLoading(true);
@@ -418,6 +419,7 @@ const Campeonatos = () => {
         )}
       </Container>
     </Box>
+   
   );
 };
 
