@@ -84,7 +84,7 @@ const TournamentsList: React.FC = () => {
     try {
       const token = localStorage.getItem("token");
       const response = await axios.get(
-        "http://localhost:8080/api/tournaments",
+        "https://app-esports-hub-api.onrender.com/api/tournaments",
         {
           headers: {
             "Authorization": `Bearer ${token}`
@@ -139,7 +139,7 @@ const TournamentsList: React.FC = () => {
 
   try {
     const token = localStorage.getItem("token");
-    const response = await axios.post("http://localhost:8080/api/tournaments", cleanPayload, {
+    const response = await axios.post("https://app-esports-hub-api.onrender.com/api/tournaments", cleanPayload, {
       headers: {
         "Authorization": `Bearer ${token}`
       }
@@ -197,7 +197,7 @@ const TournamentsList: React.FC = () => {
   const handleEdit = async (id: number, updatedData: Partial<Tournament>) => {
   try {
     const token = localStorage.getItem("token");
-    const response = await axios.put(`http://localhost:8080/api/tournaments/${id}`, updatedData, {
+    const response = await axios.put(`https://app-esports-hub-api.onrender.com/api/tournaments/${id}`, updatedData, {
       headers: {
         "Authorization": `Bearer ${token}`
       }
@@ -243,7 +243,7 @@ const handleEditWrapper = async () => {
 
   try {
     const token = localStorage.getItem("token");
-    await axios.delete(`http://localhost:8080/api/tournaments/${selectedTournament.id}`, {
+    await axios.delete(`https://app-esports-hub-api.onrender.com/api/tournaments/${selectedTournament.id}`, {
       headers: {
         "Authorization": `Bearer ${token}`
       }

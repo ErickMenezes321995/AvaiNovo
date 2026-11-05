@@ -19,7 +19,7 @@ import {
 import { FiAward, FiCalendar, FiChevronRight, FiMonitor, FiRadio } from "react-icons/fi";
 import { Link as RouterLink } from "react-router-dom";
 
-const API_URL = "http://localhost:8080/api";
+const API_URL = "https://app-esports-hub-api.onrender.com/api";
 
 interface Tournament {
   id: number;

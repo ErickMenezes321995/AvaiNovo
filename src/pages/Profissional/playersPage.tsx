@@ -82,7 +82,7 @@ const PlayersPage: FC = () => {
   useEffect(() => {
     const fetchTeams = async () => {
       try {
-        const response = await axios.get("http://localhost:8080/api/team");
+        const response = await axios.get("https://app-esports-hub-api.onrender.com/api/team");
         setTeams(response.data);
       } catch (error) {
         console.error("Erro ao buscar times:", error);

@@ -56,7 +56,7 @@ export const EditRegistrationModal: FC<EditRegistrationModalProps> = ({
     if (registration.team_id) {
       axios
         .get(
-          `http://localhost:8080/api/teams?id=eq.${registration.team_id}`,
+          `https://app-esports-hub-api.onrender.com/api/teams?id=eq.${registration.team_id}`,
           { headers: { Authorization: `Bearer ${localStorage.getItem("token")}`}}
         )
         .then((res) => {
@@ -82,7 +82,7 @@ const handleUpdate = async () => {
   try {
     const token = localStorage.getItem("token");
     await axios.put(
-      `http://localhost:8080/api/tournament_registrations/${registration.id}`,
+      `https://app-esports-hub-api.onrender.com/api/tournament_registrations/${registration.id}`,
       {
         team_id: registration.team_id,
         registered_at: registration.registered_at,
@@ -123,7 +123,7 @@ const handleUpdate = async () => {
   try {
     const token = localStorage.getItem("token");
     await axios.delete(
-      `http://localhost:8080/api/tournament_registrations/${registration.id}`,
+      `https://app-esports-hub-api.onrender.com/api/tournament_registrations/${registration.id}`,
       {headers: {Authorization: `Bearer ${token}`}}
     );
 

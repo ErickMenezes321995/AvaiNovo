@@ -63,7 +63,7 @@ const handleSave = async () => {
   setLoading(true);
   try {
     const response = await axios.put(
-      `http://localhost:8080/api/rounds/${rodada.id}`, 
+      `https://app-esports-hub-api.onrender.com/api/rounds/${rodada.id}`, 
       {
         tournament_id: rodada.id,
         order_number: Number(orderNumber),
@@ -104,7 +104,7 @@ const handleSave = async () => {
   if (!rodada) return;
   setDeleting(true);
   try {
-    await axios.delete(`http://localhost:8080/api/rounds/${rodada.id}`,
+    await axios.delete(`https://app-esports-hub-api.onrender.com/api/rounds/${rodada.id}`,
       {
         headers: {Authorization: `Bearer ${localStorage.getItem("token")}`}
       }

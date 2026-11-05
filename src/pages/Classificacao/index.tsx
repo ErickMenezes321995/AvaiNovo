@@ -76,11 +76,11 @@ const Classificacao: React.FC = () => {
     try {
       const [tournamentRes, teamsRes, matchesRes] = await Promise.all([
         // rota interna para buscar torneio
-        axios.get<Tournament[]>(`http://localhost:8080/api/tournaments?tournament_id=${tournamentId}`),
+        axios.get<Tournament[]>(`https://app-esports-hub-api.onrender.com/api/tournaments?tournament_id=${tournamentId}`),
         // rota interna para buscar times
-        axios.get<Team[]>(`http://localhost:8080/api/team`),
+        axios.get<Team[]>(`https://app-esports-hub-api.onrender.com/api/team`),
         // rota interna para buscar partidas
-        axios.get<Match[]>(`http://localhost:8080/api/matches?tournament_id=${tournamentId}`),
+        axios.get<Match[]>(`https://app-esports-hub-api.onrender.com/api/matches?tournament_id=${tournamentId}`),
       ]);
 
       // Ajuste para manter compatibilidade com arrays

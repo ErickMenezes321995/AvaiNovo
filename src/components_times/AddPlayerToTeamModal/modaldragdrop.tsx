@@ -79,7 +79,7 @@ export const PlayerManagementModal: FC<PlayerManagementModalProps> = ({
       try {
         const token = localStorage.getItem("token");
         const response = await axios.get(
-          "http://localhost:8080/api/gamer",
+          "https://app-esports-hub-api.onrender.com/api/gamer",
           {
             headers: { Authorization: `Bearer ${token}` },
             timeout: 10000
@@ -103,7 +103,7 @@ export const PlayerManagementModal: FC<PlayerManagementModalProps> = ({
       try {
         const token = localStorage.getItem("token");
         const response = await axios.get(
-          "http://localhost:8080/api/team",
+          "https://app-esports-hub-api.onrender.com/api/team",
           {
             headers: { Authorization: `Bearer ${token}` },
             timeout: 10000
@@ -132,7 +132,7 @@ export const PlayerManagementModal: FC<PlayerManagementModalProps> = ({
     try {
       const token = localStorage.getItem("token");
       const response = await axios.get(
-        `http://localhost:8080/api/team_memberships?team_id=${teamId}`,
+        `https://app-esports-hub-api.onrender.com/api/team_memberships?team_id=${teamId}`,
         {
           headers: {
             Authorization: `Bearer ${token}`
@@ -225,7 +225,7 @@ export const PlayerManagementModal: FC<PlayerManagementModalProps> = ({
     try {
       const token = localStorage.getItem("token");
       await axios.post(
-        "http://localhost:8080/api/team_memberships", 
+        "https://app-esports-hub-api.onrender.com/api/team_memberships", 
         {
           team_id: teamId,
           player_id: player.id,
@@ -302,7 +302,7 @@ export const PlayerManagementModal: FC<PlayerManagementModalProps> = ({
        const token = localStorage.getItem("token");
       const addPromises = filteredPlayers.map(player =>
         axios.post(
-          "http://localhost:8080/api/team_memberships", 
+          "https://app-esports-hub-api.onrender.com/api/team_memberships", 
           {
             team_id: selectedTeamId,
             player_id: player.id,
@@ -400,7 +400,7 @@ export const PlayerManagementModal: FC<PlayerManagementModalProps> = ({
 
     try {
       const token = localStorage.getItem("token");
-      const url = `http://localhost:8080/api/team_memberships/${membershipId}`;
+      const url = `https://app-esports-hub-api.onrender.com/api/team_memberships/${membershipId}`;
 
       const response = await axios.delete(url, {
         timeout: 10000,

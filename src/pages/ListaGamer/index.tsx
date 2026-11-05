@@ -83,7 +83,7 @@ import Sidebar from "../../components_player/sidebarPlayer/sidebarPlayer";
                 console.log("TOKEN:", token);
 
                 const response = await axios.get<Player[]>(
-                  "http://localhost:8080/api/gamer",
+                  "https://app-esports-hub-api.onrender.com/api/gamer",
                   {
                     headers: {
                       Authorization: `Bearer ${token}`,
@@ -107,7 +107,7 @@ import Sidebar from "../../components_player/sidebarPlayer/sidebarPlayer";
             try {
               const token = localStorage.getItem("token");
               const response = await axios.get<{ id: string | number; name: string; }[]>(
-                "http://localhost:8080/users",
+                "https://app-esports-hub-api.onrender.com/users",
                 { headers: { Authorization: `Bearer ${token}` } }
               );
               setUsers(response.data);
@@ -147,7 +147,7 @@ import Sidebar from "../../components_player/sidebarPlayer/sidebarPlayer";
 
                 console.log("TOKEN:", token);
       
-            const response = await axios.post<Player>("http://localhost:8080/api/gamer", cleanPayload, {
+            const response = await axios.post<Player>("https://app-esports-hub-api.onrender.com/api/gamer", cleanPayload, {
               headers: {
                 "Content-Type": "application/json",
                  Authorization: `Bearer ${token}`,
@@ -216,7 +216,7 @@ import Sidebar from "../../components_player/sidebarPlayer/sidebarPlayer";
         try {
           const token = localStorage.getItem("token");
           const response = await axios.put<Player>(
-            `http://localhost:8080/api/gamer/${selectedPlayer.id}`,
+            `https://app-esports-hub-api.onrender.com/api/gamer/${selectedPlayer.id}`,
             {
               nickname: selectedPlayer.nickname,
               role: selectedPlayer.role,
@@ -261,7 +261,7 @@ import Sidebar from "../../components_player/sidebarPlayer/sidebarPlayer";
 
          const token = localStorage.getItem("token");
 
-        await axios.delete( `http://localhost:8080/api/gamer/${selectedPlayer.id}`,
+        await axios.delete( `https://app-esports-hub-api.onrender.com/api/gamer/${selectedPlayer.id}`,
       {
         headers: {
           Authorization: `Bearer ${token}`,

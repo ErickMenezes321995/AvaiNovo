@@ -120,8 +120,8 @@ const SorteioPartida: React.FC<SorteioPartidaProps > = ({
     const fetchData = async () => {
       try {
         const [roundsRes, tournamentsRes] = await Promise.all([
-          axios.get<Round[]>(`http://localhost:8080/api/rounds`),
-          axios.get<Tournament[]>(`http://localhost:8080/api/tournaments`),
+          axios.get<Round[]>(`https://app-esports-hub-api.onrender.com/api/rounds`),
+          axios.get<Tournament[]>(`https://app-esports-hub-api.onrender.com/api/tournaments`),
         ]);
         setRounds(roundsRes.data);
         setTournaments(tournamentsRes.data);
@@ -190,7 +190,7 @@ const SorteioPartida: React.FC<SorteioPartidaProps > = ({
     try {
       // Buscar partidas recentes do mesmo torneio e rodada
       const response = await axios.get<Match[]>(
-        `http://localhost:8080/api/matches?tournament_id=${formData.tournament_id}&round_id=${formData.round_id}`
+        `https://app-esports-hub-api.onrender.com/api/matches?tournament_id=${formData.tournament_id}&round_id=${formData.round_id}`
       );
       
       // Encontrar a partida mais recente com os times correspondentes
@@ -243,7 +243,7 @@ const SorteioPartida: React.FC<SorteioPartidaProps > = ({
 
         // Criar partida no backend
         const response = await axios.post(
-          `http://localhost:8080/api/matches`,
+          `https://app-esports-hub-api.onrender.com/api/matches`,
           matchToSend
         );
 
@@ -351,7 +351,7 @@ const SorteioPartida: React.FC<SorteioPartidaProps > = ({
 
       // Criar partida no backend
       const response = await axios.post(
-        `http://localhost:8080/api/matches`,
+        `https://app-esports-hub-api.onrender.com/api/matches`,
         matchToSend
       );
 

@@ -50,7 +50,7 @@ export const RegisterTeamModal: FC<RegisterTeamModalProps> = ({
   const fetchAvailableTeams = async () => {
     try {
       // Pega todos os times do backend
-      const teamsRes = await axios.get(`http://localhost:8080/api/team`, {
+      const teamsRes = await axios.get(`https://app-esports-hub-api.onrender.com/api/team`, {
         headers: {
           "Authorization": `Bearer ${token}`
         }
@@ -59,7 +59,7 @@ export const RegisterTeamModal: FC<RegisterTeamModalProps> = ({
 
       // Pega todas as inscrições do torneio
       const registrationsRes = await axios.get(
-        `http://localhost:8080/api/tournament_registrations?tournament_id=${tournamentId}`,
+        `https://app-esports-hub-api.onrender.com/api/tournament_registrations?tournament_id=${tournamentId}`,
         {
           headers: {
             "Authorization": `Bearer ${token}`
@@ -107,7 +107,7 @@ export const RegisterTeamModal: FC<RegisterTeamModalProps> = ({
     const token = localStorage.getItem("token");
     const now = new Date().toISOString();
 
-    await axios.post("http://localhost:8080/api/tournament_registrations", 
+    await axios.post("https://app-esports-hub-api.onrender.com/api/tournament_registrations", 
       {
       team_id: Number(formData.team_id),
       tournament_id: tournamentId,

@@ -125,7 +125,7 @@ const EditPlayerModal: React.FC<EditPlayerModalProps> = ({
   const token = localStorage.getItem("token");
 
   const response = await axios.patch(
-    `http://localhost:8080/users/${editedPlayer.id}`,
+    `https://app-esports-hub-api.onrender.com/users/${editedPlayer.id}`,
     {
       name: editedPlayer.name,
       mail: editedPlayer.mail,
@@ -183,7 +183,7 @@ const EditPlayerModal: React.FC<EditPlayerModalProps> = ({
     const token = localStorage.getItem("token");
 
     await axios.delete(
-      `http://localhost:8080/users/${editedPlayer.id}`,
+      `https://app-esports-hub-api.onrender.com/users/${editedPlayer.id}`,
       {
         headers: {
           Authorization: `Bearer ${token}`,

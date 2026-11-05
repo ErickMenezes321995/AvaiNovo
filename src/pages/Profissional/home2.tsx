@@ -36,18 +36,21 @@ const features = [
     title: "Times profissionais",
     description: "Acompanhe as equipes competitivas do Avaí.",
     route: "/Timesp",
+    comingSoon: true,
   },
   {
     icon: FaGamepad,
     title: "Jogadores",
     description: "Conheça os atletas e seus perfis competitivos.",
     route: "/profissional",
+    comingSoon: true,
   },
   {
     icon: FaTrophy,
     title: "Campeonatos",
     description: "Consulte torneios e competições.",
     route: "/campeonatos",
+    comingSoon: false,
   },
   // {
   //   icon: FaUserCircle,
@@ -300,76 +303,105 @@ const HomePage = () => {
             </Flex>
 
             <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} spacing={5}>
-              {features.map((feature) => (
-                <Card
-                  key={feature.title}
-                  role="button"
-                  tabIndex={0}
-                  bg={cardBackground}
-                  color="white"
-                  border="1px solid"
-                  borderColor="rgba(91, 174, 229, 0.2)"
-                  borderRadius="xl"
-                  textAlign="left"
-                  cursor="pointer"
-                  transition="all 180ms ease"
-                  onClick={() => navigate(feature.route)}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter" || event.key === " ") {
-                      event.preventDefault();
-                      navigate(feature.route);
+              {features.map((feature) => {
+                const isComingSoon = feature.comingSoon;
+
+                return (
+                  <Card
+                    key={feature.title}
+                    role={isComingSoon ? undefined : "button"}
+                    aria-disabled={isComingSoon || undefined}
+                    tabIndex={isComingSoon ? undefined : 0}
+                    bg={isComingSoon ? "gray.700" : cardBackground}
+                    color={isComingSoon ? "gray.200" : "white"}
+                    border="1px solid"
+                    borderColor={
+                      isComingSoon ? "gray.600" : "rgba(91, 174, 229, 0.2)"
                     }
-                  }}
-                  _hover={{
-                    transform: "translateY(-4px)",
-                    bg: "#112943",
-                    borderColor: brandBlue,
-                    boxShadow: "0 18px 40px rgba(0, 51, 92, 0.3)",
-                  }}
-                  _focusVisible={{
-                    outline: "2px solid " + brandLime,
-                    outlineOffset: "3px",
-                  }}
-                >
-                  <CardBody p={{ base: 5, md: 6 }}>
-                    <Flex direction="column" align="flex-start" minH="190px">
-                      <Flex
-                        align="center"
-                        justify="center"
-                        w="48px"
-                        h="48px"
-                        mb={6}
-                        bg="rgba(0, 108, 181, 0.3)"
-                        border="1px solid"
-                        borderColor="rgba(87, 174, 235, 0.34)"
-                        borderRadius="lg"
-                        color="#82C7F5"
-                      >
-                        <Icon as={feature.icon} boxSize={5} />
+                    borderRadius="xl"
+                    textAlign="left"
+                    cursor={isComingSoon ? "default" : "pointer"}
+                    transition="all 180ms ease"
+                    onClick={
+                      isComingSoon ? undefined : () => navigate(feature.route)
+                    }
+                    onKeyDown={
+                      isComingSoon
+                        ? undefined
+                        : (event) => {
+                            if (event.key === "Enter" || event.key === " ") {
+                              event.preventDefault();
+                              navigate(feature.route);
+                            }
+                          }
+                    }
+                    _hover={
+                      isComingSoon
+                        ? undefined
+                        : {
+                            transform: "translateY(-4px)",
+                            bg: "#112943",
+                            borderColor: brandBlue,
+                            boxShadow: "0 18px 40px rgba(0, 51, 92, 0.3)",
+                          }
+                    }
+                    _focusVisible={
+                      isComingSoon
+                        ? undefined
+                        : {
+                            outline: "2px solid " + brandLime,
+                            outlineOffset: "3px",
+                          }
+                    }
+                  >
+                    <CardBody p={{ base: 5, md: 6 }}>
+                      <Flex direction="column" align="flex-start" minH="190px">
+                        <Flex
+                          align="center"
+                          justify="center"
+                          w="48px"
+                          h="48px"
+                          mb={6}
+                          bg={
+                            isComingSoon ? "gray.600" : "rgba(0, 108, 181, 0.3)"
+                          }
+                          border="1px solid"
+                          borderColor={
+                            isComingSoon ? "gray.500" : "rgba(87, 174, 235, 0.34)"
+                          }
+                          borderRadius="lg"
+                          color={isComingSoon ? "gray.300" : "#82C7F5"}
+                        >
+                          <Icon as={feature.icon} boxSize={5} />
+                        </Flex>
+
+                        <Heading as="h3" size="md" mb={2}>
+                          {feature.title}
+                        </Heading>
+                        <Text
+                          color={isComingSoon ? "gray.300" : "whiteAlpha.700"}
+                          fontSize="sm"
+                          lineHeight="1.65"
+                        >
+                          {feature.description}
+                        </Text>
+
+                        <HStack
+                          mt="auto"
+                          pt={6}
+                          spacing={2}
+                          color={isComingSoon ? "gray.300" : "#A7C9E3"}
+                          fontSize="sm"
+                          fontWeight="semibold"
+                        >
+                          <Text>{isComingSoon ? "Em breve" : "Acessar"}</Text>
+                          {!isComingSoon && <Icon as={FaArrowRight} boxSize={3} />}
+                        </HStack>
                       </Flex>
-
-                      <Heading as="h3" size="md" mb={2}>
-                        {feature.title}
-                      </Heading>
-                      <Text color="whiteAlpha.700" fontSize="sm" lineHeight="1.65">
-                        {feature.description}
-                      </Text>
-
-                      <HStack
-                        mt="auto"
-                        pt={6}
-                        spacing={2}
-                        color="#A7C9E3"
-                        fontSize="sm"
-                        fontWeight="semibold"
-                      >
-                        <Text>Acessar</Text>
-                        <Icon as={FaArrowRight} boxSize={3} />
-                      </HStack>
-                    </Flex>
-                  </CardBody>
-                </Card>
-              ))}
+                    </CardBody>
+                  </Card>
+                );
+              })}
             </SimpleGrid>
           </VStack>
         </Container>
