@@ -36,7 +36,6 @@ function App() {
     /^\/torneio\/partidas\/\d+$/,    
     /^\/torneio\/classificacao\/\d+$/, 
     /^\/inscricao\/\d+$/,    
-    /^\/chaveamento\/\d+$/, 
     /^\/perfilproplayer\/\d+$/,       
   ];
 
