@@ -17,7 +17,7 @@ import {
   Textarea,
 } from "@chakra-ui/react";
 import { useDisclosure } from "@chakra-ui/react";
-import axios from "axios";
+import { api } from '../API';
 import SorteioPartida from "./sorteiopartida";
 
 interface Match {
@@ -108,12 +108,12 @@ const CriarPartida: React.FC<CriarPartidaProps> = ({
       try {
         const token = localStorage.getItem("token");
         const [roundsRes, tournamentsRes] = await Promise.all([
-          axios.get<Round[]>(`https://app-esports-hub-api.onrender.com/api/rounds`, {
+          api.get<Round[]>(`/api/rounds`, {
             headers: {
               "Authorization": `Bearer ${token}`
             }
           }),
-          axios.get<Tournament[]>(`https://app-esports-hub-api.onrender.com/api/tournaments`, {
+          api.get<Tournament[]>(`/api/tournaments`, {
             headers: {
               "Authorization": `Bearer ${token}`
             }
@@ -151,8 +151,8 @@ const CriarPartida: React.FC<CriarPartidaProps> = ({
 
     try {
       const token = localStorage.getItem("token");
-      const response = await axios.post(
-        `https://app-esports-hub-api.onrender.com/api/matches`,
+      const response = await api.post(
+        `/api/matches`,
         matchToSend,
         {
           headers: {

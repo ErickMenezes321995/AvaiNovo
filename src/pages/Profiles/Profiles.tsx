@@ -25,7 +25,7 @@ import {
 } from "@chakra-ui/react";
 import { ViewIcon, ViewOffIcon } from "@chakra-ui/icons";
 import Sidebar from "../../components_player/sidebarPlayer/sidebarPlayer";
-import axios from "axios";
+import { api } from '../../API';
 import { EmailIcon, PhoneIcon, CalendarIcon } from "@chakra-ui/icons";
 import { useToast } from "@chakra-ui/react";
 import { Grid, View } from "lucide-react";
@@ -57,9 +57,6 @@ interface Usuario {
   role: string;
   avatar?: string;
 }
-
-const SUPABASE_ANON_KEY =
-  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlrc2dnenpndm5vY3V3em1keWRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDc4NDEwNTYsImV4cCI6MjA2MzQxNzA1Nn0.Ulj2yhrvJarDkCEK4zONq2N8z75tyf6ZcRf8K959H3Q";
 
 const PerfilSimples: React.FC = () => {
   const [usuario, setUsuario] = useState<Usuario | null>(null);
@@ -122,17 +119,12 @@ const PerfilSimples: React.FC = () => {
         return;
       }
 
-      const url = `https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/users?mail=eq.${email}`;
+      const response = await api.get<Usuario[]>("/users");
+      const profile = response.data.find(
+        (user) => user.mail?.toLowerCase() === email.toLowerCase()
+      );
 
-      const response = await axios.get<Usuario[]>(url, {
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("token")}`,
-            apikey: SUPABASE_ANON_KEY,
-          Accept: "application/json",
-        },
-      });
-
-      if (response.data.length === 0) {
+      if (!profile) {
         toast({
           title: "Usuário não encontrado",
           description: "Verifique se o e-mail está correto.",
@@ -142,7 +134,7 @@ const PerfilSimples: React.FC = () => {
         });
         setUsuario(null);
       } else {
-        const data = response.data[0];
+        const data = profile;
         setUsuario(data);
         setName(data.name);
         setMail(data.mail);
@@ -193,12 +185,9 @@ const PerfilSimples: React.FC = () => {
       atualizacao.password = senha.trim();
     }
 
-    const url = `https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/users?id=eq.${usuario.id}`;
-
-    await axios.patch(url, atualizacao, {
+    await api.patch(`/users/${usuario.id}`, atualizacao, {
       headers: {
         Authorization: `Bearer ${localStorage.getItem("token")}`,
-            apikey: SUPABASE_ANON_KEY,
         "Content-Type": "application/json",
       },
     });
@@ -242,12 +231,9 @@ const PerfilSimples: React.FC = () => {
       return;
     }
 
-    const url = `https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/users?id=eq.${usuario.id}`;
-
-    await axios.delete(url, {
+    await api.delete(`/users/${usuario.id}`, {
       headers: {
         Authorization: `Bearer ${localStorage.getItem("token")}`,
-            apikey: SUPABASE_ANON_KEY,
         "Content-Type": "application/json",
       },
     });

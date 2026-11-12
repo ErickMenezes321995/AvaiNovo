@@ -1,3 +1,4 @@
+import { apiFetch } from '../../API';
 import React, { useState, ChangeEvent, FormEvent } from 'react';
 import {
   Box,
@@ -112,42 +113,7 @@ const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
   setIsLoading(true);
 
   try {
-    // const signupResponse = await fetch("https://yksggzzgvnocuwzmdyda.supabase.co/auth/v1/signup", {
-    //   method: "POST",
-    //   headers: {
-    //     Authorization: `Bearer ${localStorage.getItem("token")}`,
-    //     "Content-Type": "application/json",
-    //   },
-    //   body: JSON.stringify({
-    //     email: formData.email,
-    //     password: formData.senha,
-    //   }),
-    // }); 
-
-    // const signupData = await signupResponse.json();
-    // console.log("Signup response:", signupData);
-
-    // if (!signupResponse.ok) {
-    //   throw new Error(signupData.error_description || signupData.error || "Erro ao cadastrar.");
-    // }
-
-    // // Se email ainda não foi confirmado
-    // if (!signupData.access_token) {
-    //   console.log("Usuário criado, aguardando verificação de e-mail.");
-    //   onOpen();
-    //   return;
-    // }
-
-    //    console.log("Dados a inserir no perfil:", {
-    //   name: formData.nome,
-    //   mail: formData.email,
-    //   birthday: formData.nascimento,
-    //   phone: formData.telefone,
-    //   cpf: formData.cpf,
-    //   user_id: signupData.user.id,
-    // });
-
-    const profileResponse = await fetch("https://app-esports-hub-api.onrender.com/users", {
+    const profileResponse = await apiFetch("/users", {
       method: "POST",
       headers: {
         Authorization: `Bearer ${localStorage.getItem("token")}`,

@@ -1,3 +1,4 @@
+import { api } from '../../API';
 import {
   Modal,
   ModalOverlay,
@@ -28,6 +29,11 @@ interface Player {
   team_id: number | null;
 }
 
+interface Team {
+  id: number;
+  name: string;
+  logo: string;
+}
 interface AddPlayerToTeamModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -49,19 +55,8 @@ const AddPlayerToTeamModal: React.FC<AddPlayerToTeamModalProps> = ({
   useEffect(() => {
     const fetchAvailablePlayers = async () => {
       try {
-        const playersRes = await fetch(
-          `https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/players?team_id=eq.${teamId}`,
-          {
-            headers: {
-              Authorization: `Bearer ${localStorage.getItem("token")}`,
-            apikey:
-                "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlrc2dnenpndm5vY3V3em1keWRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDc4NDEwNTYsImV4cCI6MjA2MzQxNzA1Nn0.Ulj2yhrvJarDkCEK4zONq2N8z75tyf6ZcRf8K959H3Q",
-              "Content-Type": "application/json",
-            },
-          }
-        );
-        const teamPlayers = await playersRes.json();
-        setPlayers(teamPlayers);
+        const { data } = await api.get<Player[]>("/api/gamer");
+        setPlayers(data.filter((player) => player.team_id === teamId));
       } catch (err) {
         toast({
           title: "Erro ao buscar jogadores disponíveis",
@@ -74,21 +69,9 @@ const AddPlayerToTeamModal: React.FC<AddPlayerToTeamModalProps> = ({
 
     const fetchTeamInfo = async () => {
       try {
-        const res = await fetch(
-          `https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/teams?id=eq.${teamId}`,
-          {
-            headers: {
-              Authorization: `Bearer ${localStorage.getItem("token")}`,
-            apikey:
-                "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlrc2dnenpndm5vY3V3em1keWRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDc4NDEwNTYsImV4cCI6MjA2MzQxNzA1Nn0.Ulj2yhrvJarDkCEK4zONq2N8z75tyf6ZcRf8K959H3Q",
-              "Content-Type": "application/json",
-            },
-          }
-        );
-        const data = await res.json();
-        if (data.length > 0) {
-          setTeamInfo({ name: data[0].name, logo: data[0].logo });
-        }
+        const { data } = await api.get<Team[]>("/api/team");
+        const team = data.find((item) => item.id === teamId);
+        if (team) setTeamInfo({ name: team.name, logo: team.logo });
       } catch (err) {
         console.error("Erro ao buscar info do time", err);
       }
@@ -102,24 +85,14 @@ const AddPlayerToTeamModal: React.FC<AddPlayerToTeamModalProps> = ({
 
   const handleAssign = async (player: Player) => {
     try {
-      await fetch("https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/team_memberships", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("token")}`,
-            apikey:
-            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlrc2dnenpndm5vY3V3em1keWRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDc4NDEwNTYsImV4cCI6MjA2MzQxNzA1Nn0.Ulj2yhrvJarDkCEK4zONq2N8z75tyf6ZcRf8K959H3Q",
-          "Content-Type": "application/json",
-          Prefer: "return=representation",
-        },
-        body: JSON.stringify({
-          team_id: teamId,
-          player_id: player.id,
-          role: player.role,
-        }),
+      await api.post("/api/team_memberships", {
+        team_id: teamId,
+        player_id: player.id,
+        role: player.role,
       });
 
       toast({
-        title: `Jogador ${player.nickname} adicionado ao time!`,
+        title: "Jogador " + player.nickname + " adicionado ao time!",
         status: "success",
         duration: 3000,
         isClosable: true,
@@ -141,30 +114,39 @@ const AddPlayerToTeamModal: React.FC<AddPlayerToTeamModalProps> = ({
     if (filteredPlayers.length === 0) return;
 
     try {
-      const body = filteredPlayers.map((player) => ({
-        team_id: teamId,
-        player_id: player.id,
-        role: player.role,
-      }));
+      const results = await Promise.allSettled(
+        filteredPlayers.map((player) =>
+          api.post("/api/team_memberships", {
+            team_id: teamId,
+            player_id: player.id,
+            role: player.role,
+          })
+        )
+      );
+      const failedRequests = results.filter(
+        (result) => result.status === "rejected"
+      );
 
-      await fetch("https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/team_memberships", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("token")}`,
-            apikey:
-            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlrc2dnenpndm5vY3V3em1keWRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDc4NDEwNTYsImV4cCI6MjA2MzQxNzA1Nn0.Ulj2yhrvJarDkCEK4zONq2N8z75tyf6ZcRf8K959H3Q",
-          "Content-Type": "application/json",
-          Prefer: "return=representation",
-        },
-        body: JSON.stringify(body),
-      });
+      if (failedRequests.length === results.length) {
+        throw new Error("Falha ao adicionar jogadores");
+      }
 
-      toast({
-        title: `Todos os jogadores foram adicionados!`,
-        status: "success",
-        duration: 3000,
-        isClosable: true,
-      });
+      if (failedRequests.length > 0) {
+        toast({
+          title: `${results.length - failedRequests.length} jogadores adicionados com sucesso!`,
+          description: `${failedRequests.length} jogadores não puderam ser adicionados.`,
+          status: "warning",
+          duration: 4000,
+          isClosable: true,
+        });
+      } else {
+        toast({
+          title: "Todos os jogadores foram adicionados!",
+          status: "success",
+          duration: 3000,
+          isClosable: true,
+        });
+      }
 
       onPlayerAdded();
       onClose();
@@ -177,7 +159,6 @@ const AddPlayerToTeamModal: React.FC<AddPlayerToTeamModalProps> = ({
       });
     }
   };
-
   const filteredPlayers = players.filter((p) =>
     p.nickname.toLowerCase().includes(search.toLowerCase())
   );

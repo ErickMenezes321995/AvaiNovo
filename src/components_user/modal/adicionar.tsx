@@ -20,7 +20,7 @@ import {
   Select,
 } from "@chakra-ui/react";
 import { HiEye, HiEyeOff } from "react-icons/hi";
-import axios from "axios";
+import { api } from '../../API';
 
 interface AddPlayerModalProps {
   isOpen: boolean;
@@ -101,7 +101,7 @@ const AddPlayerModal: React.FC<AddPlayerModalProps> = ({
     const phoneNumbersOnly = newPlayer.phone.replace(/\D/g, "");
 
     try {
-      const response = await axios.post("https://app-esports-hub-api.onrender.com/users", {
+      const response = await api.post("/users", {
         name: newPlayer.name,
         mail: newPlayer.mail,
         birthday: newPlayer.birthday,

@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from "react";
-import axios, { AxiosError } from "axios";
+import { api, isAxiosError } from '../../API';
 import {
   Heading,
   Table,
@@ -82,8 +82,8 @@ import Sidebar from "../../components_player/sidebarPlayer/sidebarPlayer";
 
                 console.log("TOKEN:", token);
 
-                const response = await axios.get<Player[]>(
-                  "https://app-esports-hub-api.onrender.com/api/gamer",
+                const response = await api.get<Player[]>(
+                  "/api/gamer",
                   {
                     headers: {
                       Authorization: `Bearer ${token}`,
@@ -106,8 +106,8 @@ import Sidebar from "../../components_player/sidebarPlayer/sidebarPlayer";
           const fetchRegisteredUsers = async () => {
             try {
               const token = localStorage.getItem("token");
-              const response = await axios.get<{ id: string | number; name: string; }[]>(
-                "https://app-esports-hub-api.onrender.com/users",
+              const response = await api.get<{ id: string | number; name: string; }[]>(
+                "/users",
                 { headers: { Authorization: `Bearer ${token}` } }
               );
               setUsers(response.data);
@@ -147,7 +147,7 @@ import Sidebar from "../../components_player/sidebarPlayer/sidebarPlayer";
 
                 console.log("TOKEN:", token);
       
-            const response = await axios.post<Player>("https://app-esports-hub-api.onrender.com/api/gamer", cleanPayload, {
+            const response = await api.post<Player>("/api/gamer", cleanPayload, {
               headers: {
                 "Content-Type": "application/json",
                  Authorization: `Bearer ${token}`,
@@ -172,7 +172,7 @@ import Sidebar from "../../components_player/sidebarPlayer/sidebarPlayer";
             });
             onAddClose();
           } catch (error) {
-            if (axios.isAxiosError(error)) {
+            if (isAxiosError(error)) {
               console.error("Erro ao adicionar jogador:", error);
 
               toast({
@@ -215,8 +215,8 @@ import Sidebar from "../../components_player/sidebarPlayer/sidebarPlayer";
 
         try {
           const token = localStorage.getItem("token");
-          const response = await axios.put<Player>(
-            `https://app-esports-hub-api.onrender.com/api/gamer/${selectedPlayer.id}`,
+          const response = await api.put<Player>(
+            `/api/gamer/${selectedPlayer.id}`,
             {
               nickname: selectedPlayer.nickname,
               role: selectedPlayer.role,
@@ -261,7 +261,7 @@ import Sidebar from "../../components_player/sidebarPlayer/sidebarPlayer";
 
          const token = localStorage.getItem("token");
 
-        await axios.delete( `https://app-esports-hub-api.onrender.com/api/gamer/${selectedPlayer.id}`,
+        await api.delete( `/api/gamer/${selectedPlayer.id}`,
       {
         headers: {
           Authorization: `Bearer ${token}`,
@@ -285,7 +285,7 @@ import Sidebar from "../../components_player/sidebarPlayer/sidebarPlayer";
         toast({
           title: "Erro ao deletar",
           description:
-            axios.isAxiosError(error) && error.response?.status === 409
+            isAxiosError(error) && error.response?.status === 409
               ? "Conflito ao deletar jogador (referência cruzada)."
               : "Ocorreu um problema ao remover o jogador.",
           status: "error",

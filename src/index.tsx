@@ -1,6 +1,5 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import axios from "axios";
 import "./index.css";
 import reportWebVitals from "./reportWebVitals";
 import { BrowserRouter } from "react-router-dom";
@@ -9,13 +8,6 @@ import { ChakraProvider } from "@chakra-ui/react";
 import { theme } from "./utils/theme";
 import { AuthProvider } from './Context/AuthContext'; 
 
-axios.interceptors.request.use((config) => {
-  const token = localStorage.getItem("token");
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
-  return config;
-});
 
 const root = ReactDOM.createRoot(
   document.getElementById("root") as HTMLElement

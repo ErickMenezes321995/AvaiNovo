@@ -36,7 +36,7 @@ import {
   FiArrowLeft
 } from "react-icons/fi";
 import { useParams, useNavigate } from "react-router-dom";
-import axios from "axios";
+import { api } from '../../API';
 import Sidebar from "../../componente_gamer/sidebar";
 
 // Interface para os dados do jogador
@@ -103,72 +103,44 @@ const PerfilJogadorEsports: React.FC = () => {
   const navigate = useNavigate();
   const toast = useToast();
 
-  const API_HEADERS = {
-    Authorization: `Bearer ${localStorage.getItem("token")}`,
-            apikey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlrc2dnenpndm5vY3V3em1keWRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDc4NDEwNTYsImV4cCI6MjA2MzQxNzA1Nn0.Ulj2yhrvJarDkCEK4zONq2N8z75tyf6ZcRf8K959H3Q",
-    "Content-Type": "application/json",
-    Prefer: "return=representation",
-  };
-
   useEffect(() => {
     const carregarDadosJogador = async () => {
-      if (!id) return;
-      
+      if (!id) {
+        setCarregando(false);
+        return;
+      }
+
       setCarregando(true);
       try {
-        // Buscar dados do jogador
-        const responseJogador = await axios.get(
-          `https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/players?id=eq.${id}`,
-          { headers: API_HEADERS }
+        const { data: players } = await api.get<Jogador[]>("/api/gamer");
+        const jogadorData = players.find(
+          (player) => Number(player.id) === Number(id)
         );
-        
-        if (responseJogador.data && responseJogador.data.length > 0) {
-          const jogadorData = responseJogador.data[0];
-          setJogador(jogadorData);
-          
-          // Buscar dados do time se o jogador tiver um team_id
-          if (jogadorData.team_id) {
-            try {
-              const responseTime = await axios.get(
-                `https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/teams?id=eq.${jogadorData.team_id}`,
-                { headers: API_HEADERS }
-              );
-              
-              if (responseTime.data && responseTime.data.length > 0) {
-                setTime(responseTime.data[0]);
-              }
-            } catch (error) {
-              console.error("Erro ao buscar time:", error);
-            }
-          }
-          
-          // Buscar torneios do jogador
-          try {
-            const responseTorneios = await axios.get(
-              `https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/torneios_jogadores?player_id=eq.${id}`,
-              { headers: API_HEADERS }
-            );
-            
-            if (responseTorneios.data) {
-              setTorneios(responseTorneios.data);
-            }
-          } catch (error) {
-            console.error("Erro ao buscar torneios:", error);
-            // Dados mockados para exemplo
-            setTorneios([
-              { id: 1, nome: "Torneio FIFA 2025", data: "2025-06-05" },
-              { id: 2, nome: "Campeonato de Verão PS5", data: "2024-08-12" },
-              { id: 3, nome: "Copa E-Sports", data: "2024-03-15" }
-            ]);
-          }
-        } else {
+
+        if (!jogadorData) {
           toast({
             title: "Jogador não encontrado",
             status: "error",
             duration: 3000,
           });
           navigate("/jogadores");
+          return;
         }
+
+        setJogador(jogadorData);
+
+        if (jogadorData.team_id) {
+          try {
+            const { data: teams } = await api.get<Time[]>("/api/team");
+            setTime(
+              teams.find((team) => Number(team.id) === Number(jogadorData.team_id)) ?? null
+            );
+          } catch (error) {
+            console.error("Erro ao buscar time:", error);
+          }
+        }
+
+        setTorneios([]);
       } catch (error) {
         console.error("Erro ao carregar dados do jogador:", error);
         toast({
@@ -183,7 +155,6 @@ const PerfilJogadorEsports: React.FC = () => {
 
     carregarDadosJogador();
   }, [id, navigate, toast]);
-
   if (carregando) {
     return (
       <Sidebar>

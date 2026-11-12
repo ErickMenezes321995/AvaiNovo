@@ -22,7 +22,7 @@ import {
   AlertIcon,
   useToast,
 } from "@chakra-ui/react";
-import axios from "axios";
+import { api } from '../API';
 
 interface Match {
   id: number;
@@ -120,8 +120,8 @@ const SorteioPartida: React.FC<SorteioPartidaProps > = ({
     const fetchData = async () => {
       try {
         const [roundsRes, tournamentsRes] = await Promise.all([
-          axios.get<Round[]>(`https://app-esports-hub-api.onrender.com/api/rounds`),
-          axios.get<Tournament[]>(`https://app-esports-hub-api.onrender.com/api/tournaments`),
+          api.get<Round[]>(`/api/rounds`),
+          api.get<Tournament[]>(`/api/tournaments`),
         ]);
         setRounds(roundsRes.data);
         setTournaments(tournamentsRes.data);
@@ -189,8 +189,8 @@ const SorteioPartida: React.FC<SorteioPartidaProps > = ({
   const fetchCreatedMatch = async (team1Id: number, team2Id: number): Promise<Match | null> => {
     try {
       // Buscar partidas recentes do mesmo torneio e rodada
-      const response = await axios.get<Match[]>(
-        `https://app-esports-hub-api.onrender.com/api/matches?tournament_id=${formData.tournament_id}&round_id=${formData.round_id}`
+      const response = await api.get<Match[]>(
+        `/api/matches?tournament_id=${formData.tournament_id}&round_id=${formData.round_id}`
       );
       
       // Encontrar a partida mais recente com os times correspondentes
@@ -242,8 +242,8 @@ const SorteioPartida: React.FC<SorteioPartidaProps > = ({
         };
 
         // Criar partida no backend
-        const response = await axios.post(
-          `https://app-esports-hub-api.onrender.com/api/matches`,
+        const response = await api.post(
+          `/api/matches`,
           matchToSend
         );
 
@@ -350,8 +350,8 @@ const SorteioPartida: React.FC<SorteioPartidaProps > = ({
       };
 
       // Criar partida no backend
-      const response = await axios.post(
-        `https://app-esports-hub-api.onrender.com/api/matches`,
+      const response = await api.post(
+        `/api/matches`,
         matchToSend
       );
 

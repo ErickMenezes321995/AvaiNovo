@@ -14,7 +14,7 @@ import {
   Heading
 } from "@chakra-ui/react";
 import { FC, useEffect, useRef, useState } from "react";
-import axios from "axios";
+import { api, isAxiosError } from '../../API';
 
 interface Player {
   id: number;
@@ -78,8 +78,8 @@ export const PlayerManagementModal: FC<PlayerManagementModalProps> = ({
       setLoadingPlayers(true);
       try {
         const token = localStorage.getItem("token");
-        const response = await axios.get(
-          "https://app-esports-hub-api.onrender.com/api/gamer",
+        const response = await api.get(
+          "/api/gamer",
           {
             headers: { Authorization: `Bearer ${token}` },
             timeout: 10000
@@ -102,8 +102,8 @@ export const PlayerManagementModal: FC<PlayerManagementModalProps> = ({
       setLoadingTeams(true);
       try {
         const token = localStorage.getItem("token");
-        const response = await axios.get(
-          "https://app-esports-hub-api.onrender.com/api/team",
+        const response = await api.get(
+          "/api/team",
           {
             headers: { Authorization: `Bearer ${token}` },
             timeout: 10000
@@ -131,8 +131,8 @@ export const PlayerManagementModal: FC<PlayerManagementModalProps> = ({
     setLoadingMembers(true);
     try {
       const token = localStorage.getItem("token");
-      const response = await axios.get(
-        `https://app-esports-hub-api.onrender.com/api/team_memberships?team_id=${teamId}`,
+      const response = await api.get(
+        `/api/team_memberships?team_id=${teamId}`,
         {
           headers: {
             Authorization: `Bearer ${token}`
@@ -165,7 +165,7 @@ export const PlayerManagementModal: FC<PlayerManagementModalProps> = ({
     } catch (error) {
       console.error("Erro ao buscar membros do time:", error);
 
-      if (axios.isAxiosError(error)) {
+      if (isAxiosError(error)) {
         if (error.response?.status === 404) {
           setTeamMembers((prev) => ({ ...prev, [teamId]: [] }));
         } else if (error.response?.status === 500) {
@@ -224,8 +224,8 @@ export const PlayerManagementModal: FC<PlayerManagementModalProps> = ({
 
     try {
       const token = localStorage.getItem("token");
-      await axios.post(
-        "https://app-esports-hub-api.onrender.com/api/team_memberships", 
+      await api.post(
+        "/api/team_memberships",
         {
           team_id: teamId,
           player_id: player.id,
@@ -259,7 +259,7 @@ export const PlayerManagementModal: FC<PlayerManagementModalProps> = ({
 
       let errorMessage = "Erro ao adicionar jogador";
 
-      if (axios.isAxiosError(error)) {
+      if (isAxiosError(error)) {
         if (error.response?.status === 409) {
           errorMessage = "Jogador já está no time";
         } else if (error.response?.status === 404) {
@@ -301,8 +301,8 @@ export const PlayerManagementModal: FC<PlayerManagementModalProps> = ({
     try {
        const token = localStorage.getItem("token");
       const addPromises = filteredPlayers.map(player =>
-        axios.post(
-          "https://app-esports-hub-api.onrender.com/api/team_memberships", 
+        api.post(
+          "/api/team_memberships",
           {
             team_id: selectedTeamId,
             player_id: player.id,
@@ -357,7 +357,7 @@ export const PlayerManagementModal: FC<PlayerManagementModalProps> = ({
 
       let errorMessage = "Erro ao adicionar jogadores";
 
-      if (axios.isAxiosError(error)) {
+      if (isAxiosError(error)) {
         if (error.response?.status === 409) {
           errorMessage = "Alguns jogadores já estão no time";
         } else if (error.response?.data?.error) {
@@ -400,9 +400,9 @@ export const PlayerManagementModal: FC<PlayerManagementModalProps> = ({
 
     try {
       const token = localStorage.getItem("token");
-      const url = `https://app-esports-hub-api.onrender.com/api/team_memberships/${membershipId}`;
+      const url = `/api/team_memberships/${membershipId}`;
 
-      const response = await axios.delete(url, {
+      const response = await api.delete(url, {
         timeout: 10000,
         headers: {
           Authorization: `Bearer ${token}`

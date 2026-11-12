@@ -22,7 +22,7 @@ import {
   FaTrophy,
 } from "react-icons/fa";
 import Sidebar from "../../components_times/sidebarTimes/SidebarTimes";
-import axios from "axios";
+import { api } from '../../API';
 import { useParams, Link as RouterLink } from "react-router-dom";
 import EditarPartida from "../../components_partidas/editarpartida";
 import CriarPartida from "../../components_partidas/criarpartida";
@@ -87,21 +87,21 @@ useEffect(() => {
     setLoading(true);
     try {
       const [tournamentRes, matchesRes, teamsRes] = await Promise.all([
-        axios.get<Tournament[]>(`https://app-esports-hub-api.onrender.com/api/tournaments?id=${tournamentId}`,
+        api.get<Tournament[]>(`/api/tournaments?id=${tournamentId}`,
           {
             headers:{
               Authorization: `Bearer ${token}`
             }
           }
         ),
-        axios.get<Match[]>(`https://app-esports-hub-api.onrender.com/api/matches?tournament_id=${tournamentId}`,
+        api.get<Match[]>(`/api/matches?tournament_id=${tournamentId}`,
           {
             headers:{
               Authorization: `Bearer ${token}`
             }
           }
         ),
-        axios.get<Team[]>(`https://app-esports-hub-api.onrender.com/api/team`,
+        api.get<Team[]>(`/api/team`,
           {
             headers:{
               Authorization: `Bearer ${token}`
@@ -156,8 +156,8 @@ useEffect(() => {
     if (!selectedMatch) return;
 
     try {
-      await axios.patch(
-        `https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/matches?id=eq.${selectedMatch.id}`,
+      await api.patch(
+        `/api/matches/${selectedMatch.id}`,
         {
           score_team1: score1,
           score_team2: score2,
@@ -205,8 +205,8 @@ useEffect(() => {
   };
 
   const handleDeleteMatch = async (id: number) => {
-    await axios.delete(
-      `https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/matches?id=eq.${id}`,
+    await api.delete(
+      `/api/matches/${id}`,
       { headers: { Authorization: `Bearer ${token}` } }
     );
     setMatches((prev) => prev.filter((m) => m.id !== id));

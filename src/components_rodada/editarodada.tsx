@@ -16,7 +16,7 @@ import {
   HStack,
   useToast,
 } from "@chakra-ui/react";
-import axios from "axios";
+import { api } from '../API';
 
 interface Rodada {
   id: number;
@@ -62,8 +62,8 @@ const handleSave = async () => {
   if (!rodada) return;
   setLoading(true);
   try {
-    const response = await axios.put(
-      `https://app-esports-hub-api.onrender.com/api/rounds/${rodada.id}`, 
+    const response = await api.put(
+      `/api/rounds/${rodada.id}`,
       {
         tournament_id: rodada.id,
         order_number: Number(orderNumber),
@@ -104,7 +104,7 @@ const handleSave = async () => {
   if (!rodada) return;
   setDeleting(true);
   try {
-    await axios.delete(`https://app-esports-hub-api.onrender.com/api/rounds/${rodada.id}`,
+    await api.delete(`/api/rounds/${rodada.id}`,
       {
         headers: {Authorization: `Bearer ${localStorage.getItem("token")}`}
       }

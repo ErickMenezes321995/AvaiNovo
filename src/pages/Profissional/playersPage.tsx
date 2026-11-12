@@ -32,7 +32,7 @@ import {
 } from "react-icons/fa";
 import { GiSoccerKick } from "react-icons/gi";
 import { useNavigate } from "react-router-dom";
-import axios from "axios";
+import { api } from '../../API';
 
 interface Player {
   id: number;
@@ -82,7 +82,7 @@ const PlayersPage: FC = () => {
   useEffect(() => {
     const fetchTeams = async () => {
       try {
-        const response = await axios.get("https://app-esports-hub-api.onrender.com/api/team");
+        const response = await api.get("/api/team");
         setTeams(response.data);
       } catch (error) {
         console.error("Erro ao buscar times:", error);

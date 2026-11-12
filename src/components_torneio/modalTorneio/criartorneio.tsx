@@ -15,7 +15,7 @@ import {
   VStack,
 } from "@chakra-ui/react";
 import { FC, useEffect, useState } from "react";
-import axios from "axios";
+import { api } from '../../API';
 
 interface RegisterTeamModalProps {
   isOpen: boolean;
@@ -50,7 +50,7 @@ export const RegisterTeamModal: FC<RegisterTeamModalProps> = ({
   const fetchAvailableTeams = async () => {
     try {
       // Pega todos os times do backend
-      const teamsRes = await axios.get(`https://app-esports-hub-api.onrender.com/api/team`, {
+      const teamsRes = await api.get(`/api/team`, {
         headers: {
           "Authorization": `Bearer ${token}`
         }
@@ -58,8 +58,8 @@ export const RegisterTeamModal: FC<RegisterTeamModalProps> = ({
       const allTeams = teamsRes.data;
 
       // Pega todas as inscrições do torneio
-      const registrationsRes = await axios.get(
-        `https://app-esports-hub-api.onrender.com/api/tournament_registrations?tournament_id=${tournamentId}`,
+      const registrationsRes = await api.get(
+        `/api/tournament_registrations?tournament_id=${tournamentId}`,
         {
           headers: {
             "Authorization": `Bearer ${token}`
@@ -107,7 +107,7 @@ export const RegisterTeamModal: FC<RegisterTeamModalProps> = ({
     const token = localStorage.getItem("token");
     const now = new Date().toISOString();
 
-    await axios.post("https://app-esports-hub-api.onrender.com/api/tournament_registrations", 
+    await api.post("/api/tournament_registrations",
       {
       team_id: Number(formData.team_id),
       tournament_id: tournamentId,

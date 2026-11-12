@@ -13,7 +13,7 @@ import { Field, Form } from "react-final-form";
 import SectionContainer from "../../components/SectionContainer/SectionContainer";
 import SocialMedia from "../../components/SocialMedia/SocialMedia";
 import { validation } from "./validation";
-import axios from "axios";
+import { mailerApi } from '../../API';
 
 const contactEmail = "AvaiSportClub@gmail.com.com";
 
@@ -25,7 +25,7 @@ const ContactUs = () => {
   const handleSubmitForm = async (values: any, form: any) => {
     setLoading(true);
     try {
-      await axios.post("http://localhost:4000/api/send", values);
+      await mailerApi.post("/api/send", values);
       toast({
         title: "Mensagem enviada com sucesso!",
         status: "success",

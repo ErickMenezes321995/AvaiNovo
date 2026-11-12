@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from "react";
-import axios, { AxiosError } from "axios";
+import { api, isAxiosError } from '../../API';
 import {
   Heading,
   Table,
@@ -83,8 +83,8 @@ const TournamentsList: React.FC = () => {
   const fetchTournaments = async () => {
     try {
       const token = localStorage.getItem("token");
-      const response = await axios.get(
-        "https://app-esports-hub-api.onrender.com/api/tournaments",
+      const response = await api.get(
+        "/api/tournaments",
         {
           headers: {
             "Authorization": `Bearer ${token}`
@@ -139,7 +139,7 @@ const TournamentsList: React.FC = () => {
 
   try {
     const token = localStorage.getItem("token");
-    const response = await axios.post("https://app-esports-hub-api.onrender.com/api/tournaments", cleanPayload, {
+    const response = await api.post("/api/tournaments", cleanPayload, {
       headers: {
         "Authorization": `Bearer ${token}`
       }
@@ -165,7 +165,7 @@ const TournamentsList: React.FC = () => {
 
     onAddClose(); // fecha modal
   } catch (error) {
-    if (axios.isAxiosError(error)) {
+    if (isAxiosError(error)) {
       console.error("Erro ao adicionar Torneio:", error);
 
       toast({
@@ -197,7 +197,7 @@ const TournamentsList: React.FC = () => {
   const handleEdit = async (id: number, updatedData: Partial<Tournament>) => {
   try {
     const token = localStorage.getItem("token");
-    const response = await axios.put(`https://app-esports-hub-api.onrender.com/api/tournaments/${id}`, updatedData, {
+    const response = await api.put(`/api/tournaments/${id}`, updatedData, {
       headers: {
         "Authorization": `Bearer ${token}`
       }
@@ -243,7 +243,7 @@ const handleEditWrapper = async () => {
 
   try {
     const token = localStorage.getItem("token");
-    await axios.delete(`https://app-esports-hub-api.onrender.com/api/tournaments/${selectedTournament.id}`, {
+    await api.delete(`/api/tournaments/${selectedTournament.id}`, {
       headers: {
         "Authorization": `Bearer ${token}`
       }

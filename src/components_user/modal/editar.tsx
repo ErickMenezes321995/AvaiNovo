@@ -26,7 +26,7 @@ import {
   AlertDialogFooter,
 } from "@chakra-ui/react";
 import { HiEye, HiEyeOff } from "react-icons/hi";
-import axios from "axios";
+import { api } from '../../API';
 
 interface Player {
   id: number;
@@ -124,8 +124,8 @@ const EditPlayerModal: React.FC<EditPlayerModalProps> = ({
      try {
   const token = localStorage.getItem("token");
 
-  const response = await axios.patch(
-    `https://app-esports-hub-api.onrender.com/users/${editedPlayer.id}`,
+  const response = await api.patch(
+    `/users/${editedPlayer.id}`,
     {
       name: editedPlayer.name,
       mail: editedPlayer.mail,
@@ -182,8 +182,8 @@ const EditPlayerModal: React.FC<EditPlayerModalProps> = ({
   try {
     const token = localStorage.getItem("token");
 
-    await axios.delete(
-      `https://app-esports-hub-api.onrender.com/users/${editedPlayer.id}`,
+    await api.delete(
+      `/users/${editedPlayer.id}`,
       {
         headers: {
           Authorization: `Bearer ${token}`,

@@ -16,7 +16,7 @@ import {
   Flex,
 } from "@chakra-ui/react";
 import { FC, useEffect, useState } from "react";
-import axios from "axios";
+import { api } from '../../API';
 
 interface EditRegistrationModalProps {
   isOpen: boolean;
@@ -54,13 +54,10 @@ export const EditRegistrationModal: FC<EditRegistrationModalProps> = ({
 
   useEffect(() => {
     if (registration.team_id) {
-      axios
-        .get(
-          `https://app-esports-hub-api.onrender.com/api/teams?id=eq.${registration.team_id}`,
-          { headers: { Authorization: `Bearer ${localStorage.getItem("token")}`}}
-        )
+      api
+        .get<{ id: number; name: string }[]>("/api/team")
         .then((res) => {
-          const team = res.data[0];
+          const team = res.data.find((item) => item.id === registration.team_id);
           if (team) {
             setTeamName(team.name);
           }
@@ -81,8 +78,8 @@ const handleUpdate = async () => {
   setLoading(true);
   try {
     const token = localStorage.getItem("token");
-    await axios.put(
-      `https://app-esports-hub-api.onrender.com/api/tournament_registrations/${registration.id}`,
+    await api.put(
+      `/api/tournament_registrations/${registration.id}`,
       {
         team_id: registration.team_id,
         registered_at: registration.registered_at,
@@ -91,7 +88,7 @@ const handleUpdate = async () => {
         group_label: formData.group_label,
         tournament_id: registration.tournament_id,
       },
-      { headers:{Authporization: `Bearer ${token}`}}
+      { headers:{Authorization: `Bearer ${token}`}}
     );
 
     toast({
@@ -122,8 +119,8 @@ const handleUpdate = async () => {
   setLoading(true);
   try {
     const token = localStorage.getItem("token");
-    await axios.delete(
-      `https://app-esports-hub-api.onrender.com/api/tournament_registrations/${registration.id}`,
+    await api.delete(
+      `/api/tournament_registrations/${registration.id}`,
       {headers: {Authorization: `Bearer ${token}`}}
     );
 
