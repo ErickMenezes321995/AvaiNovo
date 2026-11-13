@@ -1,3 +1,4 @@
+import { apiFetch } from '../../API';
 import React, { useState } from 'react';
 import {
   Box,
@@ -8,10 +9,10 @@ import {
   Radio,
   RadioGroup,
   Stack,
+  VStack,
   Input,
   Text,
   Image,
-  Divider,
   useToast,
   Spinner,
   Flex,
@@ -22,10 +23,9 @@ import {
 } from '@chakra-ui/react';
 import { AddIcon, DeleteIcon } from '@chakra-ui/icons';
 import { motion } from 'framer-motion';
-import { FiUpload } from "react-icons/fi";
+import { FiUpload, FiUser, FiUsers } from "react-icons/fi";
 import Logo from '../../assets/logo-avai-256.png';
 import Fundo from '../../assets/fundo.png';
-import Loading from '../../assets/ps5.png';
 
 
 type TipoCadastro = 'individual' | 'time';
@@ -68,10 +68,26 @@ export default function CadastroPage() {
     'Destiny 2: Competitivo',
   ];
 
-  // Cores conforme original
-  const primaryBlue = '#003399';
-  const lightBlue = '#092b5a';
-  const blueAccent = '#1976d2';
+  const navy = '#10233F';
+  const accent = '#FFD84D';
+  const inputStyles = {
+    h: '48px',
+    minH: '48px',
+    px: 4,
+    bg: 'rgba(255, 255, 255, 0.07)',
+    color: 'white',
+    border: '1px solid rgba(255, 255, 255, 0.17)',
+    borderRadius: '11px',
+    lineHeight: 'normal',
+    _placeholder: { color: 'whiteAlpha.500' },
+    _hover: { borderColor: 'rgba(255, 255, 255, 0.30)' },
+    _focus: {
+      borderColor: accent,
+      boxShadow: '0 0 0 1px #FFD84D',
+      bg: 'rgba(255, 255, 255, 0.09)',
+    },
+    transition: 'all 180ms ease',
+  };
 
   /*-------teste------*/
 
@@ -110,18 +126,14 @@ export default function CadastroPage() {
   };
 
   const handleTipoCadastroChange = (value: TipoCadastro) => {
-    setIsLoading(true);
     setTipoCadastro(value);
-    setTimeout(() => {
-      setIsLoading(false);
-    }, 500);
   };
 
   const handleEnviar = async () => {
     setIsLoading(true);
 
     try {
-      const response = await fetch('/api/cadastro', {
+      const response = await apiFetch('/api/cadastro', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -180,383 +192,547 @@ export default function CadastroPage() {
   
 
   return (
-    <Box  minH="100vh"
-      bgImage={`url(${Fundo})`}
-      bgSize="cover"
-      bgPosition="center" >
-
-    <Container
-      maxW="container.md"
+    <Box
+      as="main"
       minH="100vh"
-      py={10}
+      w="100%"
+      bgImage={"linear-gradient(115deg, rgba(3, 15, 35, 0.62), rgba(3, 23, 50, 0.34)), url(" + Fundo + ")"}
+      bgSize="cover"
+      bgPosition="center"
       display="flex"
       alignItems="center"
       justifyContent="center"
-      bg='transparent'    >
-      <motion.div
-        initial="hidden"
-        animate="visible"
-        variants={containerVariants}
-        style={{ width: '100%' }}
+      px={{ base: 4, sm: 6 }}
+      py={{ base: 5, md: 6 }}
+      boxSizing="border-box"
+      marginTop="24px"
+    >
+      <Container
+        maxW="container.md"
+        minH="100vh"
+        py={{ base: 5, md: 6 }}
+        px={0}
+        display="flex"
+        alignItems="center"
+        justifyContent="center"
       >
-        <Box
-          bg="rgba(0, 0, 0, 0.6)"
-          borderRadius="lg"
-          boxShadow="xl"
-          px={{ base: 4, md: 8 }}
-          py={10}
-          mx="auto"
-          maxW="600px"
+        <motion.div
+          initial="hidden"
+          animate="visible"
+          variants={containerVariants}
+          style={{ width: '100%', minWidth: 0 }}
         >
-          <Box mb={6} textAlign="center">
-            <Image
-              src={Logo}
-              alt="Logo Avaí"
-              boxSize="80px"
-              mx="auto"
-              mb={4}
-             // animation={isLoading ? 'spin 1.5s linear infinite' : undefined}
-              //sx={{
-               // '@keyframes spin': {
-                //  from: { transform: 'rotate(0deg)' },
-                //  to: { transform: 'rotate(360deg)' },
-              // },
-            //  }}
-            />
-            <Text
-              as="h1"
-              fontFamily="'Oswald', sans-serif"
-              fontWeight="700"
-              fontSize="3xl"
-              color={primaryBlue}
-              letterSpacing="wider"
-              mb={6}
-            >
-              Cadastro para Campeonato Gamer
-            </Text>
-          </Box>
-
-          <FormControl mb={6}>
-            <FormLabel
-              fontWeight="600"
-              fontSize="lg"
-              color="gray.600"
-              mb={2}
-            >
-              Tipo de Cadastro
-            </FormLabel>
-            <RadioGroup
-              onChange={(val) => handleTipoCadastroChange(val as TipoCadastro)}
-              value={tipoCadastro}
-              name="tipo-cadastro"
-            >
-              <Stack direction="row" spacing={8}>
-                <Radio value="individual" colorScheme="blue">
-                  Individual
-                </Radio>
-                <Radio value="time" colorScheme="blue">
-                  Grupo
-                </Radio>
-              </Stack>
-            </RadioGroup>
-          </FormControl>
-
-          {isLoading && (
-            <Flex
-              position="fixed"
-              top={0}
-              left={0}
-              width="100vw"
-              height="100vh"
-              bg="rgba(0, 0, 0, 0.6)"
-              zIndex={1000}
-              alignItems="center"
-              justifyContent="center"
-              flexDirection="column"
-            >
+          <Box
+            w="100%"
+            minW={0}
+            maxW="680px"
+            mx="auto"
+            boxSizing="border-box"
+            bg="rgba(4, 20, 45, 0.91)"
+            color="white"
+            border="1px solid rgba(255, 255, 255, 0.15)"
+            borderRadius="18px"
+            p={{ base: 5, sm: 6, md: 8 }}
+            boxShadow="0 24px 70px rgba(0, 10, 28, 0.48)"
+            backdropFilter="blur(12px)"
+          >
+            <Box mb={{ base: 5, md: 6 }} textAlign="center">
               <Image
-                src={Loading}
-                alt="Logo Avaí"
-                boxSize="100px"
-                animation="spin 1.5s linear infinite"
-                sx={{
-                  '@keyframes spin': {
-                    from: { transform: 'rotate(0deg)' },
-                    to: { transform: 'rotate(360deg)' },
-                  },
-                }}
+                src={Logo}
+                alt="Escudo do Avaí Sport Clube"
+                w={16}
+                h={16}
+                objectFit="contain"
+                mx="auto"
+                mb={3}
+                filter="drop-shadow(0 5px 12px rgba(0, 0, 0, 0.22))"
               />
-            </Flex>
-          )}
+              <Text
+                as="h1"
+                fontSize={{ base: '2xl', sm: '3xl' }}
+                lineHeight="1.15"
+                fontWeight="800"
+                letterSpacing="-0.025em"
+              >
+                Cadastro para Campeonato Gamer
+              </Text>
+              <Text mt={2} color="whiteAlpha.700" fontSize="sm">
+                Crie sua conta para participar das competições
+              </Text>
+            </Box>
 
-          <Grid templateColumns={{ base: '1fr', md: '1fr 1fr' }} gap={6} mb={6}>
-            <Input
-              placeholder="Primeiro Nome"
-              color="white"
-              value={primeiroNome}
-              onChange={(e) => setPrimeiroNome(e.target.value)}
-              focusBorderColor={primaryBlue}
-            />
-            <Input
-              placeholder="Sobrenome"
-              color="white"
-              value={sobrenome}
-              onChange={(e) => setSobrenome(e.target.value)}
-              focusBorderColor={primaryBlue}
-            />
-          </Grid>
-
-          <Box mb={6}>
-            <Input
-              placeholder="E-mail"
-              color="white"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              focusBorderColor={primaryBlue}
-            />
-          </Box>
-
-          <Divider mb={6} />
-
-             <Box mb={6}>
-                <Input
-                  placeholder="Nome do Time"
-                  color="white"
-                  value={nomeTime}
-                  onChange={(e) => setNomeTime(e.target.value)}
-                  focusBorderColor={primaryBlue}
-                />
+            <VStack align="stretch" spacing={{ base: 4, md: 5 }}>
+              <Box>
+                <FormLabel
+                  id="tipo-cadastro-label"
+                  mb={2}
+                  color="whiteAlpha.800"
+                  fontSize="sm"
+                  fontWeight="700"
+                >
+                  Tipo de cadastro
+                </FormLabel>
+                <RadioGroup
+                  onChange={(val) => handleTipoCadastroChange(val as TipoCadastro)}
+                  value={tipoCadastro}
+                  name="tipo-cadastro"
+                  aria-labelledby="tipo-cadastro-label"
+                >
+                  <Flex
+                    p={1}
+                    h="48px"
+                    bg="#081B35"
+                    border="1px solid rgba(255, 255, 255, 0.10)"
+                    borderRadius="13px"
+                    gap={1}
+                  >
+                    <Radio
+                      value="individual"
+                      flex="1"
+                      minW={0}
+                      h="100%"
+                      mx={0}
+                      px={2}
+                      py={0}
+                      justifyContent="center"
+                      borderRadius="9px"
+                      bg={tipoCadastro === 'individual' ? accent : 'transparent'}
+                      color={tipoCadastro === 'individual' ? navy : 'whiteAlpha.800'}
+                      fontWeight="700"
+                      _hover={{
+                        bg: tipoCadastro === 'individual' ? '#FFE277' : 'whiteAlpha.100',
+                      }}
+                      _focusWithin={{ boxShadow: '0 0 0 2px #FFE277' }}
+                      sx={{
+                        '.chakra-radio__control': { display: 'none' },
+                        '.chakra-radio__label': { marginInlineStart: 0 },
+                      }}
+                    >
+                      <Flex as="span" align="center" justify="center" gap={2} lineHeight="normal">
+                        <Icon as={FiUser} aria-hidden="true" />
+                        Individual
+                      </Flex>
+                    </Radio>
+                    <Radio
+                      value="time"
+                      flex="1"
+                      minW={0}
+                      h="100%"
+                      mx={0}
+                      px={2}
+                      py={0}
+                      justifyContent="center"
+                      borderRadius="9px"
+                      bg={tipoCadastro === 'time' ? accent : 'transparent'}
+                      color={tipoCadastro === 'time' ? navy : 'whiteAlpha.800'}
+                      fontWeight="700"
+                      _hover={{
+                        bg: tipoCadastro === 'time' ? '#FFE277' : 'whiteAlpha.100',
+                      }}
+                      _focusWithin={{ boxShadow: '0 0 0 2px #FFE277' }}
+                      sx={{
+                        '.chakra-radio__control': { display: 'none' },
+                        '.chakra-radio__label': { marginInlineStart: 0 },
+                      }}
+                    >
+                      <Flex as="span" align="center" justify="center" gap={2} lineHeight="normal">
+                        <Icon as={FiUsers} aria-hidden="true" />
+                        Grupo
+                      </Flex>
+                    </Radio>
+                  </Flex>
+                </RadioGroup>
               </Box>
 
-                <Box mb={6}>
-                  <FormLabel fontWeight="600" fontSize="lg" color={primaryBlue}>
-                    Logo do Time
+              <Grid
+                templateColumns={{ base: '1fr', sm: 'repeat(2, minmax(0, 1fr))' }}
+                gap={{ base: 3, sm: 4 }}
+              >
+                <FormControl>
+                  <FormLabel htmlFor="cadastro-primeiro-nome" mb={1} color="whiteAlpha.800" fontSize="sm">
+                    Primeiro Nome
                   </FormLabel>
-
                   <Input
-                    type="file"
-                    accept="image/*"
-                    id="upload-logo-time"
-                    display="none"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) {
-                        setLogoTimeFile(file);
-                        setLogoTimePreview(URL.createObjectURL(file));
-                      }
-                    }}
+                    id="cadastro-primeiro-nome"
+                    placeholder="Seu primeiro nome"
+                    value={primeiroNome}
+                    onChange={(e) => setPrimeiroNome(e.target.value)}
+                    {...inputStyles}
                   />
-                  <Button
-                    as="label"
-                    htmlFor="upload-logo-time"
-                    leftIcon={<FiUpload />}
-                    colorScheme="red"
-                    variant="solid"
-                    size="md"
-                    cursor="pointer"
-                  >
-                     Upload da Logo
-                  </Button>
+                </FormControl>
+                <FormControl>
+                  <FormLabel htmlFor="cadastro-sobrenome" mb={1} color="whiteAlpha.800" fontSize="sm">
+                    Sobrenome
+                  </FormLabel>
+                  <Input
+                    id="cadastro-sobrenome"
+                    placeholder="Seu sobrenome"
+                    value={sobrenome}
+                    onChange={(e) => setSobrenome(e.target.value)}
+                    {...inputStyles}
+                  />
+                </FormControl>
+              </Grid>
+
+              <FormControl>
+                <FormLabel htmlFor="cadastro-email" mb={1} color="whiteAlpha.800" fontSize="sm">
+                  E-mail
+                </FormLabel>
+                <Input
+                  id="cadastro-email"
+                  placeholder="seu@email.com"
+                  type="email"
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  {...inputStyles}
+                />
+              </FormControl>
+
+              <FormControl>
+                <FormLabel htmlFor="cadastro-nome-time" mb={1} color="whiteAlpha.800" fontSize="sm">
+                  Nome do Time
+                </FormLabel>
+                <Input
+                  id="cadastro-nome-time"
+                  placeholder="Nome do seu time"
+                  value={nomeTime}
+                  onChange={(e) => setNomeTime(e.target.value)}
+                  {...inputStyles}
+                />
+              </FormControl>
+
+              <Box>
+                <FormLabel mb={1} color="whiteAlpha.800" fontSize="sm" fontWeight="700">
+                  Logo do Time
+                </FormLabel>
+                <Text mb={3} color="whiteAlpha.600" fontSize="sm">
+                  Selecione uma imagem para identificar a equipe.
+                </Text>
+                <Input
+                  type="file"
+                  accept="image/*"
+                  id="upload-logo-time"
+                  display="none"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) {
+                      setLogoTimeFile(file);
+                      setLogoTimePreview(URL.createObjectURL(file));
+                    }
+                  }}
+                />
+                <Button
+                  as="label"
+                  htmlFor="upload-logo-time"
+                  leftIcon={<Icon as={FiUpload} />}
+                  variant="outline"
+                  h="46px"
+                  px={4}
+                  borderRadius="11px"
+                  borderColor="rgba(255, 255, 255, 0.35)"
+                  color="white"
+                  fontWeight="700"
+                  cursor="pointer"
+                  _hover={{
+                    bg: 'whiteAlpha.100',
+                    borderColor: accent,
+                    color: '#FFE277',
+                  }}
+                  _focusVisible={{ outline: '2px solid #FFE277', outlineOffset: '2px' }}
+                  transition="all 180ms ease"
+                >
+                  Escolher logo
+                </Button>
+
+                {logoTimeFile && (
+                  <Text mt={2} color="whiteAlpha.700" fontSize="sm" noOfLines={1}>
+                    Arquivo: {logoTimeFile.name}
+                  </Text>
+                )}
 
                 {logoTimePreview && (
-                      <Box mt={4} textAlign="center">
-                        <Image
-                          src={logoTimePreview}
-                          alt="Pré-visualização da logo do time"
-                          boxSize="120px"
-                          borderRadius="full"
-                          objectFit="cover"
-                          boxShadow="md"
-                          border="2px solid #003399"
-                          mx="auto"
-                        />
-                        <IconButton
-                          aria-label="Remover logo do time"
-                          icon={<DeleteIcon />}
-                          size="sm"
-                          colorScheme="red"
-                          mt={2}
-                          onClick={() => {
-                            setLogoTimeFile(null);
-                            setLogoTimePreview(null);
-                          }}
-                        />
-                      </Box>
-                    )}
-                </Box>
+                  <Flex
+                    mt={3}
+                    p={3}
+                    align="center"
+                    gap={3}
+                    flexWrap="wrap"
+                    bg="rgba(255, 255, 255, 0.04)"
+                    border="1px solid rgba(255, 255, 255, 0.10)"
+                    borderRadius="12px"
+                  >
+                    <Image
+                      src={logoTimePreview}
+                      alt="Pré-visualização da logo do time"
+                      boxSize="72px"
+                      borderRadius="12px"
+                      objectFit="cover"
+                      border="1px solid rgba(255, 255, 255, 0.18)"
+                    />
+                    <IconButton
+                      aria-label="Remover logo do time"
+                      icon={<DeleteIcon />}
+                      size="sm"
+                      variant="ghost"
+                      color="#FCA5A5"
+                      _hover={{ bg: 'rgba(248, 113, 113, 0.12)' }}
+                      onClick={() => {
+                        setLogoTimeFile(null);
+                        setLogoTimePreview(null);
+                      }}
+                    />
+                  </Flex>
+                )}
+              </Box>
 
-             {tipoCadastro === 'time' && (
-                <>
-                  <Divider mb={6} />
-
-                  <Text fontWeight="600" fontSize="lg" color={primaryBlue} mb={2}>
-                    Jogadores
+              {tipoCadastro === 'time' && (
+                <Box
+                  p={{ base: 4, sm: 5 }}
+                  bg="rgba(255, 255, 255, 0.04)"
+                  border="1px solid rgba(255, 255, 255, 0.11)"
+                  borderRadius="14px"
+                >
+                  <Flex align="center" gap={2} mb={1}>
+                    <Icon as={FiUsers} color={accent} />
+                    <Text fontSize="lg" fontWeight="700">
+                      Jogadores do grupo
+                    </Text>
+                  </Flex>
+                  <Text mb={4} color="whiteAlpha.650" fontSize="sm">
+                    Informe os dados dos integrantes antes de adicioná-los.
                   </Text>
 
-                  <Stack spacing={3} mb={4}>
+                  <Stack spacing={3}>
                     <Input
                       placeholder="Nome Completo"
-                      color="white"
                       value={nomeCompleto}
                       onChange={(e) => setNomeCompleto(e.target.value)}
-                      focusBorderColor={primaryBlue}
+                      {...inputStyles}
                     />
                     <Input
                       placeholder="Telefone"
-                      color="white"
+                      type="tel"
                       value={telefone}
                       onChange={(e) => setTelefone(e.target.value)}
-                      focusBorderColor={primaryBlue}
+                      {...inputStyles}
                     />
-                    <Input
-                      placeholder="CPF"
-                      color="white"
-                      value={cpf}
-                      onChange={(e) => setCpf(e.target.value)}
-                      focusBorderColor={primaryBlue}
-                    />
-                    <Input
-                      placeholder="RG"
-                      color="white"
-                      value={rg}
-                      onChange={(e) => setRg(e.target.value)}
-                      focusBorderColor={primaryBlue}
-                    />
+                    <Grid templateColumns={{ base: '1fr', sm: '1fr 1fr' }} gap={3}>
+                      <Input
+                        placeholder="CPF"
+                        value={cpf}
+                        onChange={(e) => setCpf(e.target.value)}
+                        {...inputStyles}
+                      />
+                      <Input
+                        placeholder="RG"
+                        value={rg}
+                        onChange={(e) => setRg(e.target.value)}
+                        {...inputStyles}
+                      />
+                    </Grid>
                     <Input
                       placeholder="Nick do Jogador"
-                      color="white"
                       value={nick}
                       onChange={(e) => setNick(e.target.value)}
-                      focusBorderColor={primaryBlue}
+                      {...inputStyles}
                     />
-                     <Stack spacing={4}>
-                      <Input
-                        id="upload-foto"
-                        type="file"
-                        accept="image/*"
-                        onChange={(e) => {
-                          if (e.target.files && e.target.files[0]) {
-                            setFoto(URL.createObjectURL(e.target.files[0]));
-                          }
-                        }}
-                        display="none"
-                      />
 
-                     {foto && (
-                        <Box textAlign="center" mt={4}>
-                          <Image
-                            src={foto}
-                            alt="Pré-visualização da foto"
-                            boxSize="150px"
-                            objectFit="cover"
-                            borderRadius="full"
-                            boxShadow="md"
-                            border="2px solid #003399"
-                            mx="auto"
-                          />
-                          <Button
-                            mt={2}
-                            size="sm"
-                            colorScheme="red"
-                            onClick={() => setFoto(null)}
-                          >
-                            Remover foto
-                          </Button>
-                        </Box>
-                      )}
+                    <Input
+                      id="upload-foto"
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => {
+                        if (e.target.files && e.target.files[0]) {
+                          setFoto(URL.createObjectURL(e.target.files[0]));
+                        }
+                      }}
+                      display="none"
+                    />
+
                     <Button
                       as="label"
                       htmlFor="upload-foto"
                       leftIcon={<Icon as={FiUpload} />}
-                      colorScheme="blue"
-                      bg={primaryBlue}
-                      _hover={{ bg: "blue.600" }}
+                      variant="outline"
+                      alignSelf={{ base: 'stretch', sm: 'flex-start' }}
+                      borderColor="rgba(255, 255, 255, 0.30)"
+                      color="whiteAlpha.900"
+                      borderRadius="10px"
                       cursor="pointer"
+                      _hover={{ bg: 'whiteAlpha.100', borderColor: accent, color: '#FFE277' }}
+                      _focusVisible={{ outline: '2px solid #FFE277', outlineOffset: '2px' }}
+                      transition="all 180ms ease"
                     >
-                      Enviar Foto
+                      Enviar foto do jogador
                     </Button>
-                  </Stack>
+
+                    {foto && (
+                      <Flex align="center" gap={3} flexWrap="wrap">
+                        <Image
+                          src={foto}
+                          alt="Pré-visualização da foto"
+                          boxSize="76px"
+                          objectFit="cover"
+                          borderRadius="full"
+                          border="2px solid rgba(255, 216, 77, 0.65)"
+                        />
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          color="whiteAlpha.800"
+                          _hover={{ color: '#FFE277', bg: 'whiteAlpha.100' }}
+                          onClick={() => setFoto(null)}
+                        >
+                          Remover foto
+                        </Button>
+                      </Flex>
+                    )}
+
                     <Button
-                      colorScheme="blue"
                       leftIcon={<AddIcon />}
+                      alignSelf={{ base: 'stretch', sm: 'flex-start' }}
+                      variant="outline"
+                      borderColor="rgba(255, 255, 255, 0.30)"
+                      color="white"
+                      borderRadius="10px"
+                      _hover={{ bg: 'whiteAlpha.100', borderColor: accent, color: '#FFE277' }}
                       onClick={handleAddJogador}
                     >
-                      Adicionar
+                      Adicionar jogador
                     </Button>
                   </Stack>
 
-                  {/* Lista de jogadores */}
-                  <Box mb={4}>
-                    <Stack spacing={3}>
+                  {jogadores.length > 0 && (
+                    <Stack spacing={2} mt={4}>
                       {jogadores.map((jogador, idx) => (
                         <Flex
                           key={idx}
                           justify="space-between"
                           align="center"
-                          bg="gray.100"
+                          gap={3}
+                          bg="rgba(255, 255, 255, 0.06)"
+                          border="1px solid rgba(255, 255, 255, 0.10)"
                           px={3}
                           py={2}
-                          borderRadius="md"
+                          borderRadius="10px"
                         >
-                          <Flex align="center" gap={3}>
+                          <Flex align="center" gap={3} minW={0}>
                             {jogador.foto && (
                               <Image
                                 boxSize="40px"
+                                flexShrink={0}
                                 borderRadius="full"
                                 src={jogador.foto}
                                 alt={jogador.nick}
                               />
                             )}
-                            <Text fontWeight="bold">{jogador.nick}</Text>
+                            <Text fontWeight="600" noOfLines={1}>
+                              {jogador.nick}
+                            </Text>
                           </Flex>
                           <IconButton
                             aria-label="Remover jogador"
                             icon={<DeleteIcon />}
                             size="sm"
-                            colorScheme="red"
+                            flexShrink={0}
+                            variant="ghost"
+                            color="whiteAlpha.700"
+                            _hover={{ color: '#FCA5A5', bg: 'rgba(248, 113, 113, 0.12)' }}
                             onClick={() => handleRemoveJogador(idx)}
                           />
                         </Flex>
                       ))}
                     </Stack>
-                  </Box>
-                </>
+                  )}
+                </Box>
               )}
-          <Box mb={6}>
-            <Text
-              fontWeight="600"
-              fontSize="lg"
-              color={primaryBlue}
-              mb={2}
-            >
-              Jogos em que deseja competir
-            </Text>
-            <Stack spacing={2}>
-              {jogosDisponiveis.map((jogo) => (
-                <Checkbox
-                  key={jogo}
-                  isChecked={jogosSelecionados.includes(jogo)}
-                  onChange={() => handleChangeJogos(jogo)}
-                  colorScheme="blue"
-                >
-                  {jogo}
-                </Checkbox>
-              ))}
-            </Stack>
-          </Box>
 
-         <Button
-            colorScheme="blue"
-            size="lg"
-            width="100%"
-            onClick={handleEnviar}
-          >
-            Enviar
-          </Button>
-        </Box>
-      </motion.div>
-    </Container>
+              <Box>
+                <Text as="h2" mb={2} color="whiteAlpha.900" fontSize="md" fontWeight="700">
+                  Jogos em que deseja competir
+                </Text>
+                <Grid
+                  templateColumns={{ base: '1fr', sm: 'repeat(2, minmax(0, 1fr))' }}
+                  gap={2}
+                >
+                  {jogosDisponiveis.map((jogo) => (
+                    <Box
+                      key={jogo}
+                      px={3}
+                      py={2.5}
+                      bg="rgba(255, 255, 255, 0.045)"
+                      border="1px solid rgba(255, 255, 255, 0.10)"
+                      borderRadius="10px"
+                      transition="all 180ms ease"
+                      _hover={{ bg: 'rgba(255, 255, 255, 0.08)', borderColor: 'rgba(255, 216, 77, 0.4)' }}
+                    >
+                      <Checkbox
+                        isChecked={jogosSelecionados.includes(jogo)}
+                        onChange={() => handleChangeJogos(jogo)}
+                        colorScheme="yellow"
+                        color="whiteAlpha.900"
+                        alignItems="center"
+                        sx={{ '.chakra-checkbox__label': { marginInlineStart: '10px' } }}
+                        _focusWithin={{ boxShadow: '0 0 0 2px rgba(255, 216, 77, 0.55)' }}
+                      >
+                        {jogo}
+                      </Checkbox>
+                    </Box>
+                  ))}
+                </Grid>
+              </Box>
+
+              <Button
+                type="button"
+                h="48px"
+                minH="48px"
+                w="100%"
+                borderRadius="11px"
+                bg={accent}
+                color={navy}
+                fontWeight="800"
+                letterSpacing="0.01em"
+                isDisabled={isLoading}
+                onClick={handleEnviar}
+                boxShadow="0 8px 20px rgba(255, 216, 77, 0.16)"
+                _hover={{
+                  bg: '#FFE277',
+                  boxShadow: '0 10px 24px rgba(255, 216, 77, 0.23)',
+                  transform: 'translateY(-1px)',
+                  _disabled: { transform: 'none', bg: accent },
+                }}
+                _active={{ transform: 'translateY(0)' }}
+                _focusVisible={{ outline: '2px solid #FFE277', outlineOffset: '2px' }}
+                transition="all 180ms ease"
+              >
+                Criar cadastro
+              </Button>
+            </VStack>
+
+            {isLoading && (
+              <Flex
+                position="fixed"
+                inset={0}
+                w="100vw"
+                h="100vh"
+                bg="rgba(3, 15, 35, 0.78)"
+                backdropFilter="blur(4px)"
+                zIndex={1000}
+                align="center"
+                justify="center"
+                direction="column"
+                px={4}
+              >
+                <Spinner thickness="3px" speed="0.7s" color={accent} size="xl" />
+                <Text mt={4} color="white" fontWeight="600">
+                  Processando cadastro...
+                </Text>
+              </Flex>
+            )}
+          </Box>
+        </motion.div>
+      </Container>
     </Box>
   );
 }

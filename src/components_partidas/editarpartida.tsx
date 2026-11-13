@@ -16,7 +16,7 @@ import {
   HStack,
   Textarea,
 } from "@chakra-ui/react";
-import axios from "axios";
+import { api } from '../API';
 
 interface Match {
   id: number;
@@ -83,12 +83,12 @@ const EditarPartida: React.FC<EditarPartidaProps> = ({
       try {
         const token = localStorage.getItem("token");
         const [roundsRes, tournamentsRes] = await Promise.all([
-          axios.get("https://app-esports-hub-api.onrender.com/api/rounds", {
+          api.get("/api/rounds", {
             headers: {
               Authorization: `Bearer ${token}`,
             },
           }),
-          axios.get("https://app-esports-hub-api.onrender.com/api/tournaments", {
+          api.get("/api/tournaments", {
             headers: {
               Authorization: `Bearer ${token}`,
             },
@@ -125,8 +125,8 @@ const EditarPartida: React.FC<EditarPartidaProps> = ({
     const updatedMatch = { ...formData, winner_team_id };
 
     try {
-      const response = await axios.put(
-        `https://app-esports-hub-api.onrender.com/api/matches/${formData.id}`,
+      const response = await api.put(
+        `/api/matches/${formData.id}`,
         updatedMatch,
           {headers: {Authorization: `Bearer ${localStorage.getItem("token")}`}}
       );
@@ -144,7 +144,7 @@ const EditarPartida: React.FC<EditarPartidaProps> = ({
     setDeleting(true);
     try {
       const token = localStorage.getItem("token");
-      await axios.delete(`https://app-esports-hub-api.onrender.com/api/matches/${formData.id}`, {
+      await api.delete(`/api/matches/${formData.id}`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },

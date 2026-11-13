@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from "react";
-import axios from "axios";
+import { api } from '../../API';
 import {
   Heading,
   Table,
@@ -78,8 +78,8 @@ const fetchUsers = async () => {
 
     console.log("TOKEN:", token);
 
-    const response = await axios.get<Player[]>(
-      "https://app-esports-hub-api.onrender.com/users",
+    const response = await api.get<Player[]>(
+      "/users",
       {
         headers: {
           Authorization: `Bearer ${token}`,

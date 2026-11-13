@@ -23,7 +23,7 @@ import {
 import Sidebar from "../../components_times/sidebarTimes/SidebarTimes";
 import ModalNovaRodada from "../../components_rodada/novarodada";
 import ModalEditarRodada from "../../components_rodada/editarodada";
-import axios from "axios";
+import { api } from '../../API';
 import { useParams, Link as RouterLink } from "react-router-dom";
 
 interface Tournament {
@@ -84,13 +84,13 @@ const Rodadas: React.FC = () => {
     try {
       const token = localStorage.getItem("token");
       const [tournamentRes, rodadasRes, teamsRes] = await Promise.all([
-        axios.get<Tournament[]>(`https://app-esports-hub-api.onrender.com/api/tournaments?tournament_id=${tournamentId}`,
+        api.get<Tournament[]>(`/api/tournaments?tournament_id=${tournamentId}`,
           {headers: {Authorization: `Bearer ${token}`}}
         ),
-        axios.get<Rodada[]>(`https://app-esports-hub-api.onrender.com/api/rounds?tournament_id=${tournamentId}`, {
+        api.get<Rodada[]>(`/api/rounds?tournament_id=${tournamentId}`, {
           headers: {Authorization: `Bearer ${token}`}
         }),
-        axios.get<Team[]>(`https://app-esports-hub-api.onrender.com/api/team`, {
+        api.get<Team[]>(`/api/team`, {
           headers: {Authorization: `Bearer ${token}`}
         }),
       ]);
@@ -139,8 +139,8 @@ const Rodadas: React.FC = () => {
 
     try {
       const token = localStorage.getItem("token");
-      const response = await axios.get<Match[]>(
-        `https://app-esports-hub-api.onrender.com/api/matches?round_id=${rodada.id}`,
+      const response = await api.get<Match[]>(
+        `/api/matches?round_id=${rodada.id}`,
         { headers: { Authorization: `Bearer ${token}` } }
       );
       const matches = Array.isArray(response.data) ? response.data : [];

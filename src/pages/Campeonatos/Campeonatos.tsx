@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import axios from "axios";
+import { api } from '../../API';
 import {
   Badge,
   Box,
@@ -18,8 +18,6 @@ import {
 } from "@chakra-ui/react";
 import { FiAward, FiCalendar, FiChevronRight, FiMonitor, FiRadio } from "react-icons/fi";
 import { Link as RouterLink } from "react-router-dom";
-
-const API_URL = "https://app-esports-hub-api.onrender.com/api";
 
 interface Tournament {
   id: number;
@@ -73,7 +71,7 @@ const formatDate = (value?: string) => {
 
 const fetchApiData = async <T,>(path: string): Promise<T[]> => {
   const token = localStorage.getItem("token");
-  const response = await axios.get<T[]>(`${API_URL}/${path}`, {
+  const response = await api.get<T[]>(`/api/${path}`, {
     headers: token ? { Authorization: `Bearer ${token}` } : undefined,
   });
   return response.data;

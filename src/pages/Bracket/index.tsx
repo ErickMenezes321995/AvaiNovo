@@ -1,3 +1,4 @@
+import { apiFetch } from '../../API';
 import React, { useEffect, useState } from "react";
 import {
   Alert,
@@ -833,7 +834,7 @@ const Bracket: React.FC = () => {
     let cancelled = false;
 
     const fetchJson = async (url: string): Promise<unknown> => {
-      const response = await fetch(url);
+      const response = await apiFetch(url);
       if (!response.ok) throw new Error("Falha ao consultar " + url);
       return response.json();
     };
@@ -849,7 +850,7 @@ const Bracket: React.FC = () => {
       setLoadError("");
 
       try {
-        const apiRoot = "https://app-esports-hub-api.onrender.com/api/";
+        const apiRoot = "/api/";
         const [
           roundResponse,
           teamResponse,

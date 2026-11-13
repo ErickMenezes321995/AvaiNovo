@@ -1,3 +1,4 @@
+import { apiFetch } from '../../API';
 import {
   Avatar,
   Button,
@@ -47,7 +48,7 @@ const StoreAndAuthButton = () => {
       setIsFetchingName(true);
       
       const token = localStorage.getItem("token");
-      const response = await fetch('https://app-esports-hub-api.onrender.com/api/players', {
+      const response = await apiFetch('/api/players', {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
             

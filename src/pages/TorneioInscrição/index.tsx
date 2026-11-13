@@ -19,7 +19,7 @@ import {
   Image,
 } from "@chakra-ui/react";
 import { useEffect, useState } from "react";
-import axios from "axios";
+import { api } from '../../API';
 import Sidebar from "../../components_times/sidebarTimes/SidebarTimes";
 import { RegisterTeamModal } from "../../components_torneio/modalTorneio/criartorneio";
 import { EditRegistrationModal } from "../../components_torneio/modalTorneio/editRegistrationModal";
@@ -91,16 +91,16 @@ const fetchData = async () => {
   try {
     const token = localStorage.getItem("token");
     const [regsRes, teamsRes, tourRes, playersRes] = await Promise.all([
-      axios.get<Registration[]>(`https://app-esports-hub-api.onrender.com/api/tournament_registrations?tournament_id=${tournamentId}`,
+      api.get<Registration[]>(`/api/tournament_registrations?tournament_id=${tournamentId}`,
         {headers: { Authorization: `Bearer ${token}`}}
       ),
-      axios.get<Team[]>(`https://app-esports-hub-api.onrender.com/api/team`,
+      api.get<Team[]>(`/api/team`,
         {headers: { Authorization: `Bearer ${token}`}}
       ),
-      axios.get<Tournament[]>(`https://app-esports-hub-api.onrender.com/api/tournaments?tournament_id=${tournamentId}`,
+      api.get<Tournament[]>(`/api/tournaments?tournament_id=${tournamentId}`,
         {headers: { Authorization: `Bearer ${token}`}}
       ),
-      axios.get<Player[]>(`https://app-esports-hub-api.onrender.com/api/gamer`,
+      api.get<Player[]>(`/api/gamer`,
         {headers: { Authorization: `Bearer ${token}`}}
       ),
     ]);

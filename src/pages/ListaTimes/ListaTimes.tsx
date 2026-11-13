@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from "react";
-import axios, { AxiosError } from "axios";
+import { api, isAxiosError } from '../../API';
 import {
   Heading,
   Table,
@@ -91,7 +91,7 @@ import { PlayerManagementModal } from "../../components_times/AddPlayerToTeamMod
          const token = localStorage.getItem("token");
           const fetchUsers = async () => {
             try {
-              const response = await axios.get("https://app-esports-hub-api.onrender.com/api/team", {
+              const response = await api.get("/api/team", {
                 headers: {
                   "Authorization": `Bearer ${token}`
                 }
@@ -135,8 +135,8 @@ import { PlayerManagementModal } from "../../components_times/AddPlayerToTeamMod
 
           try {
             const token = localStorage.getItem("token");
-            const response = await axios.post<{ id: number; name: string; logo: string; captain_id: number; active: boolean }>(
-              "https://app-esports-hub-api.onrender.com/api/team",
+            const response = await api.post<{ id: number; name: string; logo: string; captain_id: number; active: boolean }>(
+              "/api/team",
               cleanPayload,
               {
                 headers: {
@@ -166,7 +166,7 @@ import { PlayerManagementModal } from "../../components_times/AddPlayerToTeamMod
 
             onAddClose();
           } catch (error: unknown) {
-            if (axios.isAxiosError(error)) {
+            if (isAxiosError(error)) {
               console.error("Erro ao adicionar Time:", error);
 
               toast({
@@ -220,7 +220,7 @@ import { PlayerManagementModal } from "../../components_times/AddPlayerToTeamMod
     // Chama a rota interna do Next.js
      const token = localStorage.getItem("token");
      console.log("TOKEN:", token);
-    const response = await axios.put(`https://app-esports-hub-api.onrender.com/api/team/${id}`, cleanPayload, {
+    const response = await api.put(`/api/team/${id}`, cleanPayload, {
       headers: {
         "Content-Type": "application/json",
         "Authorization": `Bearer ${token}`
@@ -242,7 +242,7 @@ import { PlayerManagementModal } from "../../components_times/AddPlayerToTeamMod
       isClosable: true,
     });
   } catch (error: unknown) {
-    if (axios.isAxiosError(error)) {
+    if (isAxiosError(error)) {
       console.error("Erro ao salvar Time:", error);
     } else {
       console.error("Erro desconhecido:", error);
@@ -266,7 +266,7 @@ import { PlayerManagementModal } from "../../components_times/AddPlayerToTeamMod
 
   try {
     const token = localStorage.getItem("token");
-    await axios.delete(`https://app-esports-hub-api.onrender.com/api/team/${selectedPlayer.id}`, {
+    await api.delete(`/api/team/${selectedPlayer.id}`, {
       headers: {
         "Content-Type": "application/json",
         "Authorization": `Bearer ${token}`
@@ -286,7 +286,7 @@ import { PlayerManagementModal } from "../../components_times/AddPlayerToTeamMod
       isClosable: true,
     });
   } catch (error: unknown) {
-    if (axios.isAxiosError(error)) {
+    if (isAxiosError(error)) {
       console.error("Erro ao deletar Time:", error);
     } else {
       console.error("Erro desconhecido:", error);
@@ -295,7 +295,7 @@ import { PlayerManagementModal } from "../../components_times/AddPlayerToTeamMod
     toast({
       title: "Erro ao deletar",
       description:
-        axios.isAxiosError(error) && error.response?.status === 409
+        isAxiosError(error) && error.response?.status === 409
           ? "Conflito ao deletar Time (referência cruzada)."
           : "Ocorreu um problema ao remover o Time.",
       status: "error",

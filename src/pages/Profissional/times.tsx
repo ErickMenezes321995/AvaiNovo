@@ -38,7 +38,7 @@ import {
 } from "react-icons/fa";
 import { GiSoccerKick } from "react-icons/gi";
 import { useNavigate } from "react-router-dom";
-import axios from "axios";
+import { api } from '../../API';
 
 interface Player {
   id: number;
@@ -88,8 +88,8 @@ const TeamsPage: FC = () => {
       try {
         // Buscar times
         const [teamsResponse, playersResponse] = await Promise.all([
-          axios.get("https://app-esports-hub-api.onrender.com/api/team"),
-          axios.get("https://app-esports-hub-api.onrender.com/api/gamer")
+          api.get("/api/team"),
+          api.get("/api/gamer")
         ]);
 
         setTeams(teamsResponse.data);

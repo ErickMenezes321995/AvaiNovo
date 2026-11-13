@@ -14,7 +14,7 @@ import {
 import { FaClipboardList, FaCalendarAlt, FaFutbol, FaTrophy } from "react-icons/fa";
 import Sidebar from "../../components_times/sidebarTimes/SidebarTimes";
 import { useParams, Link as RouterLink } from "react-router-dom";
-import axios from "axios";
+import { api } from '../../API';
 
 interface Tournament {
   id: number;
@@ -60,27 +60,17 @@ const Classificacao: React.FC = () => {
   const [teams, setTeams] = useState<Team[]>([]);
   const [matches, setMatches] = useState<Match[]>([]);
   const [loading, setLoading] = useState(false);
-
-  const apiKey =
-    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlrc2dnenpndm5vY3V3em1keWRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDc4NDEwNTYsImV4cCI6MjA2MzQxNzA1Nn0.Ulj2yhrvJarDkCEK4zONq2N8z75tyf6ZcRf8K959H3Q";
-  const headers = {
-    Authorization: `Bearer ${localStorage.getItem("token")}`,
-            apikey: apiKey,
-    "Content-Type": "application/json",
-    Prefer: "return=representation",
-  };
-
- useEffect(() => {
+  useEffect(() => {
   const fetchData = async () => {
     setLoading(true);
     try {
       const [tournamentRes, teamsRes, matchesRes] = await Promise.all([
         // rota interna para buscar torneio
-        axios.get<Tournament[]>(`https://app-esports-hub-api.onrender.com/api/tournaments?tournament_id=${tournamentId}`),
+        api.get<Tournament[]>(`/api/tournaments?tournament_id=${tournamentId}`),
         // rota interna para buscar times
-        axios.get<Team[]>(`https://app-esports-hub-api.onrender.com/api/team`),
+        api.get<Team[]>(`/api/team`),
         // rota interna para buscar partidas
-        axios.get<Match[]>(`https://app-esports-hub-api.onrender.com/api/matches?tournament_id=${tournamentId}`),
+        api.get<Match[]>(`/api/matches?tournament_id=${tournamentId}`),
       ]);
 
       // Ajuste para manter compatibilidade com arrays

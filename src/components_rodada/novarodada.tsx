@@ -1,3 +1,4 @@
+import { apiFetch } from '../API';
 import React from "react";
 import {
   Modal,
@@ -60,7 +61,7 @@ const ModalNovaRodada: React.FC<ModalNovaRodadaProps> = ({
   };
 
   try {
-    const response = await fetch("https://app-esports-hub-api.onrender.com/api/rounds", {
+    const response = await apiFetch("/api/rounds", {
       method: "Post",
       headers: {
         Authorization: `Bearer ${localStorage.getItem("token")}`,

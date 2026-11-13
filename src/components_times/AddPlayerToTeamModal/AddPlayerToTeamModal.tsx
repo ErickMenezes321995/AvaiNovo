@@ -1,3 +1,4 @@
+import { api } from '../../API';
 import {
   Modal,
   ModalOverlay,
@@ -28,6 +29,13 @@ interface Player {
 
 interface AssignedPlayer {
   player: Player;
+  membershipId: number;
+}
+
+interface TeamMembership {
+  id: number;
+  player_id?: number;
+  playerId?: number;
 }
 
 interface Team {
@@ -57,21 +65,8 @@ const AssignPlayerToTeamModal: React.FC<AssignPlayerModalProps> = ({
   useEffect(() => {
     const fetchTeamInfo = async () => {
       try {
-        const res = await fetch(
-          `https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/teams?id=eq.${teamId}`,
-          {
-            headers: {
-              Authorization: `Bearer ${localStorage.getItem("token")}`,
-            apikey:
-                "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlrc2dnenpndm5vY3V3em1keWRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDc4NDEwNTYsImV4cCI6MjA2MzQxNzA1Nn0.Ulj2yhrvJarDkCEK4zONq2N8z75tyf6ZcRf8K959H3Q",
-              "Content-Type": "application/json",
-            },
-          }
-        );
-        const data = await res.json();
-        if (data.length > 0) {
-          setTeamInfo(data[0]);
-        }
+        const { data } = await api.get<Team[]>("/api/team");
+        setTeamInfo(data.find((team) => team.id === teamId) ?? null);
       } catch (error) {
         console.error("Erro ao buscar dados do time:", error);
       }
@@ -79,38 +74,23 @@ const AssignPlayerToTeamModal: React.FC<AssignPlayerModalProps> = ({
 
     const fetchAssignedPlayers = async () => {
       try {
-        const resMemberships = await fetch(
-          `https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/team_memberships?team_id=eq.${teamId}`,
-          {
-            headers: {
-              Authorization: `Bearer ${localStorage.getItem("token")}`,
-            apikey:
-                "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlrc2dnenpndm5vY3V3em1keWRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDc4NDEwNTYsImV4cCI6MjA2MzQxNzA1Nn0.Ulj2yhrvJarDkCEK4zONq2N8z75tyf6ZcRf8K959H3Q",
-              "Content-Type": "application/json",
-            },
-          }
+        const { data: memberships } = await api.get<TeamMembership[]>(
+          "/api/team_memberships",
+          { params: { team_id: teamId } }
         );
-        const memberships = await resMemberships.json();
-        const playerIds = memberships.map((m: any) => m.player_id);
 
-        if (playerIds.length === 0) {
+        if (memberships.length === 0) {
           setAssignedPlayers([]);
           return;
         }
 
-        const resPlayers = await fetch(
-          `https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/players?id=in.(${playerIds.join(",")})`,
-          {
-            headers: {
-              Authorization: `Bearer ${localStorage.getItem("token")}`,
-            apikey:
-                "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlrc2dnenpndm5vY3V3em1keWRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDc4NDEwNTYsImV4cCI6MjA2MzQxNzA1Nn0.Ulj2yhrvJarDkCEK4zONq2N8z75tyf6ZcRf8K959H3Q",
-              "Content-Type": "application/json",
-            },
-          }
-        );
-        const playersData = await resPlayers.json();
-        setAssignedPlayers(playersData.map((player: Player) => ({ player })));
+        const { data: players } = await api.get<Player[]>("/api/gamer");
+        const assigned = memberships.flatMap((membership) => {
+          const playerId = membership.player_id ?? membership.playerId;
+          const player = players.find((item) => item.id === Number(playerId));
+          return player ? [{ player, membershipId: membership.id }] : [];
+        });
+        setAssignedPlayers(assigned);
       } catch (err) {
         toast({
           title: "Erro ao buscar jogadores",
@@ -129,22 +109,17 @@ const AssignPlayerToTeamModal: React.FC<AssignPlayerModalProps> = ({
 
   const handleRemovePlayer = async (playerId: number) => {
     try {
-      await fetch(
-        `https://yksggzzgvnocuwzmdyda.supabase.co/rest/v1/team_memberships?player_id=eq.${playerId}&team_id=eq.${teamId}`,
-        {
-          method: "DELETE",
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-            apikey:
-              "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlrc2dnenpndm5vY3V3em1keWRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDc4NDEwNTYsImV4cCI6MjA2MzQxNzA1Nn0.Ulj2yhrvJarDkCEK4zONq2N8z75tyf6ZcRf8K959H3Q",
-            "Content-Type": "application/json",
-            Prefer: "return=minimal",
-          },
-        }
+      const assignedPlayer = assignedPlayers.find(
+        (item) => item.player.id === playerId
+      );
+      if (!assignedPlayer) return;
+
+      await api.delete(
+        "/api/team_memberships/" + assignedPlayer.membershipId
       );
 
       setAssignedPlayers((prev) =>
-        prev.filter((ap) => ap.player.id !== playerId)
+        prev.filter((item) => item.player.id !== playerId)
       );
 
       toast({
@@ -162,7 +137,6 @@ const AssignPlayerToTeamModal: React.FC<AssignPlayerModalProps> = ({
       });
     }
   };
-
   return (
     <Modal isOpen={isOpen} onClose={onClose} size="md" isCentered>
       <ModalOverlay bg="blackAlpha.600" backdropFilter="blur(6px)" />

@@ -1,121 +1,160 @@
-import React, { useState, ChangeEvent, useContext } from 'react';
+import { apiFetch } from '../../API';
+import React, { FormEvent, useContext, useState } from 'react';
 import {
   Box,
   Button,
+  Flex,
+  FormControl,
+  FormLabel,
+  Icon,
+  Image,
   Input,
   InputGroup,
+  InputLeftElement,
   InputRightElement,
-  Text,
-  Image,
-  useBreakpointValue,
-  useToast,
   Modal,
-  ModalOverlay,
-  ModalContent,
-  ModalHeader,
   ModalBody,
-  ModalFooter,
   ModalCloseButton,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
+  ModalOverlay,
+  Text,
+  useToast,
   VStack,
 } from '@chakra-ui/react';
 import { ViewIcon, ViewOffIcon } from '@chakra-ui/icons';
+import { FiInfo, FiLock, FiMail, FiShield, FiUser } from 'react-icons/fi';
 import { useNavigate } from 'react-router-dom';
 import AvaiLogo from '../../assets/logo-avai-256.png';
 import fundo from '../../assets/fundo.png';
 import { AuthContext } from '../../Context/AuthContext';
 
-const LoginPage: React.FC = () => {
-  const [email, setEmail] = useState<string>('');
-  const [senha, setSenha] = useState<string>('');
-  const [showPassword, setShowPassword] = useState<boolean>(false);
-  const [isLoading, setIsLoading] = useState<boolean>(false);
+type AccessRole = 'player' | 'admin';
 
-  const [isResetOpen, setIsResetOpen] = useState<boolean>(false);
-  const [emailReset, setEmailReset] = useState<string>('');
-  const [resetMessage, setResetMessage] = useState<string>('');
-  const [resetLoading, setResetLoading] = useState<boolean>(false);
+interface JwtPayload {
+  role?: string;
+  exp?: number;
+}
+
+const readTokenPayload = (token: string): JwtPayload => {
+  const tokenPayload = token.split('.')[1];
+  if (!tokenPayload) {
+    throw new Error('Token não retornado em um formato válido.');
+  }
+
+  const base64 = tokenPayload.replace(/-/g, '+').replace(/_/g, '/');
+  const paddedBase64 = base64.padEnd(Math.ceil(base64.length / 4) * 4, '=');
+  const jsonPayload = decodeURIComponent(
+    atob(paddedBase64)
+      .split('')
+      .map((character) => `%${(`00${character.charCodeAt(0).toString(16)}`).slice(-2)}`)
+      .join(''),
+  );
+  const payload = JSON.parse(jsonPayload) as JwtPayload;
+
+  if (payload.exp && payload.exp < Math.floor(Date.now() / 1000)) {
+    throw new Error('Sua sessão expirou. Tente entrar novamente.');
+  }
+
+  return payload;
+};
+
+const LoginPage: React.FC = () => {
+  const [email, setEmail] = useState('');
+  const [senha, setSenha] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [accessRole, setAccessRole] = useState<AccessRole>('player');
+  const [accessMessage, setAccessMessage] = useState('');
+
+  const [isResetOpen, setIsResetOpen] = useState(false);
+  const [emailReset, setEmailReset] = useState('');
+  const [resetMessage, setResetMessage] = useState('');
+  const [resetLoading, setResetLoading] = useState(false);
 
   const toast = useToast();
   const navigate = useNavigate();
   const { login } = useContext(AuthContext);
+  const handleLogin = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (isLoading) return;
 
-  const isMobile = useBreakpointValue({ base: true, md: false });
+    setIsLoading(true);
+    setAccessMessage('');
 
-const handleLogin = async () => {
-  setIsLoading(true);
-  setResetMessage('');
+    try {
+      const response = await apiFetch('/auth/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          mail: email,
+          password: senha,
+        }),
+      });
 
-  try {
-    const response = await fetch('https://app-esports-hub-api.onrender.com/auth/login', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        mail: email,
-        password: senha,
-      }),
-    });
+      const data = await response.json().catch(() => ({}));
 
-    const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data?.message || 'E-mail ou senha inválidos.');
+      }
 
-    if (!response.ok) {
-      throw new Error(
-        data?.message || 'Login ou senha inválidos.'
-      );
+      const token = data?.token;
+      if (!token) {
+        throw new Error('O servidor não retornou um token de acesso.');
+      }
+
+      const payload = readTokenPayload(token);
+      const authenticatedRole = payload.role?.toLowerCase().trim();
+
+      if (authenticatedRole !== 'admin' && authenticatedRole !== 'player') {
+        setAccessMessage(
+          'Não foi possível identificar o perfil desta conta. Entre em contato com a equipe do Avaí para verificar seu acesso.',
+        );
+        return;
+      }
+
+      if (authenticatedRole !== accessRole) {
+        const roleName = authenticatedRole === 'admin' ? 'administrador' : 'jogador';
+        const accessName = authenticatedRole === 'admin' ? 'Administrador' : 'Jogador';
+        setAccessMessage(
+          `Esta conta está cadastrada como ${roleName}. Selecione “${accessName}” para continuar.`,
+        );
+        return;
+      }
+
+      localStorage.setItem('token', token);
+      localStorage.setItem('access_token', token);
+      localStorage.setItem('role', authenticatedRole);
+      login(token);
+
+      const redirectionPath = authenticatedRole === 'admin' ? '/usuarios' : '/perfil';
+      navigate(redirectionPath);
+
+      toast({
+        title: 'Login realizado com sucesso',
+        description: 'Você será redirecionado...',
+        status: 'success',
+        duration: 3000,
+        isClosable: true,
+        position: 'top',
+      });
+    } catch (err) {
+      const error = err as Error;
+      toast({
+        title: 'Erro ao entrar',
+        description: error.message || 'Erro inesperado. Tente novamente.',
+        status: 'error',
+        duration: 4000,
+        isClosable: true,
+        position: 'top',
+      });
+    } finally {
+      setIsLoading(false);
     }
-
-    const token = data.token;
-
-    if (!token) {
-      throw new Error('Token não retornado pelo servidor.');
-    }
-
-    const payload = JSON.parse(atob(token.split('.')[1]));
-
-    const role = payload.role?.toLowerCase().trim();
-
-    localStorage.setItem('token', token);
-    localStorage.setItem('access_token', token);
-    localStorage.setItem('role', role);
-
-    login(token);
-
-    const redirectionPath =
-      role === 'admin'
-        ? '/usuarios'
-        : '/painel-noticias';
-
-    navigate(redirectionPath);
-
-    toast({
-      title: 'Login realizado com sucesso',
-      description: 'Você será redirecionado...',
-      status: 'success',
-      duration: 3000,
-      isClosable: true,
-      position: 'top',
-    });
-
-  } catch (err) {
-    const error = err as Error;
-
-    console.error('Erro no login:', error);
-
-    toast({
-      title: 'Erro ao entrar',
-      description: error.message || 'Erro inesperado. Tente novamente.',
-      status: 'error',
-      duration: 4000,
-      isClosable: true,
-      position: 'top',
-    });
-
-  } finally {
-    setIsLoading(false);
-  }
-};
-
+  };
 
   const handleOpenReset = () => {
     setEmailReset('');
@@ -127,7 +166,7 @@ const handleLogin = async () => {
 
   const handleResetPassword = async () => {
     if (!emailReset) {
-      setResetMessage('Por favor, insira seu email.');
+      setResetMessage('Por favor, insira seu e-mail.');
       return;
     }
 
@@ -136,207 +175,517 @@ const handleLogin = async () => {
 
     try {
       await new Promise((res) => setTimeout(res, 1500));
-      setResetMessage('Email de recuperação enviado! Verifique sua caixa de entrada.');
+      setResetMessage('E-mail de recuperação enviado! Verifique sua caixa de entrada.');
     } catch {
-      setResetMessage('Erro ao enviar email. Tente novamente.');
+      setResetMessage('Erro ao enviar e-mail. Tente novamente.');
     }
 
     setResetLoading(false);
   };
 
+  const chooseAccessRole = (role: AccessRole) => {
+    setAccessRole(role);
+    setAccessMessage('');
+  };
+
   return (
     <Box
-      bgImage={`url(${fundo})`}
+      as="main"
+      w="100%"
+      maxW="100vw"
+      minW={0}
+      bgImage={`linear-gradient(115deg, rgba(3, 15, 35, 0.62), rgba(3, 23, 50, 0.34)), url(${fundo})`}
       bgSize="cover"
       bgPos="center"
       minH="100vh"
       display="flex"
       alignItems="center"
       justifyContent="center"
-      p={4}
+      px={{ base: 4, sm: 6 }}
+      py={4}
+      boxSizing="border-box"
       marginTop="24px"
     >
       <Box
-        w={isMobile ? '100%' : 400}
-        bg="rgba(0, 0, 0, 0.7)"
+        w={{ base: '100%', md: '440px' }}
+        minW={0}
+        maxW="440px"
+        flexShrink={1}
+        boxSizing="border-box"
+        bg="rgba(4, 20, 45, 0.91)"
         color="white"
-        borderRadius="md"
-        p={6}
-        boxShadow="lg"
+        border="1px solid rgba(255, 255, 255, 0.15)"
+        borderRadius="18px"
+        p={{ base: 5, sm: 6, md: 6 }}
+        boxShadow="0 24px 70px rgba(0, 10, 28, 0.48)"
+        backdropFilter="blur(12px)"
         textAlign="center"
       >
-        <Image src={AvaiLogo} alt="Avaí SC" mx="auto" w={20} />
-        <Text fontSize="xl" fontWeight="bold" mt={4} mb={6}>
-          LOGIN AVAÍ
+        <Image
+          src={AvaiLogo}
+          alt="Escudo do Avaí Sport Clube"
+          mx="auto"
+          w={16}
+          h={16}
+          objectFit="contain"
+          filter="drop-shadow(0 5px 12px rgba(0, 0, 0, 0.22))"
+        />
+
+        <Text mt={3} fontSize="2xl" lineHeight="1.15" fontWeight="800" letterSpacing="-0.025em">
+          Acesse sua conta
+        </Text>
+        <Text mt={2} color="whiteAlpha.700" fontSize="sm">
+          AVAÍ SPORT CLUBE
         </Text>
 
-        <VStack spacing={4} align="stretch">
-          <Input
-            placeholder="Email"
-            type="email"
-            value={email}
-            onChange={(e: ChangeEvent<HTMLInputElement>) => setEmail(e.target.value)}
-            bg="rgba(255, 255, 255, 0.1)"
-            color="white"
-            _placeholder={{ color: 'gray.300' }}
-             _hover={{
-                bg: 'blue.800',  
-                color: 'grey.200', 
-              }}
-            autoComplete="username"
-          />
-
-          <InputGroup>
-            <Input
-              placeholder="Senha"
-              type={showPassword ? 'text' : 'password'}
-              value={senha}
-              onChange={(e: ChangeEvent<HTMLInputElement>) => setSenha(e.target.value)}
-              bg="rgba(255, 255, 255, 0.1)"
-              color="white"
-              _placeholder={{ color: 'gray.300' }}
-               _hover={{
-                bg: 'blue.800',  
-                color: 'grey.200', 
-              }}
-              autoComplete="current-password"
-            />
-            <InputRightElement>
-              <Button
-                variant="ghost"
-                color="white"
-                _hover={{ bg: 'transparent' }}
-                onClick={() => setShowPassword(!showPassword)}
-                size="sm"
-              >
-                {showPassword ? <ViewOffIcon /> : <ViewIcon />}
-              </Button>
-            </InputRightElement>
-          </InputGroup>
-
-          <Button
-             backgroundColor="#FFD700"
-            loadingText="Entrando"
-            onClick={handleLogin}
-             mt={2}
-            _hover={{
-              backgroundColor: '#e6c200',         
-              boxShadow: '0 4px 14px rgb(236, 234, 88)', 
-              transform: 'scale(1.03)', 
-            }}
-            >
-            ENTRAR
-          </Button>
-
+        <Box mt={4} textAlign="left">
           <Text
-            mt={4}
-            color="gray.300"
-            cursor="pointer"
-            textDecoration="underline"
-            userSelect="none"
-            onClick={handleOpenReset}
+            as="p"
+            mb={2}
+            color="whiteAlpha.800"
+            fontSize="xs"
+            fontWeight="700"
+            letterSpacing="0.09em"
+            textTransform="uppercase"
           >
-            Esqueceu sua senha?
+            Tipo de acesso
           </Text>
-
-          <Text mt={4}>Ainda não possui conta?</Text>
-
-          <Button
-            variant="outline"
-            color="white"
-            borderColor="white"
-            _hover={{ bg: 'whiteAlpha.300' }}
-            onClick={() => navigate('/cadastro-torcedor')}
+          <Flex
+            role="group"
+            aria-label="Selecionar tipo de acesso"
+            alignItems="stretch"
+            justifyContent="center"
+            flexWrap="nowrap"
+            gap={0}
+            h="46px"
+            minH="46px"
+            maxH="46px"
+            p={1}
+            bg="#081B35"
+            border="1px solid rgba(255, 255, 255, 0.10)"
+            borderRadius="13px"
+            boxSizing="border-box"
           >
-            CRIAR MINHA CONTA
-          </Button>
-        </VStack>
+            <Button
+              type="button"
+              aria-pressed={accessRole === 'player'}
+              onClick={() => chooseAccessRole('player')}
+              minW={0}
+              h="100%"
+              minH={0}
+              px={{ base: 1, sm: 3 }}
+              borderRadius="9px"
+              bg={accessRole === 'player' ? '#FFD84D' : 'transparent'}
+              color={accessRole === 'player' ? '#10233F' : 'whiteAlpha.800'}
+              fontSize={{ base: 'xs', sm: 'md' }}
+              fontWeight="700"
+              lineHeight="normal"
+              boxSizing="border-box"
+              _focusVisible={{ outline: '2px solid #FFE277', outlineOffset: '2px' }}
+              _hover={{
+                bg: accessRole === 'player' ? '#FFE277' : 'whiteAlpha.150',
+                color: accessRole === 'player' ? '#10233F' : 'white',
+              }}
+              _active={{ transform: 'scale(0.99)' }}
+              transition="all 180ms ease"
+              style={{
+                display: 'flex',
+                flex: '1 1 50%',
+                width: '50%',
+                minWidth: 0,
+                height: '100%',
+                minHeight: 0,
+                padding: '0 4px',
+                alignItems: 'center',
+                justifyContent: 'center',
+                lineHeight: 'normal',
+                whiteSpace: 'nowrap',
+                boxSizing: 'border-box',
+              }}
+            >
+              <Flex as="span" align="center" justify="center" gap={{ base: 1, sm: 2 }} lineHeight="normal" whiteSpace="nowrap">
+                <Icon
+                  as={FiUser}
+                  boxSize={{ base: 3.5, sm: 4 }}
+                  flexShrink={0}
+                  aria-hidden="true"
+                />
+                <Text as="span" lineHeight="normal" whiteSpace="nowrap">
+                  Jogador
+                </Text>
+              </Flex>
+            </Button>
+            <Button
+              type="button"
+              aria-pressed={accessRole === 'admin'}
+              onClick={() => chooseAccessRole('admin')}
+              minW={0}
+              h="100%"
+              minH={0}
+              px={{ base: 1, sm: 3 }}
+              borderRadius="9px"
+              bg={accessRole === 'admin' ? '#FFD84D' : 'transparent'}
+              color={accessRole === 'admin' ? '#10233F' : 'whiteAlpha.800'}
+              fontSize={{ base: 'xs', sm: 'md' }}
+              fontWeight="700"
+              lineHeight="normal"
+              boxSizing="border-box"
+              _focusVisible={{ outline: '2px solid #FFE277', outlineOffset: '2px' }}
+              _hover={{
+                bg: accessRole === 'admin' ? '#FFE277' : 'whiteAlpha.150',
+                color: accessRole === 'admin' ? '#10233F' : 'white',
+              }}
+              _active={{ transform: 'scale(0.99)' }}
+              transition="all 180ms ease"
+              style={{
+                display: 'flex',
+                flex: '1 1 50%',
+                width: '50%',
+                minWidth: 0,
+                height: '100%',
+                minHeight: 0,
+                padding: '0 4px',
+                alignItems: 'center',
+                justifyContent: 'center',
+                lineHeight: 'normal',
+                whiteSpace: 'nowrap',
+                boxSizing: 'border-box',
+              }}
+            >
+              <Flex as="span" align="center" justify="center" gap={{ base: 1, sm: 2 }} lineHeight="normal" whiteSpace="nowrap">
+                <Icon
+                  as={FiShield}
+                  boxSize={{ base: 3.5, sm: 4 }}
+                  flexShrink={0}
+                  aria-hidden="true"
+                />
+                <Text as="span" lineHeight="normal" whiteSpace="nowrap">
+                  Administrador
+                </Text>
+              </Flex>
+            </Button>
+          </Flex>
+
+          {accessMessage && (
+            <Flex
+              role="alert"
+              align="flex-start"
+              gap={2}
+              mt={3}
+              p={3}
+              bg="rgba(255, 216, 77, 0.10)"
+              border="1px solid rgba(255, 216, 77, 0.30)"
+              borderRadius="10px"
+              color="#FFE58A"
+            >
+              <Icon as={FiInfo} mt="2px" flexShrink={0} />
+              <Text fontSize="sm" lineHeight="1.45">
+                {accessMessage}
+              </Text>
+            </Flex>
+          )}
+        </Box>
+
+        <Box as="form" onSubmit={handleLogin} mt={4} textAlign="left">
+          <VStack spacing={3} align="stretch">
+            <FormControl isRequired>
+              <FormLabel htmlFor="login-email" mb={1} color="whiteAlpha.800" fontSize="sm">
+                E-mail
+              </FormLabel>
+              <InputGroup>
+                <InputLeftElement
+                  pointerEvents="none"
+                  h="48px"
+                  w="48px"
+                  display="flex"
+                  alignItems="center"
+                  justifyContent="center"
+                >
+                  <Icon as={FiMail} color="whiteAlpha.600" />
+                </InputLeftElement>
+                <Input
+                  id="login-email"
+                  type="email"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  placeholder="seu@email.com"
+                  autoComplete="username"
+                  h="48px"
+                  minH="48px"
+                  w="100%"
+                  mb={0}
+                  pl="48px"
+                  border="1px solid rgba(255, 255, 255, 0.17) !important"
+                  borderRadius="11px"
+                  bg="rgba(255, 255, 255, 0.07)"
+                  color="white"
+                  lineHeight="normal"
+                  boxSizing="border-box"
+                  _placeholder={{ color: 'whiteAlpha.500' }}
+                  _hover={{ borderColor: 'rgba(255, 255, 255, 0.30) !important' }}
+                  _focus={{
+                    borderColor: '#FFD84D !important',
+                    boxShadow: '0 0 0 1px #FFD84D',
+                    bg: 'rgba(255, 255, 255, 0.09)',
+                  }}
+                  transition="all 180ms ease"
+                  style={{
+                    width: '100%',
+                    height: '48px',
+                    minHeight: '48px',
+                    marginBottom: 0,
+                    padding: '0 16px 0 48px',
+                    lineHeight: 'normal',
+                    boxSizing: 'border-box',
+                  }}
+                />
+              </InputGroup>
+            </FormControl>
+
+            <FormControl isRequired>
+              <FormLabel htmlFor="login-password" mb={1} color="whiteAlpha.800" fontSize="sm">
+                Senha
+              </FormLabel>
+              <InputGroup>
+                <InputLeftElement
+                  pointerEvents="none"
+                  h="48px"
+                  w="48px"
+                  display="flex"
+                  alignItems="center"
+                  justifyContent="center"
+                >
+                  <Icon as={FiLock} color="whiteAlpha.600" />
+                </InputLeftElement>
+                <Input
+                  id="login-password"
+                  type={showPassword ? 'text' : 'password'}
+                  value={senha}
+                  onChange={(event) => setSenha(event.target.value)}
+                  placeholder="Digite sua senha"
+                  autoComplete="current-password"
+                  h="48px"
+                  minH="48px"
+                  w="100%"
+                  mb={0}
+                  pl="48px"
+                  pr="48px"
+                  border="1px solid rgba(255, 255, 255, 0.17) !important"
+                  borderRadius="11px"
+                  bg="rgba(255, 255, 255, 0.07)"
+                  color="white"
+                  lineHeight="normal"
+                  boxSizing="border-box"
+                  _placeholder={{ color: 'whiteAlpha.500' }}
+                  _hover={{ borderColor: 'rgba(255, 255, 255, 0.30) !important' }}
+                  _focus={{
+                    borderColor: '#FFD84D !important',
+                    boxShadow: '0 0 0 1px #FFD84D',
+                    bg: 'rgba(255, 255, 255, 0.09)',
+                  }}
+                  transition="all 180ms ease"
+                  style={{
+                    width: '100%',
+                    height: '48px',
+                    minHeight: '48px',
+                    marginBottom: 0,
+                    padding: '0 48px 0 48px',
+                    lineHeight: 'normal',
+                    boxSizing: 'border-box',
+                  }}
+                />
+                <InputRightElement
+                  h="48px"
+                  w="48px"
+                  display="flex"
+                  alignItems="center"
+                  justifyContent="center"
+                >
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                    color="whiteAlpha.900"
+                    h="40px"
+                    minH="40px"
+                    w="40px"
+                    minW="40px"
+                    p={0}
+                    display="flex"
+                    alignItems="center"
+                    justifyContent="center"
+                    lineHeight="normal"
+                    flexShrink={0}
+                    _hover={{ bg: 'whiteAlpha.100', color: '#FFE277' }}
+                    _active={{ bg: 'whiteAlpha.200' }}
+                    onClick={() => setShowPassword(!showPassword)}
+                    size="sm"
+                  >
+                    {showPassword ? <ViewOffIcon /> : <ViewIcon />}
+                  </Button>
+                </InputRightElement>
+              </InputGroup>
+            </FormControl>
+
+            <Button
+              type="submit"
+              isLoading={isLoading}
+              loadingText="Entrando"
+              h={12}
+              borderRadius="11px"
+              bg="#FFD84D"
+              color="#10233F"
+              fontWeight="800"
+              letterSpacing="0.01em"
+              boxShadow="0 8px 20px rgba(255, 216, 77, 0.16)"
+              _hover={{
+                bg: '#FFE277',
+                boxShadow: '0 10px 24px rgba(255, 216, 77, 0.23)',
+                transform: 'translateY(-1px)',
+              }}
+              _active={{ transform: 'translateY(0)' }}
+              transition="all 180ms ease"
+            >
+              Entrar como {accessRole === 'player' ? 'jogador' : 'administrador'}
+            </Button>
+
+            <Button
+              type="button"
+              variant="link"
+              alignSelf="center"
+              h={8}
+              color="whiteAlpha.800"
+              fontWeight="500"
+              fontSize="sm"
+              _hover={{ color: '#FFE277', textDecoration: 'underline' }}
+              onClick={handleOpenReset}
+            >
+              Esqueceu sua senha?
+            </Button>
+
+            <Box pt={1} textAlign="center">
+              <Text color="whiteAlpha.700" fontSize="sm" mb={2}>
+                Ainda não possui conta?
+              </Text>
+              <Button
+                type="button"
+                variant="outline"
+                w="100%"
+                h="46px"
+                minH="46px"
+                maxH="46px"
+                px={4}
+                py={2}
+                flexShrink={0}
+                display="flex"
+                alignItems="center"
+                justifyContent="center"
+                lineHeight="normal"
+                boxSizing="border-box"
+                border="1px solid rgba(255, 255, 255, 0.42)"
+                borderRadius="11px"
+                color="white"
+                fontWeight="700"
+                letterSpacing="0.035em"
+                _focusVisible={{ outline: '2px solid #FFE277', outlineOffset: '2px' }}
+                _hover={{
+                  bg: 'whiteAlpha.100',
+                  borderColor: '#FFD84D',
+                  color: '#FFE277',
+                }}
+                transition="all 180ms ease"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  height: '46px',
+                  minHeight: '46px',
+                  maxHeight: '46px',
+                  padding: '8px 16px',
+                  lineHeight: 'normal',
+                  boxSizing: 'border-box',
+                  flexShrink: 0,
+                  border: '1px solid rgba(255, 255, 255, 0.42)',
+                  whiteSpace: 'nowrap',
+                }}
+                onClick={() => navigate('/cadastro-torcedor')}
+              >
+                Criar minha conta
+              </Button>
+            </Box>
+          </VStack>
+        </Box>
       </Box>
 
-     <Modal isOpen={isResetOpen} onClose={handleCloseReset} isCentered>
-      <ModalOverlay
-        bg="blackAlpha.600"           
-        backdropFilter="blur(5px)"   
-      />
-      <ModalContent
-        bg="gray.50"                 
-        borderRadius="lg"            
-        boxShadow="xl"               
-        maxW="400px"                 
-      >
-        <ModalHeader
-          color="blue.600"
-          textAlign="center"
-          fontWeight="extrabold"
-          fontSize="2xl"
-          borderBottom="2px solid"
-          borderColor="blue.300"
-          pb={4}
-        >
-          Recuperar Senha
-        </ModalHeader>
-        <ModalCloseButton _focus={{ boxShadow: 'none' }} />
+      <Modal isOpen={isResetOpen} onClose={handleCloseReset} isCentered>
+        <ModalOverlay bg="blackAlpha.700" backdropFilter="blur(5px)" />
+        <ModalContent bg="gray.50" borderRadius="lg" boxShadow="xl" maxW="400px" mx={4}>
+          <ModalHeader
+            color="blue.700"
+            textAlign="center"
+            fontWeight="extrabold"
+            fontSize="2xl"
+            borderBottom="1px solid"
+            borderColor="blue.200"
+            pb={4}
+          >
+            Recuperar senha
+          </ModalHeader>
+          <ModalCloseButton _focus={{ boxShadow: 'none' }} />
 
-        <ModalBody pt={6} pb={8}>
-          <Input
-            placeholder="Digite seu email"
-            value={emailReset}
-            onChange={(e: ChangeEvent<HTMLInputElement>) => setEmailReset(e.target.value)}
-            autoFocus
-            bg="white"
-            boxShadow="sm"
-            _hover={{ boxShadow: 'md' }}
-            _focus={{ boxShadow: 'outline', bg: 'white' }}
-            borderRadius="md"
-          />
+          <ModalBody pt={6} pb={8}>
+            <Input
+              placeholder="Digite seu e-mail"
+              value={emailReset}
+              onChange={(event) => setEmailReset(event.target.value)}
+              autoFocus
+              bg="white"
+              boxShadow="sm"
+              _hover={{ boxShadow: 'md' }}
+              _focus={{ boxShadow: 'outline', bg: 'white' }}
+              borderRadius="md"
+            />
 
-          {resetMessage && (
-            <Text
-              mt={4}
-              color={resetMessage.toLowerCase().includes('erro') ? 'red.500' : 'green.500'}
-              textAlign="center"
-              fontWeight="medium"
-              fontSize="md"
+            {resetMessage && (
+              <Text
+                mt={4}
+                color={resetMessage.toLowerCase().includes('erro') ? 'red.500' : 'green.500'}
+                textAlign="center"
+                fontWeight="medium"
+                fontSize="md"
+              >
+                {resetMessage}
+              </Text>
+            )}
+          </ModalBody>
+
+          <ModalFooter display="flex" justifyContent="space-between" gap={3} flexWrap="wrap" pt={0} pb={6}>
+            <Button
+              colorScheme="blue"
+              onClick={handleResetPassword}
+              isLoading={resetLoading}
+              flex="1"
+              borderRadius="md"
+              boxShadow="md"
+              _hover={{ boxShadow: 'lg', bg: 'blue.700' }}
+              transition="all 180ms ease"
             >
-              {resetMessage}
-            </Text>
-          )}
-        </ModalBody>
-
-        <ModalFooter
-          display="flex"
-          justifyContent="space-between"
-          gap={3}
-          flexWrap="wrap"
-          pt={0}
-          pb={6}
-        >
-          <Button
-            colorScheme="blue"
-            onClick={handleResetPassword}
-            isLoading={resetLoading}
-            flex="1"
-            borderRadius="md"
-            boxShadow="md"
-            _hover={{ boxShadow: 'lg', bg: 'blue.700' }}
-            transition="all 0.3s ease"
-          >
-            Enviar
-          </Button>
-          <Button
-            onClick={handleCloseReset}
-            flex="1"
-            variant="outline"
-            borderRadius="md"
-            boxShadow="sm"
-            _hover={{ bg: 'gray.100' }}
-            transition="all 0.3s ease"
-          >
-            Cancelar
-          </Button>
-        </ModalFooter>
-      </ModalContent>
-    </Modal>
+              Enviar
+            </Button>
+            <Button
+              onClick={handleCloseReset}
+              flex="1"
+              variant="outline"
+              borderRadius="md"
+              boxShadow="sm"
+              _hover={{ bg: 'gray.100' }}
+              transition="all 180ms ease"
+            >
+              Cancelar
+            </Button>
+          </ModalFooter>
+        </ModalContent>
+      </Modal>
     </Box>
   );
 };
