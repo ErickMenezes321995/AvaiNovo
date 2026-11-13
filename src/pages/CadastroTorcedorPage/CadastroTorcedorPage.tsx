@@ -140,7 +140,11 @@ const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     } 
     
     if (!profileResponse.ok) {
-      throw new Error("Erro ao salvar dados do usuário.");
+      throw new Error(
+        typeof profileData?.message === "string"
+          ? profileData.message
+          : "Erro ao salvar dados do usuário."
+      );
     }
 
    toast({
