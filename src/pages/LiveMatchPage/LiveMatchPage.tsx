@@ -19,6 +19,7 @@ import {
 } from "@chakra-ui/react";
 import { FaFutbol, FaRegIdCard, FaFlag } from "react-icons/fa";
 import { GiSoccerBall, GiWhistle } from "react-icons/gi";
+import Sidebar from "../../components/Sidebar/Sidebar";
 
 // Avaí SC theme colors
 const avaiColors = {
@@ -169,25 +170,28 @@ const LiveMatchPage: React.FC = () => {
 
   if (isLoading) {
     return (
-      <Center minH="100vh" bg={bgColor}>
-        <Stack align="center" spacing={6}>
-          <Spinner
-            thickness="4px"
-            speed="0.65s"
-            emptyColor="gray.200"
-            color={avaiColors.primary}
-            size="xl"
-          />
-          <Text fontSize="xl" color={textColor}>
-            Carregando dados da partida...
-          </Text>
-        </Stack>
-      </Center>
+      <Sidebar>
+        <Center minH="100vh" bg={bgColor}>
+          <Stack align="center" spacing={6}>
+            <Spinner
+              thickness="4px"
+              speed="0.65s"
+              emptyColor="gray.200"
+              color={avaiColors.primary}
+              size="xl"
+            />
+            <Text fontSize="xl" color={textColor}>
+              Carregando dados da partida...
+            </Text>
+          </Stack>
+        </Center>
+      </Sidebar>
     );
   }
 
   return (
-    <Box minH="100vh" bg={bgColor} color={textColor}>
+    <Sidebar>
+      <Box minH="100vh" bg={bgColor} color={textColor}>
       {/* Match Header with Avaí theme */}
       <Box 
         bgGradient={`linear(to-r, ${avaiColors.darkBlue}, ${avaiColors.primary})`}
@@ -594,7 +598,8 @@ const LiveMatchPage: React.FC = () => {
           </Box>
         </Grid>
       </Box>
-    </Box>
+      </Box>
+    </Sidebar>
   );
 };
 

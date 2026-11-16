@@ -30,7 +30,7 @@ import {
   Tooltip,
 } from "@chakra-ui/react";
 import { MoonIcon, SunIcon, ChevronLeftIcon, ChevronRightIcon } from "@chakra-ui/icons";
-import Sidebar from "../../components_times/sidebarTimes/SidebarTimes";
+import Sidebar from "../../components/Sidebar/Sidebar";
 
 
 export interface User {

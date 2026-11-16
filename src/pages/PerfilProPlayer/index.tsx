@@ -36,8 +36,15 @@ import {
   FiArrowLeft
 } from "react-icons/fi";
 import { useParams, useNavigate } from "react-router-dom";
+import { MdArrowBack, MdHome, MdPerson } from "react-icons/md";
 import { api } from '../../API';
-import Sidebar from "../../componente_gamer/sidebar";
+import Sidebar, { type SidebarNavItem } from "../../components/Sidebar/Sidebar";
+
+const professionalSidebarItems: SidebarNavItem[] = [
+  { icon: MdHome, label: "Início", href: "/Home2" },
+  { icon: MdPerson, label: "Timer", href: "/Timesp" },
+  { icon: MdArrowBack, label: "Voltar", href: "/Home2" },
+];
 
 // Interface para os dados do jogador
 interface Jogador {
@@ -157,7 +164,7 @@ const PerfilJogadorEsports: React.FC = () => {
   }, [id, navigate, toast]);
   if (carregando) {
     return (
-      <Sidebar>
+      <Sidebar navItems={professionalSidebarItems}>
         <Box 
           display="flex" 
           justifyContent="center" 
@@ -178,7 +185,7 @@ const PerfilJogadorEsports: React.FC = () => {
 
   if (!jogador) {
     return (
-      <Sidebar>
+      <Sidebar navItems={professionalSidebarItems}>
         <Box 
           textAlign="center" 
           py={10}
@@ -240,7 +247,7 @@ const PerfilJogadorEsports: React.FC = () => {
   };
 
   return (
-    <Sidebar>
+    <Sidebar navItems={professionalSidebarItems}>
       <Box 
         bg="radial-gradient(ellipse at center, #0a0a2a 0%, #000000 70%)" 
         minH="100vh" 

@@ -37,12 +37,12 @@ import {
   FiUsers,
   FiX,
 } from "react-icons/fi";
-import Sidebar from "../../components_player/sidebarPlayer/sidebarPlayer";
+import Sidebar from "../../components/Sidebar/Sidebar";
 import { api, isAxiosError } from "../../API";
 import { useAuth } from "../../Context/AuthContext";
 
 interface UserProfile {
-  id: number | string;
+  id?: number | string;
   name?: string | null;
   mail?: string | null;
   email?: string | null;
@@ -51,13 +51,18 @@ interface UserProfile {
 }
 
 interface GamerProfile {
-  id: number | string;
+  id?: number | string;
   nickname?: string | null;
   role?: string | null;
   position?: string | number | null;
   user_id?: number | string | null;
   team_id?: number | string | null;
   avatar?: string | null;
+}
+
+interface PlayerOwnProfileResponse {
+  user: Pick<UserProfile, "name" | "mail" | "email">;
+  gamer: Pick<GamerProfile, "nickname" | "role" | "position" | "team_id"> | null;
 }
 
 interface TeamProfile {
@@ -76,7 +81,7 @@ interface ProfileInfoProps {
 const ProfileInfo = ({ label, icon, children }: ProfileInfoProps) => (
   <Box
     minW={0}
-    p={{ base: 4, md: 5 }}
+    p={{ base: 3, md: 4 }}
     bg="rgba(255, 255, 255, 0.045)"
     border="1px solid rgba(255, 255, 255, 0.10)"
     borderRadius="14px"
@@ -154,13 +159,38 @@ const PerfilSimples: React.FC = () => {
       setGamerLoadError(false);
       setTeamLoadError(false);
 
-      if (!authEmail || (!isPlayer && !isAdmin)) {
-        setError("Não foi possível identificar a conta autenticada.");
+      if ((!isPlayer && !isAdmin) || (isAdmin && !authEmail)) {
+        setError("N\u00e3o foi poss\u00edvel identificar a conta autenticada.");
         setLoading(false);
         return;
       }
 
       try {
+        if (isPlayer) {
+          const { data: profile } = await api.get<PlayerOwnProfileResponse>("/api/me/profile");
+          if (!isActive) return;
+
+          setUsuario(profile.user);
+          setGamer(profile.gamer);
+
+          if (profile.gamer?.team_id !== undefined && profile.gamer.team_id !== null) {
+            try {
+              const { data: teams } = await api.get<TeamProfile[]>("/api/team");
+              if (!isActive) return;
+
+              setTeam(
+                teams.find(
+                  (item) => String(item.id) === String(profile.gamer?.team_id)
+                ) ?? null
+              );
+            } catch (teamError) {
+              console.error("Erro ao carregar o time do jogador:", teamError);
+              if (isActive) setTeamLoadError(true);
+            }
+          }
+          return;
+        }
+
         const { data: users } = await api.get<UserProfile[]>("/users");
         const currentUser = users.find((item) => {
           const email = item.mail ?? item.email ?? "";
@@ -170,42 +200,11 @@ const PerfilSimples: React.FC = () => {
         if (!isActive) return;
 
         if (!currentUser) {
-          setError("Não foi possível localizar os dados desta conta.");
+          setError("N\u00e3o foi poss\u00edvel localizar os dados desta conta.");
           return;
         }
 
         setUsuario(currentUser);
-
-        if (isPlayer) {
-          try {
-            const { data: gamers } = await api.get<GamerProfile[]>("/api/gamer");
-            const linkedGamer = gamers.find(
-              (item) => String(item.user_id) === String(currentUser.id)
-            );
-
-            if (!isActive) return;
-            setGamer(linkedGamer ?? null);
-
-            if (linkedGamer?.team_id !== undefined && linkedGamer.team_id !== null) {
-              try {
-                const { data: teams } = await api.get<TeamProfile[]>("/api/team");
-                if (!isActive) return;
-
-                setTeam(
-                  teams.find(
-                    (item) => String(item.id) === String(linkedGamer.team_id)
-                  ) ?? null
-                );
-              } catch (teamError) {
-                console.error("Erro ao carregar o time do jogador:", teamError);
-                if (isActive) setTeamLoadError(true);
-              }
-            }
-          } catch (gamerError) {
-            console.error("Erro ao carregar o perfil Gamer:", gamerError);
-            if (isActive) setGamerLoadError(true);
-          }
-        }
       } catch (loadError) {
         console.error("Erro ao carregar perfil:", loadError);
         if (isActive) {
@@ -323,6 +322,7 @@ const PerfilSimples: React.FC = () => {
     }
 
     if (
+      !isPlayer &&
       gamer &&
       nicknameChanged &&
       (!gamer.role || gamer.position === null || gamer.position === undefined || gamer.position === "")
@@ -342,29 +342,48 @@ const PerfilSimples: React.FC = () => {
     let nameWasSaved = false;
 
     try {
-      if (nameChanged) {
-        const { data } = await api.patch<UserProfile>(
-          "/users/" + usuario.id,
-          { name: nextName }
-        );
-        const updatedUser = { ...usuario, ...(data ?? {}), name: nextName };
-        setUsuario(updatedUser);
-        nameWasSaved = true;
-      }
+      if (isPlayer) {
+        const updatePayload: {
+          user?: { name: string };
+          gamer?: { nickname: string };
+        } = {};
+        if (nameChanged) updatePayload.user = { name: nextName };
+        if (nicknameChanged) updatePayload.gamer = { nickname: nextNickname };
 
-      if (gamer && nicknameChanged) {
-        const updatePayload = {
-          nickname: nextNickname,
-          role: gamer.role,
-          position: gamer.position,
-          user_id: gamer.user_id ?? null,
-          team_id: gamer.team_id ?? null,
-        };
-        const { data } = await api.put<GamerProfile>(
-          "/api/gamer/" + gamer.id,
+        const { data } = await api.patch<PlayerOwnProfileResponse>(
+          "/api/me/profile",
           updatePayload
         );
-        setGamer({ ...gamer, ...(data ?? {}), nickname: nextNickname });
+        setUsuario({ ...usuario, ...(data.user ?? {}) });
+        if (gamer && data.gamer) {
+          setGamer({ ...gamer, ...data.gamer });
+        }
+        nameWasSaved = nameChanged;
+      } else {
+        if (nameChanged) {
+          const { data } = await api.patch<UserProfile>(
+            "/users/" + usuario.id,
+            { name: nextName }
+          );
+          const updatedUser = { ...usuario, ...(data ?? {}), name: nextName };
+          setUsuario(updatedUser);
+          nameWasSaved = true;
+        }
+
+        if (gamer && nicknameChanged) {
+          const updatePayload = {
+            nickname: nextNickname,
+            role: gamer.role,
+            position: gamer.position,
+            user_id: gamer.user_id ?? null,
+            team_id: gamer.team_id ?? null,
+          };
+          const { data } = await api.put<GamerProfile>(
+            "/api/gamer/" + gamer.id,
+            updatePayload
+          );
+          setGamer({ ...gamer, ...(data ?? {}), nickname: nextNickname });
+        }
       }
 
       closeEditor();
@@ -399,7 +418,7 @@ const PerfilSimples: React.FC = () => {
   };
 
   const deleteAccount = async () => {
-    if (!usuario) return;
+    if (!usuario?.id || !isAdmin) return;
 
     setIsDeleting(true);
     try {
@@ -435,7 +454,15 @@ const PerfilSimples: React.FC = () => {
     return (
       <Sidebar>
         <Flex
-          minH="calc(100vh - 60px)"
+          minH={{ base: "calc(100vh - 76px)", md: "calc(100vh - 92px)" }}
+          sx={{
+            "@supports (min-height: 100dvh)": {
+              minHeight: {
+                base: "calc(100dvh - 76px)",
+                md: "calc(100dvh - 92px)",
+              },
+            },
+          }}
           align="center"
           justify="center"
           bg="#071A31"
@@ -454,7 +481,15 @@ const PerfilSimples: React.FC = () => {
     return (
       <Sidebar>
         <Flex
-          minH="calc(100vh - 60px)"
+          minH={{ base: "calc(100vh - 76px)", md: "calc(100vh - 92px)" }}
+          sx={{
+            "@supports (min-height: 100dvh)": {
+              minHeight: {
+                base: "calc(100dvh - 76px)",
+                md: "calc(100dvh - 92px)",
+              },
+            },
+          }}
           align="center"
           justify="center"
           px={4}
@@ -505,11 +540,11 @@ const PerfilSimples: React.FC = () => {
   return (
     <Sidebar>
       <Box
-        minH="calc(100vh - 60px)"
         px={{ base: 0, md: 2 }}
-        py={{ base: 2, md: 4 }}
+        pt={{ base: 5, md: 4 }}
+        pb={{ base: 2, md: 4 }}
       >
-        <Box maxW="1040px" w="100%" mx="auto">
+        <Box maxW="920px" w="100%" mx="auto">
           <Flex
             align={{ base: "flex-start", sm: "center" }}
             justify="space-between"
@@ -552,6 +587,8 @@ const PerfilSimples: React.FC = () => {
 
           <Box
             w="100%"
+            maxW="920px"
+            mx="auto"
             bg="rgba(4, 20, 45, 0.94)"
             border="1px solid rgba(255, 255, 255, 0.14)"
             borderRadius="20px"
@@ -563,12 +600,12 @@ const PerfilSimples: React.FC = () => {
               bg="#FFD84D"
               opacity={0.9}
             />
-            <Box p={{ base: 5, sm: 6, md: 8 }}>
+            <Box p={{ base: 4, sm: 5, md: 6 }}>
               <Flex
                 direction={{ base: "column", sm: "row" }}
                 align={{ base: "center", sm: "center" }}
                 textAlign={{ base: "center", sm: "left" }}
-                gap={{ base: 4, md: 6 }}
+                gap={{ base: 4, md: 5 }}
               >
                 <Avatar
                   size="2xl"
@@ -654,7 +691,7 @@ const PerfilSimples: React.FC = () => {
                 </Box>
               </Flex>
 
-              <Divider my={{ base: 5, md: 7 }} borderColor="whiteAlpha.200" />
+              <Divider my={{ base: 4, md: 5 }} borderColor="whiteAlpha.200" />
 
               <SimpleGrid columns={{ base: 1, md: 2 }} spacing={3}>
                 <ProfileInfo label="Nome completo" icon={FiUser}>
@@ -875,15 +912,17 @@ const PerfilSimples: React.FC = () => {
             flexWrap="wrap"
             justifyContent="space-between"
           >
-            <Button
-              variant="ghost"
-              color="#FCA5A5"
-              _hover={{ bg: "rgba(248,113,113,0.10)" }}
-              onClick={onDeleteOpen}
-              isDisabled={isSaving}
-            >
-              Excluir conta
-            </Button>
+            {isAdmin && (
+              <Button
+                variant="ghost"
+                color="#FCA5A5"
+                _hover={{ bg: "rgba(248,113,113,0.10)" }}
+                onClick={onDeleteOpen}
+                isDisabled={isSaving}
+              >
+                Excluir conta
+              </Button>
+            )}
             <Flex gap={2} ml="auto">
               <Button
                 variant="outline"

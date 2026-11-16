@@ -36,7 +36,7 @@ import {
 import { AddIcon } from "@chakra-ui/icons";
 import { AddPlayerModal} from "../../components_player/PlayerModals/adicionar"
 import { EditPlayerModal, DeletePlayerAlert } from "../../components_player/PlayerModals/editar";
-import Sidebar from "../../components_player/sidebarPlayer/sidebarPlayer";
+import Sidebar from "../../components/Sidebar/Sidebar";
 
     interface Player {
     id: string | number;

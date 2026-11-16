@@ -608,7 +608,7 @@ const LoginPage: React.FC = () => {
                   border: '1px solid rgba(255, 255, 255, 0.42)',
                   whiteSpace: 'nowrap',
                 }}
-                onClick={() => navigate('/cadastro-torcedor')}
+                onClick={() => navigate('/cadastroGamer')}
               >
                 Criar minha conta
               </Button>

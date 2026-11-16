@@ -20,7 +20,7 @@ import {
 } from "@chakra-ui/react";
 import { useEffect, useState } from "react";
 import { api } from '../../API';
-import Sidebar from "../../components_times/sidebarTimes/SidebarTimes";
+import Sidebar from "../../components/Sidebar/Sidebar";
 import { RegisterTeamModal } from "../../components_torneio/modalTorneio/criartorneio";
 import { EditRegistrationModal } from "../../components_torneio/modalTorneio/editRegistrationModal";
 import {

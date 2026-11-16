@@ -1,6 +1,14 @@
-body, html{
-  height: 100%;
+html,
+body,
+#root {
   width: 100%;
-  margin-top: -24px;
+  min-height: 100%;
+  margin: 0;
   padding: 0;
+}
+
+body,
+#root {
+  min-height: 100vh;
+  min-height: 100dvh;
 }

@@ -21,7 +21,7 @@ import {
   FaFutbol,
   FaTrophy,
 } from "react-icons/fa";
-import Sidebar from "../../components_times/sidebarTimes/SidebarTimes";
+import Sidebar from "../../components/Sidebar/Sidebar";
 import { api } from '../../API';
 import { useParams, Link as RouterLink } from "react-router-dom";
 import EditarPartida from "../../components_partidas/editarpartida";
