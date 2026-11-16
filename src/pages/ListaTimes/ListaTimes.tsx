@@ -37,7 +37,7 @@ import {
 import { AddIcon } from "@chakra-ui/icons";
 import { BsGearFill } from "react-icons/bs";
 import { EditTimerModal, AddTimerModal, DeleteTimerAlert } from "../../components_times/TimesModals/TimesModa";
-import Sidebar from "../../components_times/sidebarTimes/SidebarTimes";
+import Sidebar from "../../components/Sidebar/Sidebar";
 import AddPlayerToTeamModal from "../../components_times/AddPlayerToTeamModal/AddPlayerToTeamModal";
 import { PlayerManagementModal } from "../../components_times/AddPlayerToTeamModal/modaldragdrop";
 

@@ -35,7 +35,7 @@ import {
 } from "@chakra-ui/react";
 import { useNavigate } from "react-router-dom";
 import { AddIcon, ViewIcon } from "@chakra-ui/icons";
-import Sidebar from "../../components_player/sidebarPlayer/sidebarPlayer";
+import Sidebar from "../../components/Sidebar/Sidebar";
 import {EditTournamentModal, AddTournamentModal, DeleteTournamentAlert } from "../../components_torneio/modalTorneio/index";
 
 interface Tournament {

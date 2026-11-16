@@ -1,5 +1,5 @@
 // components/Sidebar.tsx
-import { ReactNode, useState } from "react";
+import { ElementType, ReactNode, useState } from "react";
 import {
   Box,
   Drawer,
@@ -25,49 +25,38 @@ import {
   FaTrophy,
 } from "react-icons/fa";
 import Logo from "../../assets/logo-avai-256.png";
-import { useNavigate } from "react-router-dom";
 import AvatarLogin from "../../components/Header/AvatarLogin";
-import { useAuth } from "../../Context/AuthContext";
 import { MdPerson } from "react-icons/md";
+
+export interface SidebarNavItem {
+  icon: ElementType;
+  label: string;
+  href: string;
+}
 
 type SidebarProps = {
   children: ReactNode;
+  navItems?: SidebarNavItem[];
 };
 
-const Sidebar = ({ children }: SidebarProps) => {
+const defaultNavItems: SidebarNavItem[] = [
+  { icon: MdPerson, label: "Perfil", href: "/perfil" },
+  { icon: FaUserCircle, label: "Usuario", href: "/usuarios" },
+  { icon: FaGamepad, label: "Jogadores", href: "/jogadores" },
+  { icon: FaUsers, label: "Times", href: "/times" },
+  { icon: FaTrophy, label: "Campeonatos", href: "/torneio" },
+];
+
+const Sidebar = ({ children, navItems = defaultNavItems }: SidebarProps) => {
   const { isOpen, onOpen, onClose } = useDisclosure();
   const [collapsed, setCollapsed] = useState(false);
-  const { user } = useAuth();
-  const role = user?.role;
 
   const toggleCollapse = () => setCollapsed(!collapsed);
-
-  const navigate = useNavigate();
-
-  const navItems = [
-    { icon: MdPerson, label: "Perfil", href: "/perfil" },
-    // { icon: MdPerson, label: "Conta Profissional", href: "/Perfilproplayer" },
-    { icon: FaUserCircle, label: "Usuario", href: "/usuarios" },
-    { icon: FaGamepad, label: "Jogadores", href: "/jogadores" },
-    { icon: FaUsers, label: "Times", href: "/times" },
-    { icon: FaTrophy, label: "Campeonatos", href: "/torneio" },
-  ];
-
-
-  const filteredNavItems = navItems;
-
-  /*
-  // 
-  const filteredNavItems = navItems.filter(
-    (item) => !(item.adminOnly && role === "player")
-  );
-  */
 
   const SidebarContent = ({ isMobile = false }: { isMobile?: boolean }) => (
     <Box
       bg="rgba(7, 111, 214, 0.7)"
       backdropFilter="blur(8px)"
-      marginTop={isMobile ? 0 : "60px"}
       color="white"
       w={isMobile ? "full" : collapsed ? 20 : 60}
       h="full"
@@ -96,7 +85,7 @@ const Sidebar = ({ children }: SidebarProps) => {
       </Flex>
 
       <VStack align="start" spacing={4}>
-        {filteredNavItems
+        {navItems
           .filter((item) => item.href)
           .map((item) => (
             <Link
@@ -176,7 +165,15 @@ const Sidebar = ({ children }: SidebarProps) => {
   );
 
   return (
-    <Box minH="100vh" bg="#003366">
+    <Box
+      minH="100vh"
+      bg="#003366"
+      sx={{
+        "@supports (min-height: 100dvh)": {
+          minHeight: "100dvh",
+        },
+      }}
+    >
       <Header />
 
      
@@ -184,8 +181,8 @@ const Sidebar = ({ children }: SidebarProps) => {
         display={{ base: "none", md: "block" }}
         pos="fixed"
         left={0}
-        top={0}
-        h="100vh"
+        top="60px"
+        bottom={0}
         zIndex={10}
       >
         <SidebarContent />
@@ -200,10 +197,17 @@ const Sidebar = ({ children }: SidebarProps) => {
 
       {/* Conteúdo principal */}
       <Box
+        minH="100vh"
         ml={{ base: 0, md: collapsed ? 20 : 60 }}
         pt="60px"
-        p={{ base: 4, md: 8 }}
+        px={{ base: 4, md: 8 }}
+        pb={{ base: 4, md: 8 }}
         transition="margin-left 0.3s"
+        sx={{
+          "@supports (min-height: 100dvh)": {
+            minHeight: "100dvh",
+          },
+        }}
       >
         {children}
       </Box>

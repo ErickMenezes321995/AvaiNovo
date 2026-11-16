@@ -6,12 +6,13 @@ import {
   Container,
   FormControl,
   FormLabel,
+  Radio,
+  RadioGroup,
   VStack,
   Input,
   Text,
   Image,
   useToast,
-  Spinner,
   Flex,
   IconButton,
   Grid,
@@ -20,13 +21,29 @@ import {
 import { DeleteIcon } from '@chakra-ui/icons';
 import { motion } from 'framer-motion';
 import { FiUpload } from "react-icons/fi";
+import { useNavigate } from 'react-router-dom';
 import Logo from '../../assets/logo-avai-256.png';
 import Fundo from '../../assets/fundo.png';
 
+const aplicarMascaraCelular = (valor: string) => {
+  const digitos = valor.replace(/\D/g, '').slice(0, 11);
+
+  if (digitos.length <= 2) {
+    return digitos ? `(${digitos}` : '';
+  }
+
+  const ddd = digitos.slice(0, 2);
+  const numero = digitos.slice(2);
+  const tamanhoPrefixo = digitos.length > 10 ? 5 : 4;
+  const prefixo = numero.slice(0, tamanhoPrefixo);
+  const sufixo = numero.slice(tamanhoPrefixo);
+
+  return `(${ddd}) ${prefixo}${sufixo ? `-${sufixo}` : ''}`;
+};
 
 export default function CadastroPage() {
-  const [isLoading, setIsLoading] = useState(false);
   const toast = useToast();
+  const navigate = useNavigate();
 
   const [primeiroNome, setPrimeiroNome] = useState('');
   const [nickname, setNickname] = useState('');
@@ -35,6 +52,7 @@ export default function CadastroPage() {
   const [confirmacaoSenha, setConfirmacaoSenha] = useState('');
   const [dataNascimento, setDataNascimento] = useState('');
   const [celular, setCelular] = useState('');
+  const [criarTime, setCriarTime] = useState(true);
   const [nomeTime, setNomeTime] = useState('');
   const [logoTimeFile, setLogoTimeFile] = useState<File | null>(null);
   const [logoTimePreview, setLogoTimePreview] = useState<string | null>(null);
@@ -61,6 +79,36 @@ export default function CadastroPage() {
   };
 
   const handleEnviar = async () => {
+    const camposObrigatorios = [
+      primeiroNome,
+      nickname,
+      email,
+      senha,
+      confirmacaoSenha,
+      dataNascimento,
+      celular,
+    ];
+
+    if (camposObrigatorios.some((campo) => !campo.trim())) {
+      toast({
+        title: 'Preencha todos os campos obrigatórios.',
+        status: 'warning',
+        duration: 4000,
+        isClosable: true,
+      });
+      return;
+    }
+
+    if (criarTime && !nomeTime.trim()) {
+      toast({
+        title: 'Informe o nome do time.',
+        status: 'warning',
+        duration: 4000,
+        isClosable: true,
+      });
+      return;
+    }
+
     if (senha !== confirmacaoSenha) {
       toast({
         title: 'As senhas não conferem.',
@@ -71,27 +119,32 @@ export default function CadastroPage() {
       return;
     }
 
-    setIsLoading(true);
-
     try {
-      const response = await apiFetch('/api/cadastro', {
+      const response = await apiFetch('/api/cadastro-gamer', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          primeiroNome,
-          nickname,
-          email,
-          password: senha,
-          birthday: dataNascimento,
-          telefone: celular,
-          nomeTime,
-          jogadores: [],
-          jogosSelecionados: [],
-          tipoCadastro: 'individual',
+          user: {
+            name: primeiroNome.trim(),
+            mail: email.trim(),
+            password: senha,
+            birthday: dataNascimento,
+            phone: celular,
+          },
+          gamer: {
+            nickname: nickname.trim(),
+          },
+          team: criarTime
+            ? {
+                name: nomeTime.trim(),
+                logo: null,
+              }
+            : null,
         }),
       });
 
       if (response.ok) {
+        navigate('/login');
         toast({
           title: 'Inscrição enviada com sucesso!',
           status: 'success',
@@ -107,6 +160,7 @@ export default function CadastroPage() {
         setConfirmacaoSenha('');
         setDataNascimento('');
         setCelular('');
+        setCriarTime(true);
         setNomeTime('');
       } else {
         const errorData = await response.json().catch(() => null);
@@ -130,7 +184,6 @@ export default function CadastroPage() {
       });
     }
 
-    setIsLoading(false);
   };
 
   const containerVariants = {
@@ -214,25 +267,27 @@ export default function CadastroPage() {
                 templateColumns={{ base: '1fr', sm: 'repeat(2, minmax(0, 1fr))' }}
                 gap={{ base: 3, sm: 4 }}
               >
-                <FormControl>
+                <FormControl isRequired>
                   <FormLabel htmlFor="cadastro-primeiro-nome" mb={1} color="whiteAlpha.800" fontSize="sm">
                     Primeiro Nome
                   </FormLabel>
                   <Input
                     id="cadastro-primeiro-nome"
                     placeholder="Seu primeiro nome"
+                    required
                     value={primeiroNome}
                     onChange={(e) => setPrimeiroNome(e.target.value)}
                     {...inputStyles}
                   />
                 </FormControl>
-                <FormControl>
+                <FormControl isRequired>
                   <FormLabel htmlFor="cadastro-nickname" mb={1} color="whiteAlpha.800" fontSize="sm">
                     Nickname
                   </FormLabel>
                   <Input
                     id="cadastro-nickname"
                     placeholder="Seu nickname"
+                    required
                     value={nickname}
                     onChange={(e) => setNickname(e.target.value)}
                     {...inputStyles}
@@ -240,7 +295,7 @@ export default function CadastroPage() {
                 </FormControl>
               </Grid>
 
-              <FormControl>
+              <FormControl isRequired>
                 <FormLabel htmlFor="cadastro-email" mb={1} color="whiteAlpha.800" fontSize="sm">
                   E-mail
                 </FormLabel>
@@ -248,6 +303,7 @@ export default function CadastroPage() {
                   id="cadastro-email"
                   placeholder="seu@email.com"
                   type="email"
+                  required
                   autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -259,7 +315,7 @@ export default function CadastroPage() {
                 templateColumns={{ base: '1fr', sm: 'repeat(2, minmax(0, 1fr))' }}
                 gap={{ base: 3, sm: 4 }}
               >
-                <FormControl>
+                <FormControl isRequired>
                   <FormLabel htmlFor="cadastro-celular" mb={1} color="whiteAlpha.800" fontSize="sm">
                     Número de celular
                   </FormLabel>
@@ -267,19 +323,21 @@ export default function CadastroPage() {
                     id="cadastro-celular"
                     placeholder="(00) 00000-0000"
                     type="tel"
+                    required
                     autoComplete="tel"
                     value={celular}
-                    onChange={(e) => setCelular(e.target.value)}
+                    onChange={(e) => setCelular(aplicarMascaraCelular(e.target.value))}
                     {...inputStyles}
                   />
                 </FormControl>
-                <FormControl>
+                <FormControl isRequired>
                   <FormLabel htmlFor="cadastro-data-nascimento" mb={1} color="whiteAlpha.800" fontSize="sm">
                     Data de nascimento
                   </FormLabel>
                   <Input
                     id="cadastro-data-nascimento"
                     type="date"
+                    required
                     autoComplete="bday"
                     value={dataNascimento}
                     onChange={(e) => setDataNascimento(e.target.value)}
@@ -288,116 +346,142 @@ export default function CadastroPage() {
                 </FormControl>
               </Grid>
 
-              <Grid
-                templateColumns={{ base: '1fr', sm: 'repeat(2, minmax(0, 1fr))' }}
-                gap={{ base: 3, sm: 4 }}
-                alignItems="start"
-              >
-                <FormControl order={{ base: 1, sm: 2 }}>
-                  <FormLabel htmlFor="cadastro-nome-time" mb={1} color="whiteAlpha.800" fontSize="sm">
-                    Nome do Time
-                  </FormLabel>
-                  <Input
-                    id="cadastro-nome-time"
-                    placeholder="Nome do seu time"
-                    value={nomeTime}
-                    onChange={(e) => setNomeTime(e.target.value)}
-                    {...inputStyles}
-                  />
-                </FormControl>
-
-                <Box order={{ base: 2, sm: 1 }}>
-                  <FormLabel mb={1} color="whiteAlpha.800" fontSize="sm" fontWeight="700">
-                    Logo do Time
-                  </FormLabel>
-                  <Text mb={3} color="whiteAlpha.600" fontSize="sm">
-                    Selecione uma imagem para identificar a equipe.
-                  </Text>
-                  <Input
-                    type="file"
-                    accept="image/*"
-                    id="upload-logo-time"
-                    display="none"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) {
-                        setLogoTimeFile(file);
-                        setLogoTimePreview(URL.createObjectURL(file));
-                      }
-                    }}
-                  />
-                  <Button
-                    as="label"
-                    htmlFor="upload-logo-time"
-                    leftIcon={<Icon as={FiUpload} />}
-                    variant="outline"
-                    h="46px"
-                    px={4}
-                    borderRadius="11px"
-                    borderColor="rgba(255, 255, 255, 0.35)"
-                    color="white"
-                    fontWeight="700"
-                    cursor="pointer"
-                    _hover={{
-                      bg: 'whiteAlpha.100',
-                      borderColor: accent,
-                      color: '#FFE277',
-                    }}
-                    _focusVisible={{ outline: '2px solid #FFE277', outlineOffset: '2px' }}
-                    transition="all 180ms ease"
-                  >
-                    Escolher logo
-                  </Button>
-
-                  {logoTimeFile && (
-                    <Text mt={2} color="whiteAlpha.700" fontSize="sm" noOfLines={1}>
-                      Arquivo: {logoTimeFile.name}
-                    </Text>
-                  )}
-
-                  {logoTimePreview && (
-                    <Flex
-                      mt={3}
-                      p={3}
-                      align="center"
-                      gap={3}
-                      flexWrap="wrap"
-                      bg="rgba(255, 255, 255, 0.04)"
-                      border="1px solid rgba(255, 255, 255, 0.10)"
-                      borderRadius="12px"
-                    >
-                      <Image
-                        src={logoTimePreview}
-                        alt="Pré-visualização da logo do time"
-                        boxSize="72px"
-                        borderRadius="12px"
-                        objectFit="cover"
-                        border="1px solid rgba(255, 255, 255, 0.18)"
-                      />
-                      <IconButton
-                        aria-label="Remover logo do time"
-                        icon={<DeleteIcon />}
-                        size="sm"
-                        variant="ghost"
-                        color="#FCA5A5"
-                        _hover={{ bg: 'rgba(248, 113, 113, 0.12)' }}
-                        onClick={() => {
-                          setLogoTimeFile(null);
-                          setLogoTimePreview(null);
-                        }}
-                      />
-                    </Flex>
-                  )}
-                </Box>
-              </Grid>
-
               <FormControl>
+                <FormLabel color="whiteAlpha.800" fontSize="sm" fontWeight="700" mb={2}>
+                  Deseja criar um time?
+                </FormLabel>
+                <RadioGroup
+                  value={criarTime ? 'sim' : 'nao'}
+                  onChange={(value) => {
+                    const shouldCreateTeam = value === 'sim';
+                    setCriarTime(shouldCreateTeam);
+                    if (!shouldCreateTeam) {
+                      setNomeTime('');
+                      setLogoTimeFile(null);
+                      setLogoTimePreview(null);
+                    }
+                  }}
+                >
+                  <Flex gap={{ base: 4, sm: 6 }} flexWrap="wrap">
+                    <Radio value="sim" colorScheme="yellow">Sim</Radio>
+                    <Radio value="nao" colorScheme="yellow">Não</Radio>
+                  </Flex>
+                </RadioGroup>
+              </FormControl>
+
+              {criarTime && (
+                <Grid
+                  templateColumns={{ base: '1fr', sm: 'repeat(2, minmax(0, 1fr))' }}
+                  gap={{ base: 3, sm: 4 }}
+                  alignItems="start"
+                >
+                  <FormControl isRequired order={{ base: 1, sm: 2 }}>
+                    <FormLabel htmlFor="cadastro-nome-time" mb={1} color="whiteAlpha.800" fontSize="sm">
+                      Nome do Time
+                    </FormLabel>
+                    <Input
+                      id="cadastro-nome-time"
+                      placeholder="Nome do seu time"
+                      required
+                      value={nomeTime}
+                      onChange={(e) => setNomeTime(e.target.value)}
+                      {...inputStyles}
+                    />
+                  </FormControl>
+
+                  <Box order={{ base: 2, sm: 1 }}>
+                    <FormLabel mb={1} color="whiteAlpha.800" fontSize="sm" fontWeight="700">
+                      Logo do Time (opcional)
+                    </FormLabel>
+                    <Text mb={3} color="whiteAlpha.600" fontSize="sm">
+                      Selecione uma imagem para identificar a equipe.
+                    </Text>
+                    <Input
+                      type="file"
+                      accept="image/*"
+                      id="upload-logo-time"
+                      display="none"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) {
+                          setLogoTimeFile(file);
+                          setLogoTimePreview(URL.createObjectURL(file));
+                        }
+                      }}
+                    />
+                    <Button
+                      as="label"
+                      htmlFor="upload-logo-time"
+                      leftIcon={<Icon as={FiUpload} />}
+                      variant="outline"
+                      h="46px"
+                      px={4}
+                      borderRadius="11px"
+                      borderColor="rgba(255, 255, 255, 0.35)"
+                      color="white"
+                      fontWeight="700"
+                      cursor="pointer"
+                      _hover={{
+                        bg: 'whiteAlpha.100',
+                        borderColor: accent,
+                        color: '#FFE277',
+                      }}
+                      _focusVisible={{ outline: '2px solid #FFE277', outlineOffset: '2px' }}
+                      transition="all 180ms ease"
+                    >
+                      Escolher logo
+                    </Button>
+
+                    {logoTimeFile && (
+                      <Text mt={2} color="whiteAlpha.700" fontSize="sm" noOfLines={1}>
+                        Arquivo: {logoTimeFile.name}
+                      </Text>
+                    )}
+
+                    {logoTimePreview && (
+                      <Flex
+                        mt={3}
+                        p={3}
+                        align="center"
+                        gap={3}
+                        flexWrap="wrap"
+                        bg="rgba(255, 255, 255, 0.04)"
+                        border="1px solid rgba(255, 255, 255, 0.10)"
+                        borderRadius="12px"
+                      >
+                        <Image
+                          src={logoTimePreview}
+                          alt="Pré-visualização da logo do time"
+                          boxSize="72px"
+                          borderRadius="12px"
+                          objectFit="cover"
+                          border="1px solid rgba(255, 255, 255, 0.18)"
+                        />
+                        <IconButton
+                          aria-label="Remover logo do time"
+                          icon={<DeleteIcon />}
+                          size="sm"
+                          variant="ghost"
+                          color="#FCA5A5"
+                          _hover={{ bg: 'rgba(248, 113, 113, 0.12)' }}
+                          onClick={() => {
+                            setLogoTimeFile(null);
+                            setLogoTimePreview(null);
+                          }}
+                        />
+                      </Flex>
+                    )}
+                  </Box>
+                </Grid>
+              )}
+              <FormControl isRequired>
                 <FormLabel htmlFor="cadastro-senha" mb={1} color="whiteAlpha.800" fontSize="sm">
                   Senha
                 </FormLabel>
                 <Input
                   id="cadastro-senha"
                   type="password"
+                  required
                   autoComplete="new-password"
                   value={senha}
                   onChange={(e) => setSenha(e.target.value)}
@@ -405,13 +489,14 @@ export default function CadastroPage() {
                 />
               </FormControl>
 
-              <FormControl>
+              <FormControl isRequired>
                 <FormLabel htmlFor="cadastro-confirmacao-senha" mb={1} color="whiteAlpha.800" fontSize="sm">
                   Confirmar senha
                 </FormLabel>
                 <Input
                   id="cadastro-confirmacao-senha"
                   type="password"
+                  required
                   autoComplete="new-password"
                   value={confirmacaoSenha}
                   onChange={(e) => setConfirmacaoSenha(e.target.value)}
@@ -429,7 +514,6 @@ export default function CadastroPage() {
                 color={navy}
                 fontWeight="800"
                 letterSpacing="0.01em"
-                isDisabled={isLoading}
                 onClick={handleEnviar}
                 boxShadow="0 8px 20px rgba(255, 216, 77, 0.16)"
                 _hover={{
@@ -446,26 +530,6 @@ export default function CadastroPage() {
               </Button>
             </VStack>
 
-            {isLoading && (
-              <Flex
-                position="fixed"
-                inset={0}
-                w="100vw"
-                h="100vh"
-                bg="rgba(3, 15, 35, 0.78)"
-                backdropFilter="blur(4px)"
-                zIndex={1000}
-                align="center"
-                justify="center"
-                direction="column"
-                px={4}
-              >
-                <Spinner thickness="3px" speed="0.7s" color={accent} size="xl" />
-                <Text mt={4} color="white" fontWeight="600">
-                  Processando cadastro...
-                </Text>
-              </Flex>
-            )}
           </Box>
         </motion.div>
       </Container>

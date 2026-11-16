@@ -1,8 +1,8 @@
 import axios from 'axios';
 
 // Altere estas origens aqui para apontar os serviços para ambiente local.
-export const API_BASE_URL = 'https://app-esports-hub-api.onrender.com'; 
-//export const API_BASE_URL = 'http://localhost:10000'; // para desenvovlimento local
+ export const API_BASE_URL = 'https://app-esports-hub-api.onrender.com'; 
+// export const API_BASE_URL = 'http://localhost:10000'; // para desenvovlimento local
 export const MAILER_API_BASE_URL = 'http://localhost:4000';
 
 export const api = axios.create({

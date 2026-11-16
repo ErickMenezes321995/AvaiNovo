@@ -17,7 +17,7 @@ import {
   Button,
 } from "@chakra-ui/react";
 import { AddIcon } from "@chakra-ui/icons";
-import Sidebar from "../../components_user/Sidebar/Sidebar";
+import Sidebar from "../../components/Sidebar/Sidebar";
 import AddPlayerModal from "../../components_user/modal/adicionar";
 import EditPlayerModal from "../../components_user/modal/editar";
 

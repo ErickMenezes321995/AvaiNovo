@@ -12,7 +12,7 @@ import {
   Link as ChakraLink,
 } from "@chakra-ui/react";
 import { FaClipboardList, FaCalendarAlt, FaFutbol, FaTrophy } from "react-icons/fa";
-import Sidebar from "../../components_times/sidebarTimes/SidebarTimes";
+import Sidebar from "../../components/Sidebar/Sidebar";
 import { useParams, Link as RouterLink } from "react-router-dom";
 import { api } from '../../API';
 

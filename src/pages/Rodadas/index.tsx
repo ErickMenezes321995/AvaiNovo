@@ -20,7 +20,7 @@ import {
   FaTrophy,
   FaEdit,
 } from "react-icons/fa";
-import Sidebar from "../../components_times/sidebarTimes/SidebarTimes";
+import Sidebar from "../../components/Sidebar/Sidebar";
 import ModalNovaRodada from "../../components_rodada/novarodada";
 import ModalEditarRodada from "../../components_rodada/editarodada";
 import { api } from '../../API';
