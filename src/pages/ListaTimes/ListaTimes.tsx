@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useRef } from "react";
 import { api, isAxiosError } from '../../API';
+import type { AxiosResponse } from "axios";
 import {
   Heading,
   Table,
@@ -108,11 +109,11 @@ import { PlayerManagementModal } from "../../components_times/AddPlayerToTeamMod
         }, []);
 
     
-          const handleAddSave = async () => {
+          const handleAddSave = async (logoFile: File | null) => {
 
           if (
             !newPlayer.name ||
-            !newPlayer.logo ||
+            !logoFile ||
             newPlayer.captain_id === undefined ||
             newPlayer.captain_id === null
           ) {
@@ -128,16 +129,23 @@ import { PlayerManagementModal } from "../../components_times/AddPlayerToTeamMod
 
           const cleanPayload = {
             name: String(newPlayer.name),
-            logo: String(newPlayer.logo),
+            logo: null,
             captain_id: Number(newPlayer.captain_id),
             active: Boolean(newPlayer.active),
           };
 
           try {
             const token = localStorage.getItem("token");
+            const formData = new FormData();
+            formData.append(
+              "data",
+              new Blob([JSON.stringify(cleanPayload)], { type: "application/json" })
+            );
+            formData.append("logo", logoFile);
+
             const response = await api.post<{ id: number; name: string; logo: string; captain_id: number; active: boolean }>(
               "/api/team",
-              cleanPayload,
+              formData,
               {
                 headers: {
                   "Authorization": `Bearer ${token}`
@@ -195,37 +203,56 @@ import { PlayerManagementModal } from "../../components_times/AddPlayerToTeamMod
 
 
 
-       const handleSave = async () => {
-  if (!selectedPlayer) return;
+       const handleSave = async (logoFile: File | null = null, removeLogo = false) => {
+            if (!selectedPlayer) return;
 
-  if (!selectedPlayer.name || !selectedPlayer.captain_id || !selectedPlayer.logo) {
-    toast({
-      title: "Campos obrigatórios",
-      description: "Preencha os campos essenciais antes de salvar.",
-      status: "warning",
-      duration: 4000,
-      isClosable: true,
-    });
-    return;
-  }
+            if (
+              !selectedPlayer.name ||
+              !selectedPlayer.captain_id ||
+              (!selectedPlayer.logo && !logoFile && !removeLogo)
+            ) {
+              toast({
+                title: "Campos obrigatórios",
+                description: "Preencha os campos essenciais antes de salvar.",
+                status: "warning",
+                duration: 4000,
+                isClosable: true,
+              });
+              return;
+            }
 
-  const { id, created_at, ...rest } = selectedPlayer;
+      const { id, created_at, ...rest } = selectedPlayer;
 
-  // Monta o payload convertendo valores undefined em null
-  const cleanPayload = Object.fromEntries(
-    Object.entries(rest).map(([k, v]) => [k, v === undefined ? null : v])
-  );
+      const cleanPayload = Object.fromEntries(
+        Object.entries(rest).map(([k, v]) => [k, v === undefined ? null : v])
+      );
 
-  try {
-    // Chama a rota interna do Next.js
-     const token = localStorage.getItem("token");
-     console.log("TOKEN:", token);
-    const response = await api.put(`/api/team/${id}`, cleanPayload, {
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${token}`
-      },
-    });
+      if (logoFile || removeLogo) {
+        cleanPayload.logo = null;
+      }
+
+      try {
+        const token = localStorage.getItem("token");
+        console.log("TOKEN:", token);
+        const headers = { "Authorization": `Bearer ${token}` };
+        let response: AxiosResponse<Player>;
+
+        if (logoFile) {
+          const formData = new FormData();
+          formData.append(
+            "data",
+            new Blob([JSON.stringify(cleanPayload)], { type: "application/json" })
+          );
+          formData.append("logo", logoFile);
+          response = await api.put(`/api/team/${id}`, formData, { headers });
+        } else {
+          response = await api.put(`/api/team/${id}`, cleanPayload, {
+            headers: {
+              ...headers,
+              "Content-Type": "application/json",
+            },
+          });
+        }
 
     // Atualiza lista local de players com o objeto retornado do PATCH
     setPlayers((prev) =>
@@ -257,8 +284,6 @@ import { PlayerManagementModal } from "../../components_times/AddPlayerToTeamMod
     });
   }
 };
-
-
 
         
        const handleDelete = async () => {

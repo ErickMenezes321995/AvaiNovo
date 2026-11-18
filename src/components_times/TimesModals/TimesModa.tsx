@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import {
   Modal,
   ModalOverlay,
@@ -11,6 +11,7 @@ import {
   FormControl,
   FormLabel,
   Input,
+  Flex,
   Checkbox,
   AlertDialog,
   AlertDialogOverlay,
@@ -18,7 +19,13 @@ import {
   AlertDialogHeader,
   AlertDialogBody,
   AlertDialogFooter,
+  Image,
+  IconButton,
+  Text,
+  Icon,
 } from "@chakra-ui/react";
+import { DeleteIcon } from "@chakra-ui/icons";
+import { FiUpload } from "react-icons/fi";
 
 export function EditTimerModal({
   isOpen,
@@ -32,10 +39,44 @@ export function EditTimerModal({
   onClose: () => void;
   selectedPlayer: any;
   setSelectedPlayer: React.Dispatch<React.SetStateAction<any>>;
-  handleSave: () => Promise<void>;
+  handleSave: (logoFile: File | null, removeLogo: boolean) => Promise<void>;
   onDeleteAlertOpen: () => void;
 }) {
+  const [logoFile, setLogoFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [removeLogo, setRemoveLogo] = useState(false);
+
+  useEffect(() => {
+    setLogoFile(null);
+    setPreviewUrl(null);
+    setRemoveLogo(false);
+  }, [selectedPlayer?.id, isOpen]);
+
+  useEffect(() => {
+    if (!logoFile) {
+      setPreviewUrl(null);
+      return;
+    }
+
+    const objectUrl = URL.createObjectURL(logoFile);
+    setPreviewUrl(objectUrl);
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [logoFile]);
+
   if (!selectedPlayer) return null;
+
+  const handleLogoSelection = (file: File | null) => {
+    if (!file) return;
+    setLogoFile(file);
+    setRemoveLogo(false);
+  };
+
+  const handleLogoRemoval = () => {
+    setLogoFile(null);
+    setRemoveLogo(true);
+  };
+
+  const displayedLogo = previewUrl || (!removeLogo ? selectedPlayer.logo : "");
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} isCentered>
@@ -57,14 +98,50 @@ export function EditTimerModal({
             />
           </FormControl>
           <FormControl mb={4}>
-            <FormLabel>LOGO (URL)</FormLabel>
+            <FormLabel>LOGO DO TIME</FormLabel>
             <Input
-              type="text"
-              value={selectedPlayer.logo || ""}
-              onChange={(e) =>
-                setSelectedPlayer((prev: any) => ({ ...prev, logo: e.target.value }))
-              }
+              type="file"
+              accept="image/*"
+              id="editar-logo-time"
+              display="none"
+              onChange={(e) => {
+                handleLogoSelection(e.target.files?.[0] || null);
+                e.currentTarget.value = "";
+              }}
             />
+            <Button
+              as="label"
+              htmlFor="editar-logo-time"
+              leftIcon={<Icon as={FiUpload} />}
+              variant="outline"
+              cursor="pointer"
+            >
+              Escolher imagem
+            </Button>
+            {logoFile && (
+              <Text mt={2} fontSize="sm" noOfLines={1}>
+                Arquivo: {logoFile.name}
+              </Text>
+            )}
+            {displayedLogo && (
+              <Flex mt={3} align="center" gap={3}>
+                <Image
+                  src={displayedLogo}
+                  alt="Pré-visualização da logo do time"
+                  boxSize="72px"
+                  borderRadius="md"
+                  objectFit="cover"
+                />
+                <IconButton
+                  aria-label="Remover logo do time"
+                  icon={<DeleteIcon />}
+                  size="sm"
+                  variant="ghost"
+                  colorScheme="red"
+                  onClick={handleLogoRemoval}
+                />
+              </Flex>
+            )}
           </FormControl>
           <FormControl mb={4}>
             <FormLabel>CAPITÃO ID</FormLabel>
@@ -91,7 +168,7 @@ export function EditTimerModal({
           </FormControl>
         </ModalBody>
         <ModalFooter gap={3}>
-          <Button colorScheme="yellow" onClick={handleSave}>
+          <Button colorScheme="yellow" onClick={() => handleSave(logoFile, removeLogo)}>
             Salvar
           </Button>
           <Button colorScheme="red" onClick={onDeleteAlertOpen}>
@@ -114,8 +191,26 @@ export function AddTimerModal({
   onClose: () => void;
   newPlayer: any;
   setNewPlayer: React.Dispatch<React.SetStateAction<any>>;
-  handleAddSave: () => Promise<void>;
+  handleAddSave: (logoFile: File | null) => Promise<void>;
 }) {
+  const [logoFile, setLogoFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    setLogoFile(null);
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!logoFile) {
+      setPreviewUrl(null);
+      return;
+    }
+
+    const objectUrl = URL.createObjectURL(logoFile);
+    setPreviewUrl(objectUrl);
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [logoFile]);
+
   return (
     <Modal isOpen={isOpen} onClose={onClose} isCentered>
       <ModalOverlay />
@@ -136,14 +231,50 @@ export function AddTimerModal({
             />
           </FormControl>
           <FormControl mb={4}>
-            <FormLabel>LOGO (URL)</FormLabel>
+            <FormLabel>LOGO DO TIME</FormLabel>
             <Input
-              type="text"
-              value={newPlayer.logo || ""}
-              onChange={(e) =>
-                setNewPlayer((prev: any) => ({ ...prev, logo: e.target.value }))
-              }
+              type="file"
+              accept="image/*"
+              id="adicionar-logo-time"
+              display="none"
+              onChange={(e) => {
+                setLogoFile(e.target.files?.[0] || null);
+                e.currentTarget.value = "";
+              }}
             />
+            <Button
+              as="label"
+              htmlFor="adicionar-logo-time"
+              leftIcon={<Icon as={FiUpload} />}
+              variant="outline"
+              cursor="pointer"
+            >
+              Escolher imagem
+            </Button>
+            {logoFile && (
+              <Text mt={2} fontSize="sm" noOfLines={1}>
+                Arquivo: {logoFile.name}
+              </Text>
+            )}
+            {previewUrl && (
+              <Flex mt={3} align="center" gap={3}>
+                <Image
+                  src={previewUrl}
+                  alt="Pré-visualização da logo do time"
+                  boxSize="72px"
+                  borderRadius="md"
+                  objectFit="cover"
+                />
+                <IconButton
+                  aria-label="Remover logo do time"
+                  icon={<DeleteIcon />}
+                  size="sm"
+                  variant="ghost"
+                  colorScheme="red"
+                  onClick={() => setLogoFile(null)}
+                />
+              </Flex>
+            )}
           </FormControl>
           <FormControl mb={4}>
             <FormLabel>CAPITÃO ID</FormLabel>
@@ -170,7 +301,7 @@ export function AddTimerModal({
           </FormControl>
         </ModalBody>
         <ModalFooter>
-          <Button colorScheme="yellow" onClick={handleAddSave}>
+          <Button colorScheme="yellow" onClick={() => handleAddSave(logoFile)}>
             Adicionar
           </Button>
         </ModalFooter>
