@@ -119,70 +119,93 @@ export default function CadastroPage() {
       return;
     }
 
-    try {
-      const response = await apiFetch('/api/cadastro-gamer', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          user: {
-            name: primeiroNome.trim(),
-            mail: email.trim(),
-            password: senha,
-            birthday: dataNascimento,
-            phone: celular,
-          },
-          gamer: {
-            nickname: nickname.trim(),
-          },
-          team: criarTime
-            ? {
-                name: nomeTime.trim(),
-                logo: null,
-              }
-            : null,
-        }),
-      });
+    
+try {
+  const payload = {
+    user: {
+      name: primeiroNome.trim(),
+      mail: email.trim(),
+      password: senha,
+      birthday: dataNascimento,
+      phone: celular,
+    },
+    gamer: {
+      nickname: nickname.trim(),
+    },
+    team: criarTime
+      ? {
+          name: nomeTime.trim(),
+        }
+      : null,
+  };
 
-      if (response.ok) {
-        navigate('/login');
-        toast({
-          title: 'Inscrição enviada com sucesso!',
-          status: 'success',
-          duration: 5000,
-          isClosable: true,
-        });
+  const formData = new FormData();
 
-        // Limpa os campos após enviar
-        setPrimeiroNome('');
-        setNickname('');
-        setEmail('');
-        setSenha('');
-        setConfirmacaoSenha('');
-        setDataNascimento('');
-        setCelular('');
-        setCriarTime(true);
-        setNomeTime('');
-      } else {
-        const errorData = await response.json().catch(() => null);
-        toast({
-          title:
-            typeof errorData?.message === 'string'
-              ? errorData.message
-              : 'Erro ao enviar inscrição.',
-          status: 'error',
-          duration: 5000,
-          isClosable: true,
-        });
-      }
-    } catch (error) {
-      console.error('Erro:', error);
-      toast({
-        title: 'Erro ao enviar inscrição.',
-        status: 'error',
-        duration: 5000,
-        isClosable: true,
-      });
-    }
+  // Dados do cadastro em JSON
+  formData.append(
+    'data',
+    new Blob([JSON.stringify(payload)], {
+      type: 'application/json',
+    })
+  );
+
+  // Arquivo enviado ao backend
+  if (criarTime && logoTimeFile) {
+    formData.append('logo', logoTimeFile);
+  }
+
+  const response = await apiFetch('/api/cadastro-gamer', {
+    method: 'POST',
+    body: formData,
+  });
+
+  if (response.ok) {
+    navigate('/login');
+
+    toast({
+      title: 'Inscrição enviada com sucesso!',
+      status: 'success',
+      duration: 5000,
+      isClosable: true,
+    });
+
+    setPrimeiroNome('');
+    setNickname('');
+    setEmail('');
+    setSenha('');
+    setConfirmacaoSenha('');
+    setDataNascimento('');
+    setCelular('');
+    setCriarTime(true);
+    setNomeTime('');
+    setLogoTimeFile(null);
+    setLogoTimePreview(null);
+
+  } else {
+    const errorData = await response.json().catch(() => null);
+
+    toast({
+      title:
+        typeof errorData?.message === 'string'
+          ? errorData.message
+          : 'Erro ao enviar inscrição.',
+      status: 'error',
+      duration: 5000,
+      isClosable: true,
+    });
+  }
+
+} catch (error) {
+  console.error('Erro:', error);
+
+  toast({
+    title: 'Erro ao enviar inscrição.',
+    status: 'error',
+    duration: 5000,
+    isClosable: true,
+  });
+}
+
 
   };
 
