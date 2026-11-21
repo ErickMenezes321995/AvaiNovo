@@ -1,92 +1,90 @@
 import { Box, Flex, Image, Link, Text } from "@chakra-ui/react";
 import SocialMedia from "../SocialMedia/SocialMedia";
 
-
-const CoritibaLogo = require("../../assets/logo-avai-256.png");
-
-const CommonFlex = ({ children, ...props }: any) => {
-  return (
-    <Flex
-      w="100%"
-      align={{
-        base: "center",
-        sm: "center",
-        md: "center",
-        lg: "space-between",
-      }}
-      flexDirection={{
-        base: "column",
-        sm: "column",
-        md: "column",
-        lg: "row",
-      }}
-      {...props}
-    >
-      {children}
-    </Flex>
-  );
-};
+const ArenaLogo = require("../../assets/Logo-sem-fundo.png");
 
 const Footer = () => {
   return (
     <Box
-      bg="neutral.white"
-      p={{
-        base: "1.5em 1.25em",
-        sm: "1.5em 1.25em",
-        md: "1.5em 1.25em",
-        lg: "3em 4.5em",
-        "2xl": "3em 7.5em",
-      }}
+      as="footer"
+      position="relative"
+      bg="#07111D"
+      color="neutral.white"
+      borderTop="1px solid rgba(255, 255, 255, 0.10)"
+      px={{ base: "1.25em", md: "2em", lg: "4.5em", "2xl": "7.5em" }}
+      py={{ base: "2.25em", lg: "3em" }}
     >
-      <CommonFlex
-        marginTop={{ base: "1.5em", sm: "1.5em", md: "1.5em", lg: "2.25em" }}
-        justifyContent="space-between"
+      <Box
+        position="absolute"
+        top={0}
+        left={0}
+        right={0}
+        h="2px"
+        opacity={0.65}
+        bgGradient="linear(to-r, transparent, #EAC53E, transparent)"
+      />
+
+      <Flex
+        align="center"
+        justify="space-between"
+        direction={{ base: "column", md: "row" }}
+        gap={{ base: 7, md: 4 }}
       >
-        <CommonFlex>
-          <Flex
-            justifyContent={{
-              base: "center",
-              sm: "center",
-              md: "center",
-              lg: "flex-start",
-            }}
+        <Image
+          src={ArenaLogo}
+          alt="Arena E-Sports"
+          h={{ base: "3.5em", lg: "4em" }}
+          objectFit="contain"
+          filter="drop-shadow(0 3px 10px rgba(0, 0, 0, 0.18))"
+        />
+
+        <Box
+          sx={{
+            "& a": {
+              borderRadius: "9999px",
+              transition: "background-color 180ms ease, color 180ms ease, transform 180ms ease",
+              "&:hover": {
+                backgroundColor: "rgba(255, 255, 255, 0.12)",
+                color: "#EAC53E",
+                transform: "translateY(-1px)",
+              },
+              "&:focus-visible": {
+                outline: "2px solid #EAC53E",
+                outlineOffset: "2px",
+              },
+            },
+          }}
+        >
+          <SocialMedia iconColor="white" isFooter />
+        </Box>
+      </Flex>
+
+      <Flex
+        align="center"
+        justify="space-between"
+        direction={{ base: "column", md: "row" }}
+        gap={2}
+        mt={{ base: 8, md: 9 }}
+        pt={5}
+        borderTop="1px solid rgba(255, 255, 255, 0.10)"
+        textAlign={{ base: "center", md: "left" }}
+      >
+        <Text fontSize="xs" color="whiteAlpha.700">
+          Copyright © {new Date().getFullYear()} {" "}
+          <Link
+            href="https://avai.com.br/categoria/e-sports/"
+            isExternal
+            color="#EAC53E"
+            _hover={{ color: "yellow.300", textDecoration: "none" }}
+            _focusVisible={{ outline: "2px solid #EAC53E", outlineOffset: "2px" }}
           >
-            <Image
-              height="3.5em"
-              margin={{
-                base: "0 0 1em 0",
-                sm: "0 0 1em 0",
-                md: "0 0 1em 0",
-                lg: "0 1em 0 0",
-              }}
-              src={CoritibaLogo}
-            />
-          </Flex>
-          <Text fontSize="xs">
-            Copyright © {new Date().getFullYear()}{" "}
-            <Link href="https://avai.com.br/categoria/e-sports/" target="_blank">
-              www.avai.com.br
-            </Link>
-          </Text>
-          <Text
-            fontSize="xs"
-            margin="0 1em"
-            display={{
-              base: "none",
-              sm: "none",
-              md: "none",
-              lg: "block",
-            }}
-          >
-            |
-          </Text>
-          <Text fontSize="xs">Todos os direitos reservados</Text>
-        </CommonFlex>
-        <Flex>
-          <SocialMedia isFooter />
-        </Flex>
-      </CommonFlex>
+            www.avai.com.br
+          </Link>
+        </Text>
+        <Text fontSize="xs" color="whiteAlpha.600">
+          Todos os direitos reservados
+        </Text>
+      </Flex>
     </Box>
   );
 };

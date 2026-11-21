@@ -8,8 +8,17 @@ import {
   Text,
 } from "@chakra-ui/react";
 import { Link as RouterLink } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { sponsors } from "../Sponsors/Sponsors";
 import { FaGamepad } from "react-icons/fa";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { keyframes } from "@emotion/react";
+
+const controllerSrc = `${process.env.PUBLIC_URL}assets/images/controle-ps5.png`;
+
+type ControllerRect = { left: number; top: number; width: number; height: number };
 
 const gamesLogos = [
   {
@@ -27,30 +36,238 @@ const gamesLogos = [
 
 ];
 
+const sponsorSlide = keyframes`
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(var(--sponsor-offset), 0, 0); }
+`;
+
+const SponsorsCarousel = () => {
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const firstGroupRef = useRef<HTMLDivElement>(null);
+  const [viewportWidth, setViewportWidth] = useState(0);
+  const [groupWidth, setGroupWidth] = useState(0);
+
+  useEffect(() => {
+    const viewport = viewportRef.current;
+    const firstGroup = firstGroupRef.current;
+    if (!viewport || !firstGroup) return;
+
+    const measure = () => {
+      setViewportWidth(viewport.clientWidth);
+      setGroupWidth(firstGroup.getBoundingClientRect().width);
+    };
+
+    const observer = new ResizeObserver(measure);
+    observer.observe(viewport);
+    observer.observe(firstGroup);
+    measure();
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <Flex
+      as="section"
+      bg="#EAC53E"
+      w="100%"
+      maxW="min(100%, 100dvw)"
+      minW={0}
+      overflow="hidden"
+      px={{ base: 4, sm: 6 }}
+      py={6}
+    >
+      <Box
+        ref={viewportRef}
+        position="relative"
+        w="100%"
+        maxW="100%"
+        minW={0}
+        h="8em"
+        overflow="hidden"
+        sx={{ "@media (prefers-reduced-motion: reduce)": { height: "auto" } }}
+      >
+        <Flex
+          position="absolute"
+          top={0}
+          left={0}
+          w="max-content"
+          minW={0}
+          willChange="transform"
+          animation={groupWidth > 0 ? `${sponsorSlide} ${groupWidth / 40}s linear infinite` : "none"}
+          sx={{
+            "--sponsor-offset": `-${groupWidth}px`,
+            "@media (prefers-reduced-motion: reduce)": {
+              animation: "none",
+              position: "relative",
+              width: "100%",
+              willChange: "auto",
+            },
+          }}
+        >
+          {[0, 1].map((copyIndex) => (
+            <Flex
+              key={copyIndex}
+              ref={copyIndex === 0 ? firstGroupRef : undefined}
+              aria-hidden={copyIndex === 1 ? true : undefined}
+              flexShrink={0}
+              align="center"
+              justify={{ base: "center", sm: "center", md: "space-around" }}
+              minW={viewportWidth ? `${viewportWidth}px` : undefined}
+              sx={
+                copyIndex === 0
+                  ? {
+                      "@media (prefers-reduced-motion: reduce)": {
+                        width: "100%",
+                        minWidth: 0,
+                        flexWrap: "wrap",
+                      },
+                    }
+                  : { "@media (prefers-reduced-motion: reduce)": { display: "none" } }
+              }
+            >
+              {sponsors.map((sponsor) => (
+                <Image
+                  key={`${copyIndex}-${sponsor.imagePath}`}
+                  src={`${process.env.PUBLIC_URL}${sponsor.imagePath}`}
+                  alt={copyIndex === 0 ? sponsor.name : ""}
+                  maxH="6em"
+                  m={4}
+                  width="auto"
+                  objectFit="contain"
+                  sx={{
+                    "@media (prefers-reduced-motion: reduce)": {
+                      maxWidth: "calc(100% - 2rem)",
+                    },
+                  }}
+                />
+              ))}
+            </Flex>
+          ))}
+        </Flex>
+      </Box>
+    </Flex>
+  );
+};
+
 const Home = () => {
+      const navigate = useNavigate();
+      const prefersReducedMotion = useReducedMotion();
+      const controllerRef = useRef<HTMLImageElement>(null);
+      const triggerRef = useRef<HTMLButtonElement>(null);
+      const startRef = useRef<HTMLButtonElement>(null);
+      const closeRef = useRef<HTMLButtonElement>(null);
+      const [origin, setOrigin] = useState<ControllerRect | null>(null);
+      const [viewport, setViewport] = useState({ width: 0, height: 0 });
+      const [isOpen, setIsOpen] = useState(false);
+      const [isOverlayMounted, setIsOverlayMounted] = useState(false);
+      const [isReady, setIsReady] = useState(false);
+
+      const closeController = useCallback(() => setIsOpen(false), []);
+      const enterArena = useCallback(() => navigate("/login"), [navigate]);
+
+      const openController = () => {
+        const image = controllerRef.current;
+        if (!image) return;
+
+        const rect = image.getBoundingClientRect();
+        const styles = window.getComputedStyle(image);
+        const paddingLeft = parseFloat(styles.paddingLeft) || 0;
+        const paddingRight = parseFloat(styles.paddingRight) || 0;
+        const paddingTop = parseFloat(styles.paddingTop) || 0;
+        const paddingBottom = parseFloat(styles.paddingBottom) || 0;
+
+        setOrigin({
+          left: rect.left + paddingLeft,
+          top: rect.top + paddingTop,
+          width: rect.width - paddingLeft - paddingRight,
+          height: rect.height - paddingTop - paddingBottom,
+        });
+        setViewport({ width: window.innerWidth, height: window.innerHeight });
+        setIsReady(Boolean(prefersReducedMotion));
+        setIsOverlayMounted(true);
+        setIsOpen(true);
+      };
+
+      useEffect(() => {
+        if (!isOverlayMounted) return;
+        const previousBodyOverflow = document.body.style.overflow;
+        const previousHtmlOverflow = document.documentElement.style.overflow;
+        document.body.style.overflow = "hidden";
+        document.documentElement.style.overflow = "hidden";
+
+        const updateViewport = () =>
+          setViewport({ width: window.innerWidth, height: window.innerHeight });
+        window.addEventListener("resize", updateViewport);
+
+        return () => {
+          document.body.style.overflow = previousBodyOverflow;
+          document.documentElement.style.overflow = previousHtmlOverflow;
+          window.removeEventListener("resize", updateViewport);
+        };
+      }, [isOverlayMounted]);
+
+      useEffect(() => {
+        if (!isOpen) return;
+        const handleKeyDown = (event: KeyboardEvent) => {
+          if (event.key === "Escape") {
+            event.preventDefault();
+            closeController();
+          } else if (event.key === "Tab") {
+            event.preventDefault();
+            if (!isReady || document.activeElement === startRef.current) {
+              closeRef.current?.focus();
+            } else {
+              startRef.current?.focus();
+            }
+          } else if (
+            event.key === "Enter" &&
+            isReady &&
+            document.activeElement !== closeRef.current
+          ) {
+            event.preventDefault();
+            enterArena();
+          }
+        };
+        window.addEventListener("keydown", handleKeyDown);
+        closeRef.current?.focus();
+        return () => window.removeEventListener("keydown", handleKeyDown);
+      }, [isOpen, isReady, closeController, enterArena]);
+
+      useEffect(() => {
+        if (isOpen && isReady) startRef.current?.focus();
+      }, [isOpen, isReady]);
+
+      const targetSize = Math.min(viewport.width * 0.88, viewport.height * 0.54, 560);
+      const target = {
+        left: (viewport.width - targetSize) / 2,
+        top: (viewport.height - targetSize) / 2,
+        width: targetSize,
+        height: targetSize,
+      };
+
       return (
         <Flex flexDirection="column">
           <Box
-            h={["40vh", "60vh", "70vh"]}
+            mt={{ base: "5.75em", lg: "94px" }}
+            h={{ base: "300px", md: "390px", lg: "450px" }}
             backgroundImage={
-              process.env.PUBLIC_URL + "assets/images/banneravai.jpg"
+              process.env.PUBLIC_URL + "assets/images/BannerArena.png"
             }
             backgroundSize="cover"
             backgroundPosition="center"
           />
 
-          <Flex as="section" align="center" flexDirection="column" p={{ base: 4, md: 6 }}>
+          <Flex as="section" align="center" flexDirection="column" bgColor="#07111D" p={{ base: 4, md: 6 }}>
             <Heading
               size={{ base: "md", sm: "lg", md: "lg", lg: "lg" }}
-              color="neutral.black"
+              color=" #FEE460"
               textAlign="center"
             >
-              O que é o Avaí E-Sports?
+              O que é o Arena E-Sports?
             </Heading>
 
             <Box width={{ base: "100%", sm: "100%", md: "80%" }}>
-              <Text mt="1.5em" mb="2em" textAlign="center" color="grey.700" fontSize={{ base: "sm", sm: "md" }}>
-                O Avaí E-Sports é a iniciativa do Avaí Futebol Clube 
+              <Text mt="1.5em" mb="2em" textAlign="center" color="#A8B4C1" fontSize={{ base: "sm", sm: "md" }}>
+                O Arena E-Sports é a iniciativa do Avaí Futebol Clube 
                 no universo dos esportes eletrônicos. 
                 O projeto nasceu com o objetivo de montar uma equipe 
                 de alto nível, capaz de representar com excelência 
@@ -73,7 +290,7 @@ const Home = () => {
 
           <Flex position="relative" h="15vh">
             <Image
-              src={`${process.env.PUBLIC_URL}assets/images/games-background.png`}
+              src={`${process.env.PUBLIC_URL}assets/images/games-background2.png`}
               height="auto"
               width="100%"
               objectFit="cover"
@@ -100,7 +317,7 @@ const Home = () => {
             </Flex>
           </Flex>
 
-          <Flex
+          {/* <Flex
             backgroundImage={
               process.env.PUBLIC_URL + "assets/images/store-background.png"
             }
@@ -145,216 +362,250 @@ const Home = () => {
                 </Button>
               </Flex>
             </Flex>
-          </Flex>
-          
-   
+          </Flex> */}
 
-<Flex
-  position="relative"
-  minH="40vh"
-  align="center"
-  justify="center"
-  bgGradient="linear(135deg, #0a2463 0%, #1e3c72 25%, #2a5298 50%, #1e3c72 75%, #0a2463 100%)"
-  overflow="hidden"
-  py={{ base: 12, md: 16 }}
-  px={{ base: 4, md: 8 }}
-  // sx={{
-  //   backgroundImage: `radial-gradient(circle at 75% 30%, rgba(255, 255, 255, 0.1) 0%, transparent 25%),
-  //                     radial-gradient(circle at 25% 70%, rgba(255, 215, 0, 0.08) 0%, transparent 25%)`,
-  // }}
->
-  {/* Efeito de partículas/neon */}
-  <Box
-    position="absolute"
-    top="0"
-    left="0"
-    w="100%"
-    h="100%"
-    sx={{
-      backgroundImage: `url("data:image/svg+xml,%3Csvg width='100' height='100' viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='50' cy='50' r='1' fill='%23FFFFFF' opacity='0.07'/%3E%3C/svg%3E")`,
-      backgroundSize: '100px 100px',
-    }}
-  />
-  
-  {/* Linhas de circuito */}
-  <Box
-    position="absolute"
-    top="0"
-    left="0"
-    w="100%"
-    h="100%"
-    opacity="0.06"
-    sx={{
-      backgroundImage: `radial-gradient(circle, transparent 20%, #0a2463 20%, #0a2463 80%, transparent 80%, transparent),
-                        radial-gradient(circle, transparent 20%, #0a2463 20%, #0a2463 80%, transparent 80%, transparent) 50px 50px`,
-      backgroundSize: '100px 100px',
-      backgroundPosition: '0 0, 50px 50px',
-    }}
-  />
-
-  {/* Ícone de controle estilizado com efeito neon */}
-  <Box
-    position="absolute"
-    right={{ base: "-1em", md: "2em" }}
-    bottom={{ base: "-1em", md: "1em" }}
-    fontSize={{ base: "80px", md: "140px" }}
-    opacity="0.08"
-    color="white"
-    zIndex={1}
-    sx={{
-      filter: "drop-shadow(0 0 8px rgba(0, 212, 255, 0.4))"
-    }}
-  >
-    <FaGamepad />
-  </Box>
-
-  {/* Efeito de brilho adicional */}
-  <Box
-    position="absolute"
-    top="50%"
-    left="10%"
-    w="200px"
-    h="200px"
-    borderRadius="full"
-    bg="rgba(0, 212, 255, 0.1)"
-    filter="blur(60px)"
-    transform="translate(-50%, -50%)"
-    zIndex={0}
-  />
-
-  <Flex
-    direction="column"
-    align="center"
-    justify="center"
-    textAlign="center"
-    zIndex={3}
-    maxW="800px"
-    position="relative"
-  >
-    {/* Badge premium */}
-    <Box
-      bg="rgba(255, 215, 0, 0.12)"
-      color="#ffe28a"
-      px={4}
-      py={1}
-      border="1px solid"
-      borderColor="rgba(255, 215, 0, 0.38)"
-      borderRadius="full"
-      fontSize="xs"
-      fontWeight="bold"
-      letterSpacing="wider"
-      textTransform="uppercase"
-      mb={6}
-      sx={{
-        fontFamily: "'Orbitron', sans-serif",
-      }}
-    >
-      COMPETIÇÕES
-    </Box>
-
-    <Text
-      fontSize={{ base: "2xl", sm: "3xl", md: "4xl" }}
-      fontWeight="bold"
-      color="white"
-      mb={4}
-      letterSpacing="tight"
-      lineHeight="1.15"
-    >
-      Acompanhe a{" "}
-      <Box as="span" 
-        bgGradient="linear-gradient(135deg, #ffd700 0%, #ffed4e 100%)"
-        bgClip="text"
-        sx={{
-          WebkitBackgroundClip: "text",
-          WebkitTextFillColor: "transparent",
-        }}
-      >
-        temporada
-      </Box>
-    </Text>
-
-    <Text
-      fontSize={{ base: "md", sm: "lg" }}
-      color="whiteAlpha.800"
-      mb={8}
-      maxW="640px"
-      fontWeight="medium"
-      lineHeight="1.75"
-    >
-      Confira os torneios, acompanhe as partidas e consulte a classificação
-      atualizada dos times.
-    </Text>
-
-    <Button
-      as={RouterLink}
-      to="/Home2"
-      size="lg"
-      px={10}
-      py={6}
-      fontSize="md"
-      fontWeight="bold"
-      color="blue.900"
-      bgGradient="linear-gradient(135deg, #ffd700 0%, #ffed4e 100%)"
-      _hover={{
-        bgGradient: "linear-gradient(135deg, #ffed4e 0%, #ffd700 100%)",
-        boxShadow: "0 8px 20px rgba(255, 215, 0, 0.22)",
-        transform: "translateY(-2px)",
-      }}
-      _active={{
-        transform: "translateY(0px)",
-      }}
-      borderRadius="xl"
-      transition="all 0.2s ease"
-    >
-      Ver competições
-      <Box as="span" ml={2} fontSize="lg">→</Box>
-    </Button>
-
-    {/* Elementos decorativos laterais */}
-    <Box
-      position="absolute"
-      left={{ base: "-20px", md: "-40px" }}
-      top="50%"
-      transform="translateY(-50%)"
-      w="40px"
-      h="2px"
-      bg="linear-gradient(90deg, transparent, #ffd700, transparent)"
-      opacity="0.7"
-    />
-    <Box
-      position="absolute"
-      right={{ base: "-20px", md: "-40px" }}
-      top="50%"
-      transform="translateY(-50%)"
-      w="40px"
-      h="2px"
-      bg="linear-gradient(90deg, transparent, #ffd700, transparent)"
-      opacity="0.7"
-    />
-  </Flex>
-</Flex>
-
-
-
-          <Flex
-            as="section"
-            bg="neutral.white"
-            flexWrap="wrap"
-            justify={{ base: "center", sm: "center", md: "space-evenly" }}
-            px={{ base: 4, sm: 6 }}
-            py={6}
+           <Flex
+            backgroundImage={
+              process.env.PUBLIC_URL + "assets/images/store-background.png"
+            }
+            backgroundSize="cover"
+            backgroundPosition="65%"
+            p={{ base: 4, md: 6 }}
           >
-            {sponsors.map((sponsor) => (
+            <Flex
+              as="section"
+              bg="transparent"
+              alignItems="center"
+              justifyContent="center"
+              flexDirection={{ base: "column", sm: "row" }}
+            >
               <Image
-                key={sponsor.imagePath}
-                src={`${process.env.PUBLIC_URL}${sponsor.imagePath}`}
-                maxH="6em"
-                m={4}
-                width="auto"
+                ref={controllerRef}
+                src={controllerSrc}
+                height="100%"
+                maxH="13em"
                 objectFit="contain"
+                opacity={isOverlayMounted ? 0 : 1}
+                padding={{
+                  base: "0 0 1em 0",
+                  sm: "0 2em 0 1em",
+                  md: "0 3em 0 3em",
+                  lg: "0 5em 0 0",
+                }}
               />
-            ))}
+              <Flex flexDirection="column" alignItems={{ base: "center", sm: "flex-start" }} textAlign={{ base: "center", sm: "left" }}>
+                <Heading size={{ base: "md", sm: "lg", md: "xl" }} color="neutral.white">
+                  Seu jogo. Sua equipe. <Box color=" #EAC53E"><strong>Sua história.</strong> </Box>
+                </Heading>
+                <Text color="grey.100" margin="0.5em 0 1.5em 0">
+                 Crie seu perfil, monte seu time e dispute torneios e duelos X1. Mostre seu talento na Arena E-Sports.
+                </Text>
+                <Button
+                  ref={triggerRef}
+                  onClick={openController}
+                  _hover={{ textDecoration: "none" }}
+                  width={{ base: "100%", sm: "auto" }}
+                >
+                  Quer jogar? Clique aqui!
+                </Button>
+              </Flex>
+            </Flex>
           </Flex>
+
+          {typeof document !== "undefined" &&
+            createPortal(
+              <AnimatePresence
+                onExitComplete={() => {
+                  setIsOverlayMounted(false);
+                  triggerRef.current?.focus();
+                }}
+              >
+                {isOpen && origin && (
+                  <motion.div
+                    key="arena-start"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="arena-start-instruction"
+                    initial={{ opacity: 1 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0.999 }}
+                    transition={{ duration: prefersReducedMotion ? 0 : 0.8 }}
+                    onClick={closeController}
+                    style={{
+                      position: "fixed",
+                      inset: 0,
+                      zIndex: 2000,
+                      touchAction: "none",
+                      perspective: "1000px",
+                    }}
+                  >
+                    <motion.div
+                      aria-hidden="true"
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: prefersReducedMotion ? 0 : 0.8 }}
+                      style={{
+                        position: "absolute",
+                        inset: 0,
+                        backgroundColor: "rgba(7, 17, 29, 0.82)",
+                        backdropFilter: "blur(12px)",
+                        pointerEvents: "none",
+                      }}
+                    />
+                    <button
+                      ref={closeRef}
+                      type="button"
+                      aria-label="Fechar interação"
+                      onClick={closeController}
+                      style={{
+                        position: "absolute",
+                        top: 20,
+                        right: 20,
+                        width: 44,
+                        height: 44,
+                        border: "1px solid rgba(255,255,255,0.3)",
+                        borderRadius: "50%",
+                        background: "rgba(7,17,29,0.6)",
+                        color: "white",
+                        fontSize: 26,
+                        lineHeight: "40px",
+                        cursor: "pointer",
+                        zIndex: 3,
+                      }}
+                    >
+                      ×
+                    </button>
+
+                    <motion.div
+                      initial={{ ...origin, rotateZ: 0, rotateY: 0, scale: 1 }}
+                      animate={{
+                        ...target,
+                        rotateZ: prefersReducedMotion ? 0 : [0, -7, 3, 0],
+                        rotateY: prefersReducedMotion ? 0 : [0, 16, -5, 0],
+                        scale: prefersReducedMotion ? 1 : [1, 1.06, 1.02, 1],
+                      }}
+                      exit={{
+                        ...origin,
+                        rotateZ: 0,
+                        rotateY: 0,
+                        scale: 1,
+                        transition: {
+                          duration: prefersReducedMotion ? 0 : 0.8,
+                          ease: "easeInOut",
+                        },
+                      }}
+                      transition={{
+                        duration: prefersReducedMotion ? 0 : 1.1,
+                        ease: "easeOut",
+                      }}
+                      onAnimationComplete={() => setIsReady(true)}
+                      onClick={(event) => event.stopPropagation()}
+                      style={{
+                        position: "absolute",
+                        transformStyle: "preserve-3d",
+                        zIndex: 2,
+                      }}
+                    >
+                      <div
+                        aria-hidden="true"
+                        style={{
+                          position: "absolute",
+                          inset: "12%",
+                          background:
+                            "radial-gradient(circle, rgba(234,197,62,0.38), transparent 68%)",
+                          filter: "blur(26px)",
+                          pointerEvents: "none",
+                        }}
+                      />
+                      <img
+                        src={controllerSrc}
+                        alt="Controle de PS5 flutuando"
+                        draggable={false}
+                        style={{
+                          position: "relative",
+                          width: "100%",
+                          height: "100%",
+                          objectFit: "contain",
+                          filter: "drop-shadow(0 30px 35px rgba(0,0,0,0.5))",
+                          pointerEvents: "none",
+                        }}
+                      />
+                      <button
+                        ref={startRef}
+                        type="button"
+                        aria-label="Pressionar START/OPTIONS para entrar na Arena"
+                        onClick={enterArena}
+                        disabled={!isReady}
+                        style={{
+                          position: "absolute",
+                          left: "calc(74.4% - 23px)",
+                          top: "calc(25.8% - 23px)",
+                          width: 46,
+                          height: 46,
+                          padding: 0,
+                          border: 0,
+                          borderRadius: "50%",
+                          background: "transparent",
+                          cursor: isReady ? "pointer" : "default",
+                          opacity: isReady ? 1 : 0,
+                          zIndex: 3,
+                          transition: "opacity 200ms ease",
+                        }}
+                      >
+                        <motion.span
+                          aria-hidden="true"
+                          animate={
+                            prefersReducedMotion
+                              ? undefined
+                              : { scale: [1, 1.35, 1], opacity: [0.9, 0.25, 0.9] }
+                          }
+                          transition={{ duration: 1.6, repeat: Infinity }}
+                          style={{
+                            position: "absolute",
+                            inset: 5,
+                            border: "2px solid #EAC53E",
+                            borderRadius: "50%",
+                            boxShadow: "0 0 15px #EAC53E",
+                            pointerEvents: "none",
+                          }}
+                        />
+                      </button>
+                    </motion.div>
+
+                    <motion.p
+                      id="arena-start-instruction"
+                      initial={{ opacity: 0, y: 12 }}
+                      animate={{ opacity: isReady ? 1 : 0, y: isReady ? 0 : 12 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: prefersReducedMotion ? 0 : 0.3 }}
+                      style={{
+                        position: "absolute",
+                        top: target.top + target.height + 4,
+                        left: 16,
+                        right: 16,
+                        margin: 0,
+                        color: "#EAC53E",
+                        fontFamily: "monospace",
+                        fontSize: "clamp(12px, 2.2vw, 19px)",
+                        fontWeight: 700,
+                        letterSpacing: "0.14em",
+                        lineHeight: 1.5,
+                        textAlign: "center",
+                        textShadow: "0 0 18px rgba(234,197,62,0.55)",
+                        pointerEvents: "none",
+                      }}
+                    >
+                      PRESSIONE START PARA ENTRAR NA ARENA
+                    </motion.p>
+                  </motion.div>
+                )}
+              </AnimatePresence>,
+              document.body
+            )}
+
+
+          <SponsorsCarousel />
         </Flex>
       );
     };

@@ -17,7 +17,17 @@ const StoreAndAuthButton = () => {
         href="https://www.lojaleaodailha.com.br/"
         isExternal
         fontSize={{ base: "sm", md: "md" }}
-        _hover={{ textDecoration: "none" }}
+        fontWeight="600"
+        borderRadius="full"
+        px={5}
+        _hover={{
+          bg: "rgba(255, 221, 50, 0.12)",
+          borderColor: "yellow.300",
+          color: "yellow.300",
+          textDecoration: "none",
+          transform: "translateY(-1px)",
+        }}
+        transition="all 180ms ease"
       >
         Loja
       </Button>

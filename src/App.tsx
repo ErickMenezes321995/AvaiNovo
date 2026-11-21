@@ -54,7 +54,7 @@ function App() {
             ? {
                 base: "-5.75em",
                 md: "-5.75em",
-                lg: "-8.25em",
+                lg: "-94px",
               }
             : {}
         }
