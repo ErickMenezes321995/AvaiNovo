@@ -1,22 +1,19 @@
-import { Link, Box, Flex } from "@chakra-ui/react";
+import { Box, Flex } from "@chakra-ui/react";
 import { FiInstagram, FiTwitch, FiTwitter } from "react-icons/fi";
 import AvatarLogin from "../Header/AvatarLogin";
 
 const socialLinks = [
   {
     name: "Twitter",
-    path: "https://x.com/avaiesports_gg",
-    icon: <FiTwitter size="1.5em" />,
+    icon: <FiTwitter size="1.5em" aria-hidden="true" />,
   },
   {
     name: "Twitch",
-    path: "https://www.twitch.tv/avaiesports_gg",
-    icon: <FiTwitch size="1.5em" />,
+    icon: <FiTwitch size="1.5em" aria-hidden="true" />,
   },
   {
     name: "Instagram",
-    path: "https://www.instagram.com/avaiesports_gg/#",
-    icon: <FiInstagram size="1.5em" />,
+    icon: <FiInstagram size="1.5em" aria-hidden="true" />,
   },
 ];
 
@@ -40,16 +37,18 @@ const SocialMedia = ({ iconColor, isFooter = false }: any) => {
     >
       <Flex>
         {socialLinks.map((link) => (
-          <Link
-            href={link.path}
-            isExternal
+          <Box
+            as="span"
+            role="img"
+            aria-label={link.name}
             key={link.name}
             color={getIconColor(iconColor)}
             margin="0 0.25em"
             padding="0.5em"
+            display="inline-flex"
           >
             {link.icon}
-          </Link>
+          </Box>
         ))}
       </Flex>
 

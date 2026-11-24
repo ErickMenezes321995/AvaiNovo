@@ -4,7 +4,7 @@ import {
   Flex,
   Heading,
   Image,
-  Link,
+  SimpleGrid,
   Text,
 } from "@chakra-ui/react";
 import { Link as RouterLink } from "react-router-dom";
@@ -15,6 +15,8 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { keyframes } from "@emotion/react";
+import HowItWorksSection from "./HowItWorksSection";
+import PlansSection from "./PlansSection";
 
 const controllerSrc = `${process.env.PUBLIC_URL}assets/images/controle-ps5.png`;
 
@@ -22,18 +24,35 @@ type ControllerRect = { left: number; top: number; width: number; height: number
 
 const gamesLogos = [
   {
-    path: "dota-logo.png",
+    name: "Dota 2",
+    path: "dota-2-branco.png",
+    background: "fundo-dota.png",
   },
   {
-    path: "apex-logo.png",
+    name: "Apex Legends",
+    path: "apex-legends-branco.png",
+    background: "fundo-Apex.png",
   },
   {
-    path: "brawl-star-logo.png",
+    name: "Brawl Stars",
+    path: "brawl-stars-branco.png",
+    background: "fundo-Brawl.png",
   },
   {
-    path: "free-fire-logo.png",
+    name: "Free Fire",
+    path: "free-fire-branco.png",
+    background: "fundo-freefire.png",
   },
-
+  {
+    name: "Fortnite",
+    path: "fortnite-branco.png",
+    background: "fundo-fortnit.png",
+  },
+  {
+    name: "EA Sports FIFA",
+    path: "ea-sports-fifa-branco.png",
+    background: "fundo-fifa.png",
+  },
 ];
 
 const sponsorSlide = keyframes`
@@ -72,7 +91,7 @@ const SponsorsCarousel = () => {
       maxW="min(100%, 100dvw)"
       minW={0}
       overflow="hidden"
-      px={{ base: 4, sm: 6 }}
+      px={{ base: 3, sm: 6 }}
       py={6}
     >
       <Box
@@ -81,7 +100,7 @@ const SponsorsCarousel = () => {
         w="100%"
         maxW="100%"
         minW={0}
-        h="8em"
+        h={{ base: "6em", sm: "8em" }}
         overflow="hidden"
         sx={{ "@media (prefers-reduced-motion: reduce)": { height: "auto" } }}
       >
@@ -129,8 +148,9 @@ const SponsorsCarousel = () => {
                   key={`${copyIndex}-${sponsor.imagePath}`}
                   src={`${process.env.PUBLIC_URL}${sponsor.imagePath}`}
                   alt={copyIndex === 0 ? sponsor.name : ""}
-                  maxH="6em"
-                  m={4}
+                  maxH={{ base: "3.5em", sm: "6em" }}
+                  maxW={{ base: "calc(50vw - 1rem)", sm: "none" }}
+                  m={{ base: 2, sm: 4 }}
                   width="auto"
                   objectFit="contain"
                   sx={{
@@ -245,18 +265,31 @@ const Home = () => {
       };
 
       return (
-        <Flex flexDirection="column">
+        <Flex flexDirection="column" w="100%" maxW="100%" minW={0}>
           <Box
             mt={{ base: "5.75em", lg: "94px" }}
-            h={{ base: "300px", md: "390px", lg: "450px" }}
+            w="100%"
+            maxW="100%"
+            minW={0}
+            sx={{ aspectRatio: "2170 / 725" }}
             backgroundImage={
               process.env.PUBLIC_URL + "assets/images/BannerArena.png"
             }
-            backgroundSize="cover"
+            backgroundSize="100% 100%"
             backgroundPosition="center"
+            backgroundRepeat="no-repeat"
           />
 
-          <Flex as="section" align="center" flexDirection="column" bgColor="#07111D" p={{ base: 4, md: 6 }}>
+          <Flex
+            as="section"
+            w="100%"
+            maxW="100%"
+            minW={0}
+            align="center"
+            flexDirection="column"
+            bgColor="#07111D"
+            p={{ base: 4, md: 6 }}
+          >
             <Heading
               size={{ base: "md", sm: "lg", md: "lg", lg: "lg" }}
               color=" #FEE460"
@@ -265,8 +298,8 @@ const Home = () => {
               O que é o Arena E-Sports?
             </Heading>
 
-            <Box width={{ base: "100%", sm: "100%", md: "80%" }}>
-              <Text mt="1.5em" mb="2em" textAlign="center" color="#A8B4C1" fontSize={{ base: "sm", sm: "md" }}>
+            <Box w="100%" maxW="64rem" mx="auto" minW={0}>
+              <Text mt="1.5em" mb="2em" textAlign="center" color="#A8B4C1" fontSize={{ base: "sm", sm: "md" }} lineHeight="1.7">
                 O Arena E-Sports é a iniciativa do Avaí Futebol Clube 
                 no universo dos esportes eletrônicos. 
                 O projeto nasceu com o objetivo de montar uma equipe 
@@ -288,116 +321,106 @@ const Home = () => {
             </Button>
           </Flex>
 
-          <Flex position="relative" h="15vh">
-            <Image
-              src={`${process.env.PUBLIC_URL}assets/images/games-background2.png`}
-              height="auto"
-              width="100%"
-              objectFit="cover"
-            />
-            <Flex
-              as={Box}
-              position="absolute"
-              left="50%"
-              top="50%"
-              transform="translate(-50%, -50%)"
-              flexDirection="row"
-              flexWrap="wrap"
-              w={{ base: "90%", sm: "70%", md: "45%" }}
-              justify="center"
-              gap={3}
+          <Box
+            as="section"
+            w="100%"
+            maxW="100%"
+            minW={0}
+            overflowX="hidden"
+            bg="#07111D"
+            px={{ base: 4, md: 6 }}
+            py={{ base: 6, md: 8 }}
+          >
+            <SimpleGrid
+              columns={{ base: 2, md: 3, lg: 6 }}
+              spacing={{ base: 3, md: 4 }}
+              w="100%"
+              maxW="80rem"
+              mx="auto"
+              minW={0}
             >
               {gamesLogos.map((gameLogo) => (
-                <Image
-                  key={gameLogo.path}
-                  src={`${process.env.PUBLIC_URL}assets/images/${gameLogo.path}`}
-                  boxSize={{ base: "2em", sm: "2.5em", md: "2.5em" }}
-                />
-              ))}
-            </Flex>
-          </Flex>
-
-          {/* <Flex
-            backgroundImage={
-              process.env.PUBLIC_URL + "assets/images/store-background.png"
-            }
-            backgroundSize="cover"
-            backgroundPosition="65%"
-            p={{ base: 4, md: 6 }}
-          >
-            <Flex
-              as="section"
-              bg="transparent"
-              alignItems="center"
-              justifyContent="center"
-              flexDirection={{ base: "column", sm: "row" }}
-            >
-              <Image
-                src={`${process.env.PUBLIC_URL}assets/images/camisa-avai.png`}
-                height="100%"
-                maxH="13em"
-                objectFit="contain"
-                padding={{
-                  base: "0 0 1em 0",
-                  sm: "0 2em 0 1em",
-                  md: "0 3em 0 3em",
-                  lg: "0 5em 0 0",
-                }}
-              />
-              <Flex flexDirection="column" alignItems={{ base: "center", sm: "flex-start" }} textAlign={{ base: "center", sm: "left" }}>
-                <Heading size={{ base: "md", sm: "lg", md: "xl" }} color="neutral.white">
-                  O manto do E-Sports foi escolhido
-                </Heading>
-                <Text color="grey.100" margin="0.5em 0 1.5em 0">
-                  Essa e outras novidades no lojaleaodailha.com
-                </Text>
-                <Button
-                  as={Link}
-                  href="https://www.lojaleaodailha.com.br/"
-                  isExternal
-                  _hover={{ textDecoration: "none" }}
-                  width={{ base: "100%", sm: "auto" }}
+                <Flex
+                  key={gameLogo.name}
+                  align="center"
+                  justify="center"
+                  w="100%"
+                  minW={0}
+                  sx={{ aspectRatio: "1.45 / 1" }}
+                  bg="#07111D"
+                  backgroundImage={`url(${process.env.PUBLIC_URL}assets/images/${gameLogo.background})`}
+                  backgroundSize="cover"
+                  backgroundPosition="center"
+                  backgroundRepeat="no-repeat"
+                  border="1px solid rgba(234, 197, 62, 0.24)"
+                  borderRadius="lg"
+                  transition="border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease"
+                  _hover={{
+                    borderColor: "#EAC53E",
+                    boxShadow: "0 6px 20px rgba(234, 197, 62, 0.16)",
+                    transform: "translateY(-3px)",
+                  }}
                 >
-                  Visitar loja
-                </Button>
-              </Flex>
-            </Flex>
-          </Flex> */}
+                  <Image
+                    src={`${process.env.PUBLIC_URL}assets/images/${gameLogo.path}`}
+                    alt={gameLogo.name}
+                    w="72%"
+                    h="68%"
+                    objectFit="contain"
+                  />
+                </Flex>
+              ))}
+            </SimpleGrid>
+          </Box>
 
-           <Flex
+          <Flex
+            w="100%"
+            maxW="100%"
+            minW={0}
+            overflow="hidden"
             backgroundImage={
               process.env.PUBLIC_URL + "assets/images/store-background.png"
             }
             backgroundSize="cover"
-            backgroundPosition="65%"
+            backgroundPosition={{ base: "center", md: "65%" }}
             p={{ base: 4, md: 6 }}
           >
             <Flex
               as="section"
+              w="100%"
+              maxW="80rem"
+              minW={0}
+              mx="auto"
               bg="transparent"
               alignItems="center"
               justifyContent="center"
-              flexDirection={{ base: "column", sm: "row" }}
+              flexDirection={{ base: "column", md: "row" }}
+              gap={{ base: 5, md: 8 }}
             >
               <Image
                 ref={controllerRef}
                 src={controllerSrc}
-                height="100%"
+                w={{ base: "min(13em, 70vw)", md: "13em" }}
+                h="auto"
                 maxH="13em"
+                maxW="100%"
                 objectFit="contain"
                 opacity={isOverlayMounted ? 0 : 1}
-                padding={{
-                  base: "0 0 1em 0",
-                  sm: "0 2em 0 1em",
-                  md: "0 3em 0 3em",
-                  lg: "0 5em 0 0",
-                }}
+                flexShrink={0}
               />
-              <Flex flexDirection="column" alignItems={{ base: "center", sm: "flex-start" }} textAlign={{ base: "center", sm: "left" }}>
-                <Heading size={{ base: "md", sm: "lg", md: "xl" }} color="neutral.white">
+              <Flex
+                flex="1"
+                w="100%"
+                maxW={{ base: "100%", md: "48rem" }}
+                minW={0}
+                flexDirection="column"
+                alignItems={{ base: "center", md: "flex-start" }}
+                textAlign={{ base: "center", md: "left" }}
+              >
+                <Heading size={{ base: "md", sm: "lg", md: "xl" }} color="neutral.white" w="100%" maxW="100%">
                   Seu jogo. Sua equipe. <Box color=" #EAC53E"><strong>Sua história.</strong> </Box>
                 </Heading>
-                <Text color="grey.100" margin="0.5em 0 1.5em 0">
+                <Text color="grey.100" margin="0.5em 0 1.5em 0" w="100%" maxW="60ch" lineHeight="1.6">
                  Crie seu perfil, monte seu time e dispute torneios e duelos X1. Mostre seu talento na Arena E-Sports.
                 </Text>
                 <Button
@@ -606,6 +629,8 @@ const Home = () => {
 
 
           <SponsorsCarousel />
+          <HowItWorksSection />
+          <PlansSection />
         </Flex>
       );
     };

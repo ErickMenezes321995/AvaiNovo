@@ -1,4 +1,4 @@
-import { Box, Flex, Image, Link, Text } from "@chakra-ui/react";
+import { Box, Flex, Image, Text } from "@chakra-ui/react";
 import SocialMedia from "../SocialMedia/SocialMedia";
 
 const ArenaLogo = require("../../assets/Logo-sem-fundo.png");
@@ -70,16 +70,7 @@ const Footer = () => {
         textAlign={{ base: "center", md: "left" }}
       >
         <Text fontSize="xs" color="whiteAlpha.700">
-          Copyright © {new Date().getFullYear()} {" "}
-          <Link
-            href="https://avai.com.br/categoria/e-sports/"
-            isExternal
-            color="#EAC53E"
-            _hover={{ color: "yellow.300", textDecoration: "none" }}
-            _focusVisible={{ outline: "2px solid #EAC53E", outlineOffset: "2px" }}
-          >
-            www.avai.com.br
-          </Link>
+          Copyright © {new Date().getFullYear()} Arena E-Sports
         </Text>
         <Text fontSize="xs" color="whiteAlpha.600">
           Todos os direitos reservados

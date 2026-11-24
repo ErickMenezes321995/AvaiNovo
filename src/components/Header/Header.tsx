@@ -18,7 +18,6 @@ import { HiMenu } from "react-icons/hi";
 import { NavLink, useLocation } from "react-router-dom";
 import { theme } from "../../utils/theme";
 import SocialMedia from "../SocialMedia/SocialMedia";
-import StoreButton from "./StoreButton";
 
 const CoritibaLogoNotWhite = require("../../assets/Logo-sem-fundo.png");
 
@@ -203,8 +202,6 @@ const Header = () => {
             </Box>
           ))}
 
-          <StoreButton />
-
           <Box
             flexShrink={0}
             sx={{
@@ -310,10 +307,6 @@ const Header = () => {
                   </Box>
                 </GridItem>
               ))}
-
-              <GridItem pt={3}>
-                <StoreButton />
-              </GridItem>
 
               <GridItem pt={2}>
                 <SocialMedia iconColor="white" />

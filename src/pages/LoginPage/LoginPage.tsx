@@ -26,8 +26,7 @@ import {
 import { ViewIcon, ViewOffIcon } from '@chakra-ui/icons';
 import { FiInfo, FiLock, FiMail, FiShield, FiUser } from 'react-icons/fi';
 import { useNavigate } from 'react-router-dom';
-import AvaiLogo from '../../assets/logo-avai-256.png';
-import fundo from '../../assets/fundo.png';
+import ArenaLogo from '../../assets/Logo-sem-fundo.png';
 import { AuthContext } from '../../Context/AuthContext';
 
 type AccessRole = 'player' | 'admin';
@@ -111,7 +110,7 @@ const LoginPage: React.FC = () => {
 
       if (authenticatedRole !== 'admin' && authenticatedRole !== 'player') {
         setAccessMessage(
-          'Não foi possível identificar o perfil desta conta. Entre em contato com a equipe do Avaí para verificar seu acesso.',
+          'Não foi possível identificar o perfil desta conta. Entre em contato com a equipe da Arena para verificar seu acesso.',
         );
         return;
       }
@@ -194,17 +193,22 @@ const LoginPage: React.FC = () => {
       w="100%"
       maxW="100vw"
       minW={0}
-      bgImage={`linear-gradient(115deg, rgba(3, 15, 35, 0.62), rgba(3, 23, 50, 0.34)), url(${fundo})`}
+      bg="#07111D"
+      bgImage="radial-gradient(ellipse at 14% 8%, rgba(8, 120, 194, 0.17), transparent 34%), radial-gradient(ellipse at 88% 80%, rgba(234, 197, 62, 0.09), transparent 30%), linear-gradient(145deg, #07111D 0%, #08182B 55%, #060D18 100%)"
       bgSize="cover"
       bgPos="center"
       minH="100vh"
+      sx={{
+        "@supports (min-height: 100dvh)": {
+          minHeight: "100dvh",
+        },
+      }}
       display="flex"
       alignItems="center"
       justifyContent="center"
       px={{ base: 4, sm: 6 }}
       py={4}
       boxSizing="border-box"
-      marginTop="24px"
     >
       <Box
         w={{ base: '100%', md: '440px' }}
@@ -212,37 +216,41 @@ const LoginPage: React.FC = () => {
         maxW="440px"
         flexShrink={1}
         boxSizing="border-box"
-        bg="rgba(4, 20, 45, 0.91)"
+        bg="linear-gradient(145deg, rgba(13, 32, 51, 0.97), rgba(7, 17, 29, 0.97))"
         color="white"
-        border="1px solid rgba(255, 255, 255, 0.15)"
-        borderRadius="18px"
+        border="1px solid rgba(234, 197, 62, 0.28)"
+        borderRadius="2xl"
         p={{ base: 5, sm: 6, md: 6 }}
-        boxShadow="0 24px 70px rgba(0, 10, 28, 0.48)"
+        boxShadow="0 24px 70px rgba(0, 0, 0, 0.44), 0 0 32px rgba(234, 197, 62, 0.05)"
         backdropFilter="blur(12px)"
         textAlign="center"
       >
         <Image
-          src={AvaiLogo}
-          alt="Escudo do Avaí Sport Clube"
+          src={ArenaLogo}
+          alt="Arena E-Sports"
           mx="auto"
-          w={16}
-          h={16}
+          w={{ base: "11rem", sm: "12rem" }}
+          h="4rem"
+          maxW="75%"
           objectFit="contain"
-          filter="drop-shadow(0 5px 12px rgba(0, 0, 0, 0.22))"
+          filter="drop-shadow(0 5px 14px rgba(234, 197, 62, 0.12))"
         />
 
-        <Text mt={3} fontSize="2xl" lineHeight="1.15" fontWeight="800" letterSpacing="-0.025em">
+        <Text mt={3} color="#F4F7FA" fontSize="2xl" lineHeight="1.15" fontWeight="800" letterSpacing="-0.025em">
           Acesse sua conta
         </Text>
-        <Text mt={2} color="whiteAlpha.700" fontSize="sm">
-          AVAÍ SPORT CLUBE
+        <Text mt={2} color="#EAC53E" fontSize="sm" fontWeight="semibold" letterSpacing="0.12em">
+          ARENA E-SPORTS
+        </Text>
+        <Text mt={1} color="whiteAlpha.700" fontSize="sm">
+          Plataforma de competições de jogos
         </Text>
 
         <Box mt={4} textAlign="left">
           <Text
             as="p"
             mb={2}
-            color="whiteAlpha.800"
+            color="#D7E0E9"
             fontSize="xs"
             fontWeight="700"
             letterSpacing="0.09em"
@@ -261,8 +269,8 @@ const LoginPage: React.FC = () => {
             minH="46px"
             maxH="46px"
             p={1}
-            bg="#081B35"
-            border="1px solid rgba(255, 255, 255, 0.10)"
+            bg="rgba(7, 17, 29, 0.78)"
+            border="1px solid rgba(234, 197, 62, 0.18)"
             borderRadius="13px"
             boxSizing="border-box"
           >
@@ -275,16 +283,16 @@ const LoginPage: React.FC = () => {
               minH={0}
               px={{ base: 1, sm: 3 }}
               borderRadius="9px"
-              bg={accessRole === 'player' ? '#FFD84D' : 'transparent'}
-              color={accessRole === 'player' ? '#10233F' : 'whiteAlpha.800'}
+              bg={accessRole === 'player' ? '#EAC53E' : 'transparent'}
+              color={accessRole === 'player' ? '#07111D' : 'whiteAlpha.800'}
               fontSize={{ base: 'xs', sm: 'md' }}
               fontWeight="700"
               lineHeight="normal"
               boxSizing="border-box"
-              _focusVisible={{ outline: '2px solid #FFE277', outlineOffset: '2px' }}
+              _focusVisible={{ outline: '2px solid #FEE460', outlineOffset: '2px' }}
               _hover={{
-                bg: accessRole === 'player' ? '#FFE277' : 'whiteAlpha.150',
-                color: accessRole === 'player' ? '#10233F' : 'white',
+                bg: accessRole === 'player' ? '#FEE460' : 'whiteAlpha.150',
+                color: accessRole === 'player' ? '#07111D' : 'white',
               }}
               _active={{ transform: 'scale(0.99)' }}
               transition="all 180ms ease"
@@ -324,16 +332,16 @@ const LoginPage: React.FC = () => {
               minH={0}
               px={{ base: 1, sm: 3 }}
               borderRadius="9px"
-              bg={accessRole === 'admin' ? '#FFD84D' : 'transparent'}
-              color={accessRole === 'admin' ? '#10233F' : 'whiteAlpha.800'}
+              bg={accessRole === 'admin' ? '#EAC53E' : 'transparent'}
+              color={accessRole === 'admin' ? '#07111D' : 'whiteAlpha.800'}
               fontSize={{ base: 'xs', sm: 'md' }}
               fontWeight="700"
               lineHeight="normal"
               boxSizing="border-box"
-              _focusVisible={{ outline: '2px solid #FFE277', outlineOffset: '2px' }}
+              _focusVisible={{ outline: '2px solid #FEE460', outlineOffset: '2px' }}
               _hover={{
-                bg: accessRole === 'admin' ? '#FFE277' : 'whiteAlpha.150',
-                color: accessRole === 'admin' ? '#10233F' : 'white',
+                bg: accessRole === 'admin' ? '#FEE460' : 'whiteAlpha.150',
+                color: accessRole === 'admin' ? '#07111D' : 'white',
               }}
               _active={{ transform: 'scale(0.99)' }}
               transition="all 180ms ease"
@@ -424,8 +432,8 @@ const LoginPage: React.FC = () => {
                   _placeholder={{ color: 'whiteAlpha.500' }}
                   _hover={{ borderColor: 'rgba(255, 255, 255, 0.30) !important' }}
                   _focus={{
-                    borderColor: '#FFD84D !important',
-                    boxShadow: '0 0 0 1px #FFD84D',
+                    borderColor: '#EAC53E !important',
+                    boxShadow: '0 0 0 1px #EAC53E',
                     bg: 'rgba(255, 255, 255, 0.09)',
                   }}
                   transition="all 180ms ease"
@@ -479,8 +487,8 @@ const LoginPage: React.FC = () => {
                   _placeholder={{ color: 'whiteAlpha.500' }}
                   _hover={{ borderColor: 'rgba(255, 255, 255, 0.30) !important' }}
                   _focus={{
-                    borderColor: '#FFD84D !important',
-                    boxShadow: '0 0 0 1px #FFD84D',
+                    borderColor: '#EAC53E !important',
+                    boxShadow: '0 0 0 1px #EAC53E',
                     bg: 'rgba(255, 255, 255, 0.09)',
                   }}
                   transition="all 180ms ease"
@@ -516,7 +524,7 @@ const LoginPage: React.FC = () => {
                     justifyContent="center"
                     lineHeight="normal"
                     flexShrink={0}
-                    _hover={{ bg: 'whiteAlpha.100', color: '#FFE277' }}
+                    _hover={{ bg: 'whiteAlpha.100', color: '#FEE460' }}
                     _active={{ bg: 'whiteAlpha.200' }}
                     onClick={() => setShowPassword(!showPassword)}
                     size="sm"
@@ -533,14 +541,14 @@ const LoginPage: React.FC = () => {
               loadingText="Entrando"
               h={12}
               borderRadius="11px"
-              bg="#FFD84D"
-              color="#10233F"
+              bg="#EAC53E"
+              color="#07111D"
               fontWeight="800"
               letterSpacing="0.01em"
-              boxShadow="0 8px 20px rgba(255, 216, 77, 0.16)"
+              boxShadow="0 8px 20px rgba(234, 197, 62, 0.16)"
               _hover={{
-                bg: '#FFE277',
-                boxShadow: '0 10px 24px rgba(255, 216, 77, 0.23)',
+                bg: '#FEE460',
+                boxShadow: '0 10px 24px rgba(234, 197, 62, 0.23)',
                 transform: 'translateY(-1px)',
               }}
               _active={{ transform: 'translateY(0)' }}
@@ -557,7 +565,7 @@ const LoginPage: React.FC = () => {
               color="whiteAlpha.800"
               fontWeight="500"
               fontSize="sm"
-              _hover={{ color: '#FFE277', textDecoration: 'underline' }}
+              _hover={{ color: '#FEE460', textDecoration: 'underline' }}
               onClick={handleOpenReset}
             >
               Esqueceu sua senha?
@@ -582,16 +590,16 @@ const LoginPage: React.FC = () => {
                 justifyContent="center"
                 lineHeight="normal"
                 boxSizing="border-box"
-                border="1px solid rgba(255, 255, 255, 0.42)"
+                border="1px solid rgba(234, 197, 62, 0.38)"
                 borderRadius="11px"
                 color="white"
                 fontWeight="700"
                 letterSpacing="0.035em"
-                _focusVisible={{ outline: '2px solid #FFE277', outlineOffset: '2px' }}
+                _focusVisible={{ outline: '2px solid #FEE460', outlineOffset: '2px' }}
                 _hover={{
-                  bg: 'whiteAlpha.100',
-                  borderColor: '#FFD84D',
-                  color: '#FFE277',
+                  bg: 'rgba(234, 197, 62, 0.08)',
+                  borderColor: '#EAC53E',
+                  color: '#FEE460',
                 }}
                 transition="all 180ms ease"
                 style={{
@@ -605,7 +613,7 @@ const LoginPage: React.FC = () => {
                   lineHeight: 'normal',
                   boxSizing: 'border-box',
                   flexShrink: 0,
-                  border: '1px solid rgba(255, 255, 255, 0.42)',
+                  border: '1px solid rgba(234, 197, 62, 0.38)',
                   whiteSpace: 'nowrap',
                 }}
                 onClick={() => navigate('/cadastroGamer')}
@@ -618,20 +626,32 @@ const LoginPage: React.FC = () => {
       </Box>
 
       <Modal isOpen={isResetOpen} onClose={handleCloseReset} isCentered>
-        <ModalOverlay bg="blackAlpha.700" backdropFilter="blur(5px)" />
-        <ModalContent bg="gray.50" borderRadius="lg" boxShadow="xl" maxW="400px" mx={4}>
+        <ModalOverlay bg="rgba(3, 10, 18, 0.78)" backdropFilter="blur(6px)" />
+        <ModalContent
+          bg="#0B1A2A"
+          color="#F4F7FA"
+          border="1px solid rgba(234, 197, 62, 0.3)"
+          borderRadius="2xl"
+          boxShadow="0 24px 70px rgba(0, 0, 0, 0.45)"
+          maxW="400px"
+          mx={4}
+        >
           <ModalHeader
-            color="blue.700"
+            color="#FEE460"
             textAlign="center"
             fontWeight="extrabold"
             fontSize="2xl"
             borderBottom="1px solid"
-            borderColor="blue.200"
+            borderColor="rgba(234, 197, 62, 0.18)"
             pb={4}
           >
             Recuperar senha
           </ModalHeader>
-          <ModalCloseButton _focus={{ boxShadow: 'none' }} />
+          <ModalCloseButton
+            color="whiteAlpha.800"
+            _hover={{ color: "#FEE460", bg: "whiteAlpha.100" }}
+            _focus={{ boxShadow: "0 0 0 2px #EAC53E" }}
+          />
 
           <ModalBody pt={6} pb={8}>
             <Input
@@ -639,17 +659,19 @@ const LoginPage: React.FC = () => {
               value={emailReset}
               onChange={(event) => setEmailReset(event.target.value)}
               autoFocus
-              bg="white"
-              boxShadow="sm"
-              _hover={{ boxShadow: 'md' }}
-              _focus={{ boxShadow: 'outline', bg: 'white' }}
-              borderRadius="md"
+              bg="rgba(7, 17, 29, 0.84)"
+              color="white"
+              border="1px solid rgba(255, 255, 255, 0.16)"
+              borderRadius="xl"
+              _placeholder={{ color: "whiteAlpha.500" }}
+              _hover={{ borderColor: "rgba(234, 197, 62, 0.5)" }}
+              _focus={{ borderColor: "#EAC53E", boxShadow: "0 0 0 1px #EAC53E" }}
             />
 
             {resetMessage && (
               <Text
                 mt={4}
-                color={resetMessage.toLowerCase().includes('erro') ? 'red.500' : 'green.500'}
+                color={resetMessage.toLowerCase().includes('erro') ? '#F87171' : '#EAC53E'}
                 textAlign="center"
                 fontWeight="medium"
                 fontSize="md"
@@ -661,13 +683,15 @@ const LoginPage: React.FC = () => {
 
           <ModalFooter display="flex" justifyContent="space-between" gap={3} flexWrap="wrap" pt={0} pb={6}>
             <Button
-              colorScheme="blue"
               onClick={handleResetPassword}
               isLoading={resetLoading}
               flex="1"
-              borderRadius="md"
-              boxShadow="md"
-              _hover={{ boxShadow: 'lg', bg: 'blue.700' }}
+              borderRadius="xl"
+              bg="#EAC53E"
+              color="#07111D"
+              fontWeight="bold"
+              boxShadow="0 8px 20px rgba(234, 197, 62, 0.14)"
+              _hover={{ bg: "#FEE460" }}
               transition="all 180ms ease"
             >
               Enviar
@@ -676,9 +700,10 @@ const LoginPage: React.FC = () => {
               onClick={handleCloseReset}
               flex="1"
               variant="outline"
-              borderRadius="md"
-              boxShadow="sm"
-              _hover={{ bg: 'gray.100' }}
+              borderRadius="xl"
+              borderColor="rgba(234, 197, 62, 0.42)"
+              color="#F4F7FA"
+              _hover={{ bg: "rgba(234, 197, 62, 0.08)", color: "#FEE460" }}
               transition="all 180ms ease"
             >
               Cancelar
