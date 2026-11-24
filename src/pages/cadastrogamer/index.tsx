@@ -22,8 +22,7 @@ import { DeleteIcon } from '@chakra-ui/icons';
 import { motion } from 'framer-motion';
 import { FiUpload } from "react-icons/fi";
 import { useNavigate } from 'react-router-dom';
-import Logo from '../../assets/logo-avai-256.png';
-import Fundo from '../../assets/fundo.png';
+import Logo from '../../assets/Logo-sem-fundo.png';
 
 const aplicarMascaraCelular = (valor: string) => {
   const digitos = valor.replace(/\D/g, '').slice(0, 11);
@@ -57,8 +56,8 @@ export default function CadastroPage() {
   const [logoTimeFile, setLogoTimeFile] = useState<File | null>(null);
   const [logoTimePreview, setLogoTimePreview] = useState<string | null>(null);
 
-  const navy = '#10233F';
-  const accent = '#FFD84D';
+  const navy = '#07111D';
+  const accent = '#EAC53E';
   const inputStyles = {
     h: '48px',
     minH: '48px',
@@ -72,7 +71,7 @@ export default function CadastroPage() {
     _hover: { borderColor: 'rgba(255, 255, 255, 0.30)' },
     _focus: {
       borderColor: accent,
-      boxShadow: '0 0 0 1px #FFD84D',
+      boxShadow: '0 0 0 1px #EAC53E',
       bg: 'rgba(255, 255, 255, 0.09)',
     },
     transition: 'all 180ms ease',
@@ -220,16 +219,21 @@ try {
       as="main"
       minH="100vh"
       w="100%"
-      bgImage={"linear-gradient(115deg, rgba(3, 15, 35, 0.62), rgba(3, 23, 50, 0.34)), url(" + Fundo + ")"}
+      bg="#07111D"
+      bgImage="radial-gradient(ellipse at 14% 8%, rgba(8, 120, 194, 0.17), transparent 34%), radial-gradient(ellipse at 88% 80%, rgba(234, 197, 62, 0.09), transparent 30%), linear-gradient(145deg, #07111D 0%, #08182B 55%, #060D18 100%)"
       bgSize="cover"
       bgPosition="center"
+      sx={{
+        "@supports (min-height: 100dvh)": {
+          minHeight: "100dvh",
+        },
+      }}
       display="flex"
       alignItems="center"
       justifyContent="center"
       px={{ base: 4, sm: 6 }}
       py={{ base: 5, md: 6 }}
       boxSizing="border-box"
-      marginTop="24px"
     >
       <Container
         maxW="container.md"
@@ -252,24 +256,25 @@ try {
             maxW="680px"
             mx="auto"
             boxSizing="border-box"
-            bg="rgba(4, 20, 45, 0.91)"
+            bg="linear-gradient(145deg, rgba(13, 32, 51, 0.97), rgba(7, 17, 29, 0.97))"
             color="white"
-            border="1px solid rgba(255, 255, 255, 0.15)"
-            borderRadius="18px"
+            border="1px solid rgba(234, 197, 62, 0.28)"
+            borderRadius="2xl"
             p={{ base: 5, sm: 6, md: 8 }}
-            boxShadow="0 24px 70px rgba(0, 10, 28, 0.48)"
+            boxShadow="0 24px 70px rgba(0, 0, 0, 0.44), 0 0 32px rgba(234, 197, 62, 0.05)"
             backdropFilter="blur(12px)"
           >
             <Box mb={{ base: 5, md: 6 }} textAlign="center">
               <Image
                 src={Logo}
-                alt="Escudo do Avaí Sport Clube"
-                w={16}
-                h={16}
+                alt="Arena E-Sports"
+                w={{ base: '11rem', sm: '12rem' }}
+                h="4rem"
+                maxW="75%"
                 objectFit="contain"
                 mx="auto"
                 mb={3}
-                filter="drop-shadow(0 5px 12px rgba(0, 0, 0, 0.22))"
+                filter="drop-shadow(0 5px 14px rgba(234, 197, 62, 0.12))"
               />
               <Text
                 as="h1"
@@ -375,6 +380,19 @@ try {
                 </FormLabel>
                 <RadioGroup
                   value={criarTime ? 'sim' : 'nao'}
+                  sx={{
+                    '.chakra-radio__control[data-checked]': {
+                      backgroundColor: accent,
+                      borderColor: accent,
+                    },
+                    '.chakra-radio__control[data-checked]:hover': {
+                      backgroundColor: '#FEE460',
+                      borderColor: '#FEE460',
+                    },
+                    '.chakra-radio__control[data-focus]': {
+                      boxShadow: `0 0 0 2px ${accent}`,
+                    },
+                  }}
                   onChange={(value) => {
                     const shouldCreateTeam = value === 'sim';
                     setCriarTime(shouldCreateTeam);
@@ -447,9 +465,9 @@ try {
                       _hover={{
                         bg: 'whiteAlpha.100',
                         borderColor: accent,
-                        color: '#FFE277',
+                        color: '#FEE460',
                       }}
-                      _focusVisible={{ outline: '2px solid #FFE277', outlineOffset: '2px' }}
+                      _focusVisible={{ outline: '2px solid #FEE460', outlineOffset: '2px' }}
                       transition="all 180ms ease"
                     >
                       Escolher logo
@@ -538,15 +556,15 @@ try {
                 fontWeight="800"
                 letterSpacing="0.01em"
                 onClick={handleEnviar}
-                boxShadow="0 8px 20px rgba(255, 216, 77, 0.16)"
+                boxShadow="0 8px 20px rgba(234, 197, 62, 0.16)"
                 _hover={{
-                  bg: '#FFE277',
-                  boxShadow: '0 10px 24px rgba(255, 216, 77, 0.23)',
+                  bg: '#FEE460',
+                  boxShadow: '0 10px 24px rgba(234, 197, 62, 0.23)',
                   transform: 'translateY(-1px)',
                   _disabled: { transform: 'none', bg: accent },
                 }}
                 _active={{ transform: 'translateY(0)' }}
-                _focusVisible={{ outline: '2px solid #FFE277', outlineOffset: '2px' }}
+                _focusVisible={{ outline: '2px solid #FEE460', outlineOffset: '2px' }}
                 transition="all 180ms ease"
               >
                 Criar cadastro

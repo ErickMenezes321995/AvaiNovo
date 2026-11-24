@@ -132,14 +132,14 @@ export function EditTimerModal({
                   borderRadius="md"
                   objectFit="cover"
                 />
-                <IconButton
+                {/* <IconButton
                   aria-label="Remover logo do time"
                   icon={<DeleteIcon />}
                   size="sm"
                   variant="ghost"
                   colorScheme="red"
                   onClick={handleLogoRemoval}
-                />
+                /> */}
               </Flex>
             )}
           </FormControl>
