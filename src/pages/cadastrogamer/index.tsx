@@ -22,7 +22,7 @@ import { DeleteIcon } from '@chakra-ui/icons';
 import { motion } from 'framer-motion';
 import { FiUpload } from "react-icons/fi";
 import { useNavigate } from 'react-router-dom';
-import Logo from '../../assets/Logo-sem-fundo.png';
+import Logo from '../../assets/LogoRealDeal.png';
 
 const aplicarMascaraCelular = (valor: string) => {
   const digitos = valor.replace(/\D/g, '').slice(0, 11);

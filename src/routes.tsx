@@ -22,6 +22,10 @@ import GamerList from "./pages/ListaGamer/index";
 import ListTimes from "./pages/ListaTimes/ListaTimes";
 import RequireRole from "../src/components/Auth/RequireRole";
 import Profiles from "../src/pages/Profiles/Profiles";
+import DashboardGamer from "./pages/DashboardGamer/DashboardGamer";
+import TorneiosGamer from "./pages/TorneiosGamer/TorneiosGamer";
+import TimesGamer from "./pages/TimesGamer/TimesGamer";
+import PartidasGamer from "./pages/PartidasGamer/PartidasGamer";
 import TournamentsList from "./pages/TournamentsList/TournamentsList";
 import Campeonatos from "./pages/Campeonatos/Campeonatos";
 import { TeamRegistrationWrapper } from "./pages/TorneioInscrição/TeamRegistrationWrapper";
@@ -50,6 +54,46 @@ export const AppRoutes = () => {
       <Route path="campeonatos" element={<Campeonatos />} />
       <Route path="chaveamento/:id" element={<Bracket />} />
       <Route path="login" element={<LoginPage/>}/>
+      <Route
+        path="dashboard-gamer"
+        element={
+          <PrivateRoute>
+            <RequireRole allowedRoles={["player"]}>
+              <DashboardGamer />
+            </RequireRole>
+          </PrivateRoute>
+        }
+      />
+      <Route
+        path="torneios-gamer"
+        element={
+          <PrivateRoute>
+            <RequireRole allowedRoles={["player"]}>
+              <TorneiosGamer />
+            </RequireRole>
+          </PrivateRoute>
+        }
+      />
+      <Route
+        path="times-gamer"
+        element={
+          <PrivateRoute>
+            <RequireRole allowedRoles={["player"]}>
+              <TimesGamer />
+            </RequireRole>
+          </PrivateRoute>
+        }
+      />
+      <Route
+        path="partidas-gamer"
+        element={
+          <PrivateRoute>
+            <RequireRole allowedRoles={["player"]}>
+              <PartidasGamer />
+            </RequireRole>
+          </PrivateRoute>
+        }
+      />
       <Route path="/torneio/classificacao/:id" element={<ClassificacaoMock/>} />
       <Route path="cadastro-torcedor" element={<CadastroTorcedor/>}/>
       <Route path="CadastroGamer" element={<CadastroGamer/>}/>

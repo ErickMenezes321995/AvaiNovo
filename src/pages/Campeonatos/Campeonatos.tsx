@@ -16,10 +16,10 @@ import {
   Text,
   VStack,
 } from "@chakra-ui/react";
-import { FiAward, FiCalendar, FiChevronRight, FiMonitor, FiRadio } from "react-icons/fi";
+import { FiAward, FiCalendar, FiChevronRight, FiCrosshair, FiMonitor, FiRadio } from "react-icons/fi";
 import { Link as RouterLink } from "react-router-dom";
 
-interface Tournament {
+export interface Tournament {
   id: number;
   description: string;
   start_date: string;
@@ -27,9 +27,11 @@ interface Tournament {
   type: string;
   status: string;
   platform: string;
+  logo?: string | null;
+  image?: string | null;
 }
 
-interface Match {
+export interface Match {
   id: number;
   tournament_id: number;
   team1_id: number;
@@ -39,7 +41,7 @@ interface Match {
   status: string;
 }
 
-interface Team {
+export interface Team {
   id: number;
   name: string;
   logo: string;
@@ -55,7 +57,7 @@ const normalizeStatus = (status = "") =>
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/[_-]/g, " ");
 
-const getTournamentCategory = (status: string): "ativos" | "andamento" | null => {
+export const getTournamentCategory = (status: string): "ativos" | "andamento" | null => {
   const normalized = normalizeStatus(status);
   if (["ativo", "ativa", "active"].includes(normalized)) return "ativos";
   if (["em andamento", "andamento", "in progress"].includes(normalized)) return "andamento";
@@ -77,13 +79,163 @@ const fetchApiData = async <T,>(path: string): Promise<T[]> => {
   return response.data;
 };
 
+export const loadPublicChampionshipData = async () => {
+  const tournamentsRequest = fetchApiData<Tournament>("tournaments/active");
+  const matchesRequest = fetchApiData<Match>("matches")
+    .then((items) => items.filter((match) => normalizeStatus(match.status) === "em andamento"))
+    .catch((): Match[] => []);
+  const teamsRequest = fetchApiData<Team>("team").catch((): Team[] => []);
+
+  const [tournaments, matches, teams] = await Promise.all([
+    tournamentsRequest,
+    matchesRequest,
+    teamsRequest,
+  ]);
+
+  return { tournaments, matches, teams };
+};
+
 interface TournamentCardProps {
   tournament: Tournament;
   liveMatches: Match[];
   teamsById: Map<number, Team>;
+  variant?: "default" | "home";
 }
 
-const TournamentCard = ({ tournament, liveMatches, teamsById }: TournamentCardProps) => {
+const HomeTournamentCard = ({
+  tournament,
+  liveMatches,
+  teamsById,
+}: Omit<TournamentCardProps, "variant">) => {
+  const category = getTournamentCategory(tournament.status);
+  const liveMatch = liveMatches[0];
+  const team1 = liveMatch ? teamsById.get(liveMatch.team1_id) : undefined;
+  const team2 = liveMatch ? teamsById.get(liveMatch.team2_id) : undefined;
+  const liveSummary = liveMatch
+    ? `Ao vivo · ${team1?.name || "A definir"} ${liveMatch.score_team1 ?? 0} × ${liveMatch.score_team2 ?? 0} ${team2?.name || "A definir"}${liveMatches.length > 1 ? ` · +${liveMatches.length - 1}` : ""}`
+    : "Sem partidas ao vivo";
+
+  return (
+    <Box
+      as="article"
+      display="flex"
+      flexDirection="column"
+      w="100%"
+      maxW="320px"
+      minW={0}
+      bg="linear-gradient(145deg, #0D2033, #07111D)"
+      border="1px solid rgba(139, 160, 180, 0.24)"
+      borderRadius="2xl"
+      boxShadow="0 12px 30px rgba(0, 0, 0, 0.2)"
+      overflow="hidden"
+      transition="border-color 160ms ease, transform 160ms ease, box-shadow 160ms ease"
+      _hover={{
+        borderColor: "rgba(139, 160, 180, 0.5)",
+        transform: "translateY(-2px)",
+        boxShadow: "0 16px 34px rgba(0, 0, 0, 0.28)",
+      }}
+    >
+      <Flex
+        w="100%"
+        align="flex-start"
+        justify="space-between"
+        gap={3}
+        px={4}
+        py={4}
+        bg="linear-gradient(120deg, #07111D, #11283B)"
+        borderBottom="1px solid rgba(139, 160, 180, 0.16)"
+      >
+        <Flex align="flex-start" minW={0} gap={2.5}>
+          <Icon as={FiAward} mt="2px" boxSize="1.1rem" flexShrink={0} color="#EAC53E" />
+          <Heading
+            as="h3"
+            minW={0}
+            color="#F4F7FA"
+            fontSize="md"
+            lineHeight="1.35"
+            noOfLines={2}
+          >
+            {tournament.description}
+          </Heading>
+        </Flex>
+        <Badge
+          flexShrink={0}
+          px={2}
+          py={1}
+          bg={category === "andamento" ? "rgba(248, 113, 113, 0.12)" : "rgba(234, 197, 62, 0.1)"}
+          color={category === "andamento" ? "#FCA5A5" : "#FEE460"}
+          border="1px solid rgba(139, 160, 180, 0.22)"
+          borderRadius="full"
+          fontSize="9px"
+          lineHeight="1.2"
+          textTransform="uppercase"
+          letterSpacing="0.05em"
+        >
+          {category === "andamento" ? "Em andamento" : "Ativo"}
+        </Badge>
+      </Flex>
+      <Flex direction="column" p={4} gap={2.5}>
+        <Flex align="center" minW={0} gap={2} color="#BCC8D3">
+          <Icon as={FiCrosshair} boxSize="0.9rem" flexShrink={0} color="#EAC53E" />
+          <Text fontSize="sm" noOfLines={1}>
+            {tournament.type || "Modalidade a definir"}
+          </Text>
+        </Flex>
+
+        <Flex align="center" minW={0} gap={2} color="#BCC8D3">
+          <Icon as={FiMonitor} boxSize="0.9rem" flexShrink={0} color="#EAC53E" />
+          <Text fontSize="sm" noOfLines={1}>
+            {tournament.platform || "Plataforma a definir"}
+          </Text>
+        </Flex>
+
+        <Flex align="center" minW={0} gap={2} color="#BCC8D3">
+          <Icon as={FiCalendar} boxSize="0.9rem" flexShrink={0} color="#EAC53E" />
+          <Text fontSize="sm" noOfLines={1}>
+            {formatDate(tournament.start_date)} – {formatDate(tournament.end_date)}
+          </Text>
+        </Flex>
+
+        <Flex
+          align="center"
+          minW={0}
+          gap={2}
+          color={liveMatch ? "#FCA5A5" : "#94A3B3"}
+          aria-label="Resumo das partidas"
+        >
+          <Icon as={FiRadio} boxSize="0.9rem" flexShrink={0} />
+          <Text minW={0} fontSize="sm" noOfLines={1}>
+            {liveSummary}
+          </Text>
+        </Flex>
+
+        <Button
+          as={RouterLink}
+          to={`/chaveamento/${tournament.id}`}
+          mt={1}
+          w="100%"
+          h="2.65rem"
+          minH="2.65rem"
+          bg="#EAC53E"
+          color="#07111D"
+          borderRadius="lg"
+          fontWeight="bold"
+          _hover={{ bg: "#FEE460", transform: "translateY(-1px)" }}
+          _focusVisible={{ outline: "2px solid #FEE460", outlineOffset: "3px" }}
+          transition="background-color 160ms ease, transform 160ms ease"
+        >
+          Ver campeonato
+        </Button>
+      </Flex>
+    </Box>
+  );
+};
+
+const StandardTournamentCard = ({
+  tournament,
+  liveMatches,
+  teamsById,
+}: Omit<TournamentCardProps, "variant">) => {
   const category = getTournamentCategory(tournament.status);
 
   return (
@@ -209,6 +361,17 @@ const TournamentCard = ({ tournament, liveMatches, teamsById }: TournamentCardPr
   );
 };
 
+export const TournamentCard = (props: TournamentCardProps) =>
+  props.variant === "home" ? (
+    <HomeTournamentCard
+      tournament={props.tournament}
+      liveMatches={props.liveMatches}
+      teamsById={props.teamsById}
+    />
+  ) : (
+    <StandardTournamentCard {...props} />
+  );
+
 const Campeonatos = () => {
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
   const [matches, setMatches] = useState<Match[]>([]);
@@ -222,16 +385,11 @@ const Campeonatos = () => {
     setLoading(true);
     setHasError(false);
     try {
-      const tournamentsRequest = fetchApiData<Tournament>("tournaments/active");
-      const matchesRequest = fetchApiData<Match>("matches")
-        .then((items) => items.filter((match) => normalizeStatus(match.status) === "em andamento"))
-        .catch(() => []);
-      const teamsRequest = fetchApiData<Team>("team").catch(() => []);
-      const [tournamentData, matchData, teamData] = await Promise.all([
-        tournamentsRequest,
-        matchesRequest,
-        teamsRequest,
-      ]);
+      const {
+        tournaments: tournamentData,
+        matches: matchData,
+        teams: teamData,
+      } = await loadPublicChampionshipData();
       setTournaments(tournamentData);
       setMatches(matchData);
       setTeams(teamData);

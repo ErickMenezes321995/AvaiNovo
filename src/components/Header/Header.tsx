@@ -19,7 +19,7 @@ import { NavLink, useLocation } from "react-router-dom";
 import { theme } from "../../utils/theme";
 import SocialMedia from "../SocialMedia/SocialMedia";
 
-const CoritibaLogoNotWhite = require("../../assets/Logo-sem-fundo.png");
+const LogoRealDeal = require("../../assets/LogoRealDeal.png");
 
 const navLinks = [
   { name: "Portal", path: "/" },
@@ -103,7 +103,7 @@ const Header = () => {
         top="0"
         position="sticky"
         transform={isHeaderVisible ? "translateY(0)" : "translateY(-100%)"}
-        transition="transform 950ms ease, background-color 280ms ease, box-shadow 280ms ease, border-color 280ms ease"
+        transition="transform 550ms ease, background-color 280ms ease, box-shadow 280ms ease, border-color 280ms ease"
       >
         <Flex
           as={NavLink}
@@ -119,7 +119,7 @@ const Header = () => {
         >
           <Image
             height={{ base: "2.75em", sm: "3em", md: "3.5em", lg: "4em" }}
-            src={CoritibaLogoNotWhite}
+            src={LogoRealDeal}
             alt="Arena E-Sports"
             objectFit="contain"
             borderRadius="sm"

@@ -25,7 +25,7 @@ import {
 } from '@chakra-ui/react';
 import { useNavigate } from 'react-router-dom';
 import { ViewIcon, ViewOffIcon } from '@chakra-ui/icons';
-import Logo from "../../assets/logo-avai-256.png";
+import Logo from "../../assets/LogoRealDeal.png";
 import Fundo from "../../assets/fundo.png";
 
 function validarCPF(cpf: string): boolean {
@@ -192,7 +192,7 @@ const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
           }}
         >
           <Box textAlign="center" mb={4}>
-            <Image src={Logo} alt="Avaí F.C." boxSize="80px" mx="auto" />
+            <Image src={Logo} alt="Arena E-Sports" boxSize="80px" mx="auto" />
             <Text fontSize="lg" mt={2}>
               CADASTRO DE USUARIO
             </Text>

@@ -1,0 +1,2159 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { ElementType, FormEvent } from "react";
+import {
+  Alert,
+  AlertDescription,
+  AlertIcon,
+  AlertDialog,
+  AlertDialogBody,
+  AlertDialogContent,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogOverlay,
+  Avatar,
+  Badge,
+  Box,
+  Button,
+  Flex,
+  FormControl,
+  FormLabel,
+  Grid,
+  Heading,
+  HStack,
+  Icon,
+  IconButton,
+  Image,
+  Input,
+  InputGroup,
+  InputLeftElement,
+  Modal,
+  ModalBody,
+  ModalCloseButton,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
+  ModalOverlay,
+  SimpleGrid,
+  Spinner,
+  Stack,
+  Tab,
+  TabList,
+  TabPanel,
+  TabPanels,
+  Tabs,
+  Text,
+  VStack,
+  useDisclosure,
+  useToast,
+} from "@chakra-ui/react";
+import {
+  FiAlertCircle,
+  FiAward,
+  FiEdit2,
+  FiInfo,
+  FiMail,
+  FiSearch,
+  FiShield,
+  FiTrash2,
+  FiUpload,
+  FiUsers,
+} from "react-icons/fi";
+import { api, isAxiosError } from "../../API";
+import { useAuth } from "../../Context/AuthContext";
+import SidebarGamer from "../../components/Sidebar/sidebarGamer";
+import {
+  TeamDirectoryCard,
+  TeamJoinRequestCard,
+  type JoinRequestStatus,
+  type JoinRequestViewModel,
+  type TeamDirectoryItem,
+} from "./TeamJoinFlowComponents";
+
+type EntityId = number | string;
+
+interface GamerProfile {
+  id?: EntityId;
+  nickname?: string | null;
+  role?: string | null;
+  position?: string | number | null;
+  user_id?: EntityId | null;
+  team_id?: EntityId | null;
+  avatar?: string | null;
+}
+
+interface OwnProfileResponse {
+  user?: {
+    id?: EntityId;
+    name?: string | null;
+    avatar?: string | null;
+  };
+  gamer: GamerProfile | null;
+}
+
+interface Team {
+  id: EntityId;
+  name: string;
+  logo?: string | null;
+  captain_id?: EntityId | null;
+  captain_nickname?: string | null;
+  active?: boolean;
+  created_at?: string;
+}
+
+interface TeamParticipationRequestResponse {
+  id: EntityId;
+  team_id: EntityId;
+  player_id: EntityId;
+  requested_by_gamer_id: EntityId;
+  request_type: "INVITATION" | "JOIN_REQUEST";
+  status: "PENDING" | "ACCEPTED" | "REJECTED" | "CANCELLED";
+  created_at: string;
+}
+
+interface ReceivedInvitation {
+  request: TeamParticipationRequestResponse;
+  team: Team | null;
+}
+
+interface GamerDirectoryPlayer {
+  id: EntityId;
+  nickname?: string | null;
+  role?: string | null;
+  position?: string | number | null;
+  avatar?: string | null;
+}
+
+interface Player {
+  id: EntityId;
+  nickname?: string | null;
+  role?: string | null;
+  position?: string | number | null;
+  user_id?: EntityId | null;
+  team_id?: EntityId | null;
+  avatar?: string | null;
+}
+
+interface TeamMembership {
+  id: EntityId;
+  player_id?: EntityId | null;
+  playerId?: EntityId | null;
+  team_id?: EntityId | null;
+  teamId?: EntityId | null;
+  joined_at?: string | null;
+  left_at?: string | null;
+}
+
+interface TournamentRegistration {
+  id?: EntityId;
+  tournament_id: EntityId;
+  team_id: EntityId;
+  approved?: boolean | string | null;
+}
+
+interface Tournament {
+  id: EntityId;
+  description: string;
+  type?: string | null;
+  platform?: string | null;
+  status?: string | null;
+  start_date?: string | null;
+  end_date?: string | null;
+}
+
+interface RosterMember {
+  membership: TeamMembership;
+  player: Player | null;
+}
+
+interface ListResult<T> {
+  data: T[] | null;
+  error: string | null;
+  status?: number;
+}
+
+type DeleteTarget = { kind: "team" } | { kind: "member"; member: RosterMember };
+
+const invitationStatusLabels: Record<TeamParticipationRequestResponse["status"], string> = {
+  PENDING: "Pendente",
+  ACCEPTED: "Aceito",
+  REJECTED: "Recusado",
+  CANCELLED: "Cancelado",
+};
+
+const invitationStatusColors: Record<TeamParticipationRequestResponse["status"], { color: string; bg: string; border: string }> = {
+  PENDING: { color: "#F5D75E", bg: "rgba(234,197,62,0.1)", border: "rgba(234,197,62,0.28)" },
+  ACCEPTED: { color: "#91E0B5", bg: "rgba(68,193,133,0.1)", border: "rgba(68,193,133,0.24)" },
+  REJECTED: { color: "#FCA5A5", bg: "rgba(248,113,113,0.1)", border: "rgba(248,113,113,0.24)" },
+  CANCELLED: { color: "#AAB8C5", bg: "rgba(148,163,179,0.1)", border: "rgba(148,163,179,0.18)" },
+};
+
+const getApiErrorMessage = (error: unknown) => {
+  if (isAxiosError(error)) {
+    const status = error.response?.status;
+    if (status === 401) return "Sua sessão expirou. Entre novamente e tente de novo.";
+    if (status === 403) return "A API não autorizou esta ação para sua conta.";
+    if (status === 404) return "O recurso solicitado não foi encontrado.";
+    if (status) return `A API respondeu com erro HTTP ${status}.`;
+    return "Não foi possível alcançar a API. Verifique a conexão e tente novamente.";
+  }
+  if (error instanceof Error && error.message) return error.message;
+  return "Ocorreu um erro inesperado. Tente novamente.";
+};
+
+const loadList = async <T,>(path: string, token: string): Promise<ListResult<T>> => {
+  try {
+    const { data } = await api.get<T[]>(path, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!Array.isArray(data)) {
+      return { data: null, error: "A API retornou um formato inesperado." };
+    }
+    return { data, error: null };
+  } catch (error) {
+    return {
+      data: null,
+      error: getApiErrorMessage(error),
+      status: isAxiosError(error) ? error.response?.status : undefined,
+    };
+  }
+};
+
+const sameId = (first?: EntityId | null, second?: EntityId | null) =>
+  first !== undefined && first !== null && second !== undefined && second !== null && String(first) === String(second);
+
+const formatDate = (value?: string | null) => {
+  if (!value) return "Data não informada";
+  const date = new Date(`${value.slice(0, 10)}T12:00:00`);
+  if (Number.isNaN(date.getTime())) return "Data não informada";
+  return new Intl.DateTimeFormat("pt-BR").format(date);
+};
+
+const getRegistrationStatus = (approved?: boolean | string | null) => {
+  if (typeof approved === "boolean") return approved ? "Aprovada" : "Pendente";
+  if (typeof approved === "string") {
+    const value = approved.trim().toLowerCase();
+    if (value === "true") return "Aprovada";
+    if (value === "false") return "Pendente";
+  }
+  return "Registrada";
+};
+
+const PanelHeading = ({
+  icon,
+  title,
+  description,
+}: {
+  icon: ElementType;
+  title: string;
+  description?: string;
+}) => (
+  <Flex align="flex-start" gap={3} mb={4}>
+    <Flex
+      flexShrink={0}
+      boxSize="2.5rem"
+      align="center"
+      justify="center"
+      color="#EAC53E"
+      bg="rgba(234, 197, 62, 0.1)"
+      border="1px solid rgba(234, 197, 62, 0.2)"
+      borderRadius="xl"
+    >
+      <Icon as={icon} boxSize="1.1rem" />
+    </Flex>
+    <Box minW={0}>
+      <Heading color="white" fontSize="lg" lineHeight="1.25">{title}</Heading>
+      {description && (
+        <Text mt={1} color="#91A0AE" fontSize="sm" lineHeight="1.5">{description}</Text>
+      )}
+    </Box>
+  </Flex>
+);
+
+const panelStyles = {
+  minW: 0,
+  p: { base: 4, md: 5 },
+  bg: "linear-gradient(145deg, rgba(17, 40, 59, 0.72), rgba(9, 25, 40, 0.88))",
+  border: "1px solid rgba(148, 163, 179, 0.17)",
+  borderRadius: "2xl",
+  boxShadow: "0 14px 34px rgba(0, 0, 0, 0.15)",
+};
+
+const EmptyMessage = ({ message }: { message: string }) => (
+  <Flex
+    minH="5rem"
+    align="center"
+    gap={3}
+    px={4}
+    py={3}
+    color="#91A0AE"
+    bg="rgba(255, 255, 255, 0.025)"
+    border="1px dashed rgba(148, 163, 179, 0.2)"
+    borderRadius="xl"
+  >
+    <Icon as={FiAlertCircle} flexShrink={0} color="#8291A1" />
+    <Text fontSize="sm" lineHeight="1.55">{message}</Text>
+  </Flex>
+);
+
+const TimesGamer = () => {
+  const { token } = useAuth();
+  const toast = useToast();
+  const [profile, setProfile] = useState<OwnProfileResponse | null>(null);
+  const [team, setTeam] = useState<Team | null>(null);
+  const [roster, setRoster] = useState<RosterMember[]>([]);
+  const [memberCount, setMemberCount] = useState<number | null>(null);
+  const [registrations, setRegistrations] = useState<TournamentRegistration[]>([]);
+  const [tournaments, setTournaments] = useState<Tournament[]>([]);
+  const [rosterError, setRosterError] = useState<string | null>(null);
+  const [tournamentsError, setTournamentsError] = useState<string | null>(null);
+  const [pageError, setPageError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [teamModalMode, setTeamModalMode] = useState<"create" | "edit">("create");
+  const [teamName, setTeamName] = useState("");
+  const [logoFile, setLogoFile] = useState<File | null>(null);
+  const [logoPreview, setLogoPreview] = useState<string | null>(null);
+  const [savingTeam, setSavingTeam] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<DeleteTarget | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [availableTeams, setAvailableTeams] = useState<TeamDirectoryItem[]>([]);
+  const [loadingAvailableTeams, setLoadingAvailableTeams] = useState(false);
+  const [availableTeamsError, setAvailableTeamsError] = useState<string | null>(null);
+  const [sentRequestsError, setSentRequestsError] = useState<string | null>(null);
+  const [sentRequestsLoaded, setSentRequestsLoaded] = useState(false);
+  const [currentGamerId, setCurrentGamerId] = useState<EntityId | null>(null);
+  const [teamJoinRequests, setTeamJoinRequests] = useState<JoinRequestViewModel[]>([]);
+  const [loadingTeamJoinRequests, setLoadingTeamJoinRequests] = useState(false);
+  const [teamJoinRequestsError, setTeamJoinRequestsError] = useState<string | null>(null);
+  const [invitePlayers, setInvitePlayers] = useState<GamerDirectoryPlayer[]>([]);
+  const [teamInvitations, setTeamInvitations] = useState<TeamParticipationRequestResponse[]>([]);
+  const [invitedPlayerDetails, setInvitedPlayerDetails] = useState<Record<string, GamerDirectoryPlayer>>({});
+  const [loadingInviteData, setLoadingInviteData] = useState(false);
+  const [inviteDataError, setInviteDataError] = useState<string | null>(null);
+  const [inviteSearch, setInviteSearch] = useState("");
+  const [inviteRefreshKey, setInviteRefreshKey] = useState(0);
+  const [sendingInvitationPlayerId, setSendingInvitationPlayerId] = useState<EntityId | null>(null);
+  const [respondingRequestId, setRespondingRequestId] = useState<string | null>(null);
+  const [deletingRequestId, setDeletingRequestId] = useState<string | null>(null);
+  const [teamSearch, setTeamSearch] = useState("");
+  const [teamFinderRefreshKey, setTeamFinderRefreshKey] = useState(0);
+  const [outgoingRequests, setOutgoingRequests] = useState<JoinRequestViewModel[]>([]);
+  const [receivedInvitations, setReceivedInvitations] = useState<ReceivedInvitation[]>([]);
+  const [loadingReceivedInvitations, setLoadingReceivedInvitations] = useState(false);
+  const [receivedInvitationsError, setReceivedInvitationsError] = useState<string | null>(null);
+  const [respondingInvitation, setRespondingInvitation] = useState<{
+    id: string;
+    decision: "ACCEPTED" | "REJECTED";
+  } | null>(null);
+  const [submittingTeamIds, setSubmittingTeamIds] = useState<string[]>([]);
+  const submittingTeamIdsRef = useRef(new Set<string>());
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const {
+    isOpen: isTeamModalOpen,
+    onOpen: onTeamModalOpen,
+    onClose: onTeamModalClose,
+  } = useDisclosure();
+  const {
+    isOpen: isTeamFinderOpen,
+    onOpen: onTeamFinderOpen,
+    onClose: onTeamFinderClose,
+  } = useDisclosure();
+  const {
+    isOpen: isInvitePlayersOpen,
+    onOpen: onInvitePlayersOpen,
+    onClose: onInvitePlayersClose,
+  } = useDisclosure();
+
+  useEffect(() => {
+    if (!logoFile) {
+      setLogoPreview(null);
+      return;
+    }
+    const objectUrl = URL.createObjectURL(logoFile);
+    setLogoPreview(objectUrl);
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [logoFile]);
+
+  useEffect(() => {
+    if (!isTeamFinderOpen) return;
+
+    let cancelled = false;
+    const loadAvailableTeams = async () => {
+      if (!token) {
+        setAvailableTeamsError("Sua sessão não foi encontrada. Entre novamente para consultar os times.");
+        setAvailableTeams([]);
+        return;
+      }
+
+      setLoadingAvailableTeams(true);
+      setAvailableTeamsError(null);
+      try {
+        const { data } = await api.get<TeamDirectoryItem[]>("/api/team/active", {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (!Array.isArray(data)) throw new Error("A API retornou um formato inesperado para a lista de times.");
+        if (!cancelled) setAvailableTeams(data.filter((item) => item.active !== false));
+      } catch (error) {
+        if (!cancelled) {
+          setAvailableTeams([]);
+          setAvailableTeamsError(getApiErrorMessage(error));
+        }
+      } finally {
+        if (!cancelled) setLoadingAvailableTeams(false);
+      }
+    };
+
+    void loadAvailableTeams();
+    return () => {
+      cancelled = true;
+    };
+  }, [isTeamFinderOpen, teamFinderRefreshKey, token]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadTeamPage = async () => {
+      setLoading(true);
+      setPageError(null);
+      setRosterError(null);
+      setTournamentsError(null);
+      setProfile(null);
+      setTeam(null);
+      setCurrentGamerId(null);
+      setTeamJoinRequests([]);
+      setRoster([]);
+      setMemberCount(null);
+      setRegistrations([]);
+      setTournaments([]);
+
+      if (!token) {
+        setPageError("Sua sessão não foi encontrada. Entre novamente para acessar seu time.");
+        setLoading(false);
+        return;
+      }
+
+      try {
+        const { data: profileData } = await api.get<OwnProfileResponse>("/api/me/profile", {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (cancelled) return;
+        setProfile(profileData);
+
+        const profileTeamId = profileData.gamer?.team_id;
+        let ownTeam: Team | undefined;
+
+        if (profileTeamId !== undefined && profileTeamId !== null) {
+          const { data: linkedTeam } = await api.get<Team>(
+            `/api/team/${encodeURIComponent(String(profileTeamId))}`,
+            { headers: { Authorization: `Bearer ${token}` } }
+          );
+          if (!sameId(linkedTeam.id, profileTeamId)) {
+            throw new Error("A API retornou um time diferente do vínculo informado no perfil.");
+          }
+          ownTeam = linkedTeam;
+        } else {
+          const teamsResult = await loadList<Team>("/api/team", token);
+          if (!teamsResult.data) {
+            throw new Error(teamsResult.error || "Não foi possível carregar os times vinculados ao perfil.");
+          }
+          ownTeam = teamsResult.data.find((item) => sameId(item.captain_id, profileData.gamer?.id));
+        }
+        if (cancelled) return;
+        setTeam(ownTeam ?? null);
+        if (!ownTeam) return;
+        const ownTeamId = ownTeam.id;
+
+        const [membershipsResult, playersResult, registrationsResult, tournamentsResult] = await Promise.all([
+          loadList<TeamMembership>(`/api/team_memberships?team_id=${encodeURIComponent(String(ownTeam.id))}`, token),
+          loadList<Player>("/api/gamer", token),
+          loadList<TournamentRegistration>("/api/tournament_registrations/active", token),
+          loadList<Tournament>("/api/tournaments", token),
+        ]);
+        if (cancelled) return;
+        setCurrentGamerId(playersResult.data?.[0]?.id ?? null);
+
+        const memberships = membershipsResult.status === 404 ? [] : membershipsResult.data;
+        if (!memberships) {
+          setMemberCount(null);
+          setRosterError(membershipsResult.error || "Não foi possível carregar o elenco.");
+        } else {
+          const activeMemberships = memberships.filter((membership) =>
+            sameId(membership.team_id ?? membership.teamId, ownTeamId) && !membership.left_at
+          );
+          setMemberCount(activeMemberships.length);
+          const playersById = new Map<string, Player>(
+            (playersResult.data ?? []).map((player) => [String(player.id), player])
+          );
+          const missingPlayerIds = Array.from(new Set(activeMemberships
+            .map((membership) => membership.player_id ?? membership.playerId)
+            .filter((playerId): playerId is EntityId => playerId !== undefined && playerId !== null)
+            .map(String)))
+            .filter((playerId) => !playersById.has(playerId));
+          const playerDetailsResults = await Promise.allSettled(missingPlayerIds.map((playerId) =>
+            api.get<GamerDirectoryPlayer>(`/api/gamer/${encodeURIComponent(playerId)}`, {
+              headers: { Authorization: `Bearer ${token}` },
+            })
+          ));
+          if (cancelled) return;
+          playerDetailsResults.forEach((result) => {
+            if (result.status === "fulfilled" && result.value.data?.id !== undefined) {
+              playersById.set(String(result.value.data.id), result.value.data);
+            }
+          });
+
+          const rosterData = activeMemberships.map((membership) => {
+            const playerId = membership.player_id ?? membership.playerId;
+            return {
+              membership,
+              player: playerId === undefined || playerId === null
+                ? null
+                : playersById.get(String(playerId)) ?? null,
+            };
+          });
+          const missingPlayers = rosterData.some((member) => !member.player);
+          setRoster(rosterData);
+          if (missingPlayers) {
+            setRosterError(!playersResult.data && playersResult.error
+              ? playersResult.error
+              : "Alguns vínculos não possuem um cadastro de jogador correspondente na API.");
+          } else {
+            setRosterError(null);
+          }
+        }
+
+        const tournamentErrors = [registrationsResult.error, tournamentsResult.error].filter(Boolean);
+        if (tournamentErrors.length) {
+          setTournamentsError(tournamentErrors.join(" "));
+        } else {
+          setRegistrations(registrationsResult.data ?? []);
+          setTournaments(tournamentsResult.data ?? []);
+        }
+      } catch (error) {
+        console.error("Erro ao carregar a área do time do jogador:", error);
+        if (!cancelled) setPageError(getApiErrorMessage(error));
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+
+    void loadTeamPage();
+    return () => {
+      cancelled = true;
+    };
+  }, [reloadKey, token]);
+
+  useEffect(() => {
+    if (!token || !profile) return;
+
+    let cancelled = false;
+    const loadSentRequests = async () => {
+      setSentRequestsLoaded(false);
+      setSentRequestsError(null);
+      try {
+        const { data } = await api.get<TeamParticipationRequestResponse[]>("/api/team-participation/requests/sent", {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (!Array.isArray(data)) throw new Error("A API retornou um formato inesperado para suas solicitações.");
+        if (cancelled) return;
+
+        const teamNames = new Map(availableTeams.map((item) => [String(item.id), item.name]));
+        if (team) teamNames.set(String(team.id), team.name);
+        const currentGamerId = profile.gamer?.id;
+        setOutgoingRequests(data
+          .filter((request) => request.request_type === "JOIN_REQUEST"
+            && request.status === "PENDING"
+            && (currentGamerId === undefined || sameId(request.requested_by_gamer_id, currentGamerId)))
+          .map((request) => ({
+            id: String(request.id),
+            teamId: request.team_id,
+            teamName: teamNames.get(String(request.team_id)) || `Equipe #${request.team_id}`,
+            nickname: profile.gamer?.nickname?.trim() || profile.user?.name?.trim() || "Jogador",
+            avatar: profile.gamer?.avatar ?? profile.user?.avatar,
+            requestedAt: request.created_at,
+            status: request.status,
+          })));
+      } catch (error) {
+        if (!cancelled) {
+          setOutgoingRequests([]);
+          setSentRequestsError(getApiErrorMessage(error));
+        }
+      } finally {
+        if (!cancelled) setSentRequestsLoaded(true);
+      }
+    };
+
+    void loadSentRequests();
+    return () => {
+      cancelled = true;
+    };
+  }, [availableTeams, profile, team, token]);
+
+  useEffect(() => {
+    if (!token) {
+      setReceivedInvitations([]);
+      setLoadingReceivedInvitations(false);
+      return;
+    }
+
+    let cancelled = false;
+    const loadReceivedInvitations = async () => {
+      setLoadingReceivedInvitations(true);
+      setReceivedInvitationsError(null);
+      try {
+        const { data } = await api.get<TeamParticipationRequestResponse[]>(
+          "/api/team-participation/invitations/received",
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+        if (!Array.isArray(data)) {
+          throw new Error("A API retornou um formato inesperado para os convites recebidos.");
+        }
+        const invitations = data.filter((request) =>
+          request.request_type === "INVITATION" && request.status === "PENDING"
+        );
+        const teamIds = Array.from(new Set(invitations.map((request) => String(request.team_id))));
+        const teamResults = await Promise.allSettled(teamIds.map((teamId) =>
+          api.get<Team>(`/api/team/${encodeURIComponent(teamId)}`, {
+            headers: { Authorization: `Bearer ${token}` },
+          })
+        ));
+
+        if (cancelled) return;
+        const teamsById = new Map<string, Team>();
+        teamResults.forEach((result, index) => {
+          if (result.status === "fulfilled" && result.value.data) {
+            teamsById.set(teamIds[index], result.value.data);
+          }
+        });
+        setReceivedInvitations(invitations.map((request) => ({
+          request,
+          team: teamsById.get(String(request.team_id)) ?? null,
+        })));
+      } catch (error) {
+        if (!cancelled) {
+          setReceivedInvitations([]);
+          setReceivedInvitationsError(getApiErrorMessage(error));
+        }
+      } finally {
+        if (!cancelled) setLoadingReceivedInvitations(false);
+      }
+    };
+
+    void loadReceivedInvitations();
+    return () => {
+      cancelled = true;
+    };
+  }, [reloadKey, token]);
+
+  const captainIdentityId = currentGamerId ?? profile?.gamer?.id;
+  const isCaptain = Boolean(team && sameId(team.captain_id, captainIdentityId));
+  const playerName = profile?.gamer?.nickname?.trim() || profile?.user?.name?.trim() || "Jogador";
+  const captainName = useMemo(() => {
+    if (!team?.captain_id) return "Não informado";
+    const apiCaptainName = team.captain_nickname?.trim();
+    if (apiCaptainName) return apiCaptainName;
+    const captain = roster.find((member) =>
+      sameId(
+        member.player?.id ?? member.membership.player_id ?? member.membership.playerId,
+        team.captain_id
+      )
+    )?.player;
+    if (captain?.nickname) return captain.nickname;
+    if (sameId(captainIdentityId, team.captain_id)) return playerName;
+    return "Não identificado";
+  }, [captainIdentityId, playerName, roster, team]);
+
+  const registeredTournaments = useMemo(() => {
+    if (!team) return [];
+    const tournamentById = new Map<string, Tournament>(
+      tournaments.map((tournament) => [String(tournament.id), tournament])
+    );
+    return registrations
+      .filter((registration) => sameId(registration.team_id, team.id))
+      .map((registration) => ({
+        registration,
+        tournament: tournamentById.get(String(registration.tournament_id)) ?? null,
+      }));
+  }, [registrations, team, tournaments]);
+
+  useEffect(() => {
+    if (!token || !team || !isCaptain) {
+      setTeamJoinRequests([]);
+      setTeamJoinRequestsError(null);
+      setLoadingTeamJoinRequests(false);
+      return;
+    }
+
+    let cancelled = false;
+    const loadTeamJoinRequests = async () => {
+      setLoadingTeamJoinRequests(true);
+      setTeamJoinRequestsError(null);
+      const headers = { Authorization: `Bearer ${token}` };
+      const [requestsResult, playersResult] = await Promise.allSettled([
+        api.get<TeamParticipationRequestResponse[]>(`/api/team-participation/teams/${encodeURIComponent(String(team.id))}/requests`, { headers }),
+        api.get<GamerDirectoryPlayer[]>(`/api/gamer/available?team_id=${encodeURIComponent(String(team.id))}`, { headers }),
+      ]);
+      if (cancelled) return;
+
+      if (requestsResult.status === "rejected") {
+        setTeamJoinRequests([]);
+        setTeamJoinRequestsError(getApiErrorMessage(requestsResult.reason));
+      } else if (!Array.isArray(requestsResult.value.data)) {
+        setTeamJoinRequests([]);
+        setTeamJoinRequestsError("A API retornou um formato inesperado para as solicitações do time.");
+      } else {
+        const playersById = new Map<string, GamerDirectoryPlayer>();
+        if (playersResult.status === "fulfilled" && Array.isArray(playersResult.value.data)) {
+          playersResult.value.data.forEach((player) => playersById.set(String(player.id), player));
+        }
+        setTeamJoinRequests(requestsResult.value.data
+          .filter((request) => request.request_type === "JOIN_REQUEST" && request.status === "PENDING")
+          .map((request) => ({
+            id: String(request.id),
+            teamId: request.team_id,
+            teamName: team.name,
+            nickname: playersById.get(String(request.player_id))?.nickname?.trim() || `Jogador #${request.player_id}`,
+            requestedAt: request.created_at,
+            status: request.status,
+          })));
+      }
+      setLoadingTeamJoinRequests(false);
+    };
+
+    void loadTeamJoinRequests();
+    return () => {
+      cancelled = true;
+    };
+  }, [isCaptain, reloadKey, team, token]);
+
+  useEffect(() => {
+    if (!isInvitePlayersOpen || !team || !isCaptain || !token) return;
+
+    let cancelled = false;
+    const loadInviteData = async () => {
+      setLoadingInviteData(true);
+      setInviteDataError(null);
+      const headers = { Authorization: `Bearer ${token}` };
+      try {
+        const [playersResponse, invitationsResponse] = await Promise.all([
+          api.get<GamerDirectoryPlayer[]>(
+            `/api/gamer/available?team_id=${encodeURIComponent(String(team.id))}`,
+            { headers }
+          ),
+          api.get<TeamParticipationRequestResponse[]>(
+            `/api/team-participation/teams/${encodeURIComponent(String(team.id))}/invitations`,
+            { headers }
+          ),
+        ]);
+        if (!Array.isArray(playersResponse.data) || !Array.isArray(invitationsResponse.data)) {
+          throw new Error("A API retornou um formato inesperado para os jogadores ou convites.");
+        }
+
+        const invitations = invitationsResponse.data.filter((request) => request.request_type === "INVITATION");
+        const availablePlayerIds = new Set(playersResponse.data.map((player) => String(player.id)));
+        const acceptedPlayerIds = Array.from(new Set(invitations
+          .filter((request) => request.status === "ACCEPTED" && !availablePlayerIds.has(String(request.player_id)))
+          .map((request) => String(request.player_id))));
+        const acceptedPlayerResults = await Promise.allSettled(acceptedPlayerIds.map((playerId) =>
+          api.get<GamerDirectoryPlayer>(`/api/gamer/${encodeURIComponent(playerId)}`, { headers })
+        ));
+
+        if (cancelled) return;
+        const acceptedPlayerDetails: Record<string, GamerDirectoryPlayer> = {};
+        acceptedPlayerResults.forEach((result, index) => {
+          if (result.status === "fulfilled" && result.value.data?.nickname) {
+            acceptedPlayerDetails[acceptedPlayerIds[index]] = result.value.data;
+          }
+        });
+        setInvitePlayers(playersResponse.data);
+        setTeamInvitations(invitations);
+        setInvitedPlayerDetails(acceptedPlayerDetails);
+      } catch (error) {
+        if (!cancelled) {
+          setInvitePlayers([]);
+          setTeamInvitations([]);
+          setInvitedPlayerDetails({});
+          setInviteDataError(getApiErrorMessage(error));
+        }
+      } finally {
+        if (!cancelled) setLoadingInviteData(false);
+      }
+    };
+
+    void loadInviteData();
+    return () => {
+      cancelled = true;
+    };
+  }, [inviteRefreshKey, isCaptain, isInvitePlayersOpen, team, token]);
+
+  const normalizedSearch = teamSearch.trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR");
+  const filteredAvailableTeams = useMemo(() => availableTeams.filter((item) => {
+    if (!normalizedSearch) return true;
+    return item.name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR").includes(normalizedSearch);
+  }), [availableTeams, normalizedSearch]);
+  const teamMemberIds = useMemo(() => {
+    const ids = new Set<string>();
+    if (team?.captain_id !== undefined && team.captain_id !== null) ids.add(String(team.captain_id));
+    roster.forEach(({ membership }) => {
+      const playerId = membership.player_id ?? membership.playerId;
+      if (playerId !== undefined && playerId !== null) ids.add(String(playerId));
+    });
+    return ids;
+  }, [roster, team]);
+  const invitationsByPlayerId = useMemo(() => {
+    const invitations = new Map<string, TeamParticipationRequestResponse>();
+    teamInvitations.forEach((invitation) => {
+      const playerId = String(invitation.player_id);
+      if (!invitations.has(playerId)) invitations.set(playerId, invitation);
+    });
+    return invitations;
+  }, [teamInvitations]);
+  const filteredInvitePlayers = useMemo(() => {
+    const search = inviteSearch.trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR");
+    return invitePlayers
+      .filter((player) => !teamMemberIds.has(String(player.id)))
+      .filter((player) => !search || (player.nickname ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR").includes(search));
+  }, [invitePlayers, inviteSearch, teamMemberIds]);
+
+  const handleRequestEntry = async (requestedTeam: TeamDirectoryItem) => {
+    const teamKey = String(requestedTeam.id);
+    if (!token) {
+      toast({ title: "Sessão não encontrada", description: "Entre novamente para solicitar entrada.", status: "error" });
+      return;
+    }
+    if (submittingTeamIdsRef.current.has(teamKey)) return;
+    if (outgoingRequests.some((request) => sameId(request.teamId, requestedTeam.id) && request.status === "PENDING")) return;
+
+    submittingTeamIdsRef.current.add(teamKey);
+    setSubmittingTeamIds((current) => [...current, teamKey]);
+    try {
+      const { data } = await api.post<TeamParticipationRequestResponse>(
+        `/api/team-participation/teams/${encodeURIComponent(teamKey)}/requests`,
+        undefined,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      if (!data || data.request_type !== "JOIN_REQUEST") {
+        throw new Error("A API confirmou o envio, mas não retornou os dados da solicitação.");
+      }
+
+      setOutgoingRequests((current) => [
+        ...current.filter((request) => !sameId(request.teamId, requestedTeam.id)),
+        {
+          id: String(data.id),
+          teamId: data.team_id,
+          teamName: requestedTeam.name,
+          nickname: playerName,
+          avatar: profile?.gamer?.avatar ?? profile?.user?.avatar,
+          requestedAt: data.created_at,
+          status: data.status,
+        },
+      ]);
+      toast({
+        title: "Solicitação enviada",
+        description: "O pedido foi recebido pelo servidor e aguarda aprovação do time.",
+        status: "success",
+        duration: 4500,
+        isClosable: true,
+      });
+    } catch (error) {
+      const errorDescription = isAxiosError(error) && error.response?.status === 409
+        ? "Já existe uma solicitação pendente ou um vínculo incompatível com este time."
+        : getApiErrorMessage(error);
+      toast({
+        title: "Não foi possível enviar a solicitação",
+        description: errorDescription,
+        status: "error",
+        duration: 5000,
+        isClosable: true,
+      });
+    } finally {
+      submittingTeamIdsRef.current.delete(teamKey);
+      setSubmittingTeamIds((current) => current.filter((id) => id !== teamKey));
+    }
+  };
+
+  const handleTeamJoinRequestDecision = async (
+    requestId: string,
+    status: Extract<JoinRequestStatus, "ACCEPTED" | "REJECTED">
+  ) => {
+    if (!team || !isCaptain || !token || respondingRequestId) return;
+    setRespondingRequestId(requestId);
+    try {
+      await api.patch<TeamParticipationRequestResponse>(
+        `/api/team-participation/requests/${encodeURIComponent(requestId)}`,
+        { status },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      setTeamJoinRequests((current) => current.filter((request) => request.id !== requestId));
+      toast({
+        title: status === "ACCEPTED" ? "Solicitação aprovada" : "Solicitação recusada",
+        description: status === "ACCEPTED"
+          ? "O servidor confirmou a entrada do jogador no elenco."
+          : "O servidor confirmou a recusa da solicitação.",
+        status: "success",
+        duration: 4500,
+        isClosable: true,
+      });
+      if (status === "ACCEPTED") setReloadKey((key) => key + 1);
+    } catch (error) {
+      toast({
+        title: "Não foi possível atualizar a solicitação",
+        description: getApiErrorMessage(error),
+        status: "error",
+        duration: 5000,
+        isClosable: true,
+      });
+    } finally {
+      setRespondingRequestId(null);
+    }
+  };
+
+  const handleSendInvitation = async (player: GamerDirectoryPlayer) => {
+    if (!team || !isCaptain || !token || sendingInvitationPlayerId !== null) return;
+    const currentInvitation = invitationsByPlayerId.get(String(player.id));
+    if (currentInvitation?.status === "PENDING" || currentInvitation?.status === "ACCEPTED") return;
+
+    setSendingInvitationPlayerId(player.id);
+    try {
+      const { data } = await api.post<TeamParticipationRequestResponse>(
+        `/api/team-participation/teams/${encodeURIComponent(String(team.id))}/invitations`,
+        { player_id: player.id },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      if (!data || data.request_type !== "INVITATION") {
+        throw new Error("A API nÃ£o retornou os dados do convite enviado.");
+      }
+
+      setTeamInvitations((current) => [
+        data,
+        ...current.filter((invitation) => !sameId(invitation.player_id, player.id)),
+      ]);
+      setInvitedPlayerDetails((current) => ({ ...current, [String(player.id)]: player }));
+      toast({
+        title: "Convite enviado",
+        description: `O convite para ${player.nickname?.trim() || "o jogador"} foi registrado pelo servidor.`,
+        status: "success",
+        duration: 4500,
+        isClosable: true,
+      });
+    } catch (error) {
+      const description = isAxiosError(error) && error.response?.status === 409
+        ? "JÃ¡ existe um convite pendente ou o jogador jÃ¡ pertence ao time."
+        : getApiErrorMessage(error);
+      toast({
+        title: "NÃ£o foi possÃ­vel enviar o convite",
+        description,
+        status: "error",
+        duration: 5000,
+        isClosable: true,
+      });
+    } finally {
+      setSendingInvitationPlayerId(null);
+    }
+  };
+
+  const handleDeleteRejectedRequest = async (request: JoinRequestViewModel) => {
+    if (!token || request.status !== "REJECTED" || deletingRequestId) return;
+    setDeletingRequestId(request.id);
+    try {
+      await api.delete(`/api/team-participation/requests/${encodeURIComponent(request.id)}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      setOutgoingRequests((current) => current.filter((item) => item.id !== request.id));
+      toast({ title: "Solicitação excluída", description: "O pedido recusado foi removido.", status: "success" });
+    } catch (error) {
+      toast({
+        title: "Não foi possível excluir a solicitação",
+        description: getApiErrorMessage(error),
+        status: "error",
+        duration: 5000,
+        isClosable: true,
+      });
+    } finally {
+      setDeletingRequestId(null);
+    }
+  };
+
+  const handleReceivedInvitationDecision = async (
+    invitation: ReceivedInvitation,
+    decision: "ACCEPTED" | "REJECTED"
+  ) => {
+    const request = invitation.request;
+    const requestId = String(request.id);
+    if (!token || request.status !== "PENDING" || respondingInvitation) return;
+
+    setRespondingInvitation({ id: requestId, decision });
+    try {
+      const { data } = await api.patch<TeamParticipationRequestResponse>(
+        `/api/team-participation/invitations/${encodeURIComponent(requestId)}`,
+        { status: decision },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      if (!data || data.request_type !== "INVITATION") {
+        throw new Error("A API não confirmou a resposta ao convite.");
+      }
+
+      setReceivedInvitations((current) => current.filter(
+        (item) => !sameId(item.request.id, data.id)
+      ));
+      toast({
+        title: decision === "ACCEPTED" ? "Convite aceito" : "Convite recusado",
+        description: decision === "ACCEPTED"
+          ? "A entrada foi confirmada pelo servidor e o time está sendo atualizado."
+          : "A recusa foi confirmada pelo servidor.",
+        status: "success",
+        duration: 4500,
+        isClosable: true,
+      });
+      if (decision === "ACCEPTED") setReloadKey((key) => key + 1);
+    } catch (error) {
+      toast({
+        title: decision === "ACCEPTED" ? "Não foi possível aceitar o convite" : "Não foi possível recusar o convite",
+        description: getApiErrorMessage(error),
+        status: "error",
+        duration: 5000,
+        isClosable: true,
+      });
+    } finally {
+      setRespondingInvitation(null);
+    }
+  };
+
+  const openTeamFinder = () => {
+    setTeamSearch("");
+    onTeamFinderOpen();
+  };
+
+  const openCreateTeam = () => {
+    setTeamModalMode("create");
+    setTeamName("");
+    setLogoFile(null);
+    onTeamModalOpen();
+  };
+
+  const openEditTeam = () => {
+    if (!team || !isCaptain) return;
+    setTeamModalMode("edit");
+    setTeamName(team.name);
+    setLogoFile(null);
+    onTeamModalOpen();
+  };
+
+  const handleSaveTeam = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!token) {
+      toast({ title: "Sessão não encontrada", description: "Entre novamente para continuar.", status: "error" });
+      return;
+    }
+    if (!teamName.trim()) {
+      toast({ title: "Informe o nome do time", status: "warning" });
+      return;
+    }
+
+    const headers = { Authorization: `Bearer ${token}` };
+    setSavingTeam(true);
+    try {
+      if (teamModalMode === "create") {
+        if (!logoFile) {
+          throw new Error("Selecione uma logo para criar o time.");
+        }
+
+        const formData = new FormData();
+        formData.append(
+          "data",
+          new Blob([JSON.stringify({ name: teamName.trim(), logo: null, active: false })], {
+            type: "application/json",
+          })
+        );
+        formData.append("logo", logoFile);
+        await api.post<Team>("/api/team", formData, { headers });
+        toast({ title: "Time criado", description: "A equipe foi cadastrada com sua conta como capitão.", status: "success" });
+      } else {
+        if (!team || !isCaptain) return;
+        const payload = {
+          name: teamName.trim(),
+          logo: logoFile ? null : team.logo,
+          captain_id: team.captain_id,
+          active: team.active,
+        };
+        if (logoFile) {
+          const formData = new FormData();
+          formData.append("data", new Blob([JSON.stringify(payload)], { type: "application/json" }));
+          formData.append("logo", logoFile);
+          await api.put(`/api/team/${team.id}`, formData, { headers });
+        } else {
+          await api.put(`/api/team/${team.id}`, payload, {
+            headers: { ...headers, "Content-Type": "application/json" },
+          });
+        }
+        toast({ title: "Time atualizado", description: "Nome e informações da equipe foram salvos.", status: "success" });
+      }
+
+      onTeamModalClose();
+      setReloadKey((key) => key + 1);
+    } catch (error) {
+      toast({ title: "Não foi possível salvar o time", description: getApiErrorMessage(error), status: "error", duration: 5000, isClosable: true });
+    } finally {
+      setSavingTeam(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!team || !isCaptain || !pendingDelete || !token) return;
+    setDeleting(true);
+    try {
+      if (pendingDelete.kind === "team") {
+        await api.delete(`/api/team/${team.id}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        setTeam(null);
+        setRoster([]);
+        setMemberCount(0);
+        setRegistrations([]);
+        setTournaments([]);
+        setProfile((current) => current
+          ? { ...current, gamer: current.gamer ? { ...current.gamer, team_id: null } : null }
+          : current
+        );
+        toast({ title: "Time excluído", description: "A equipe foi removida.", status: "success" });
+      } else {
+        await api.delete(`/api/team_memberships/${pendingDelete.member.membership.id}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        setRoster((current) => current.filter(
+          (member) => !sameId(member.membership.id, pendingDelete.member.membership.id)
+        ));
+        setMemberCount((current) => current === null ? null : Math.max(0, current - 1));
+        toast({ title: "Integrante removido", status: "success" });
+      }
+      setPendingDelete(null);
+    } catch (error) {
+      toast({ title: "Não foi possível concluir a remoção", description: getApiErrorMessage(error), status: "error", duration: 5000, isClosable: true });
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const retry = () => setReloadKey((key) => key + 1);
+
+  const receivedInvitationsContent = (
+    <Box>
+      {receivedInvitationsError ? (
+        <Stack spacing={3}>
+          <Alert status="error" bg="rgba(180,52,52,0.12)" color="#F2C5C5" borderRadius="lg">
+            <AlertIcon color="#F87171" />
+            <AlertDescription fontSize="sm">{receivedInvitationsError}</AlertDescription>
+          </Alert>
+          <Button alignSelf="flex-start" size="sm" variant="outline" color="#EAC53E" borderColor="rgba(234,197,62,0.38)" onClick={retry}>
+            Tentar novamente
+          </Button>
+        </Stack>
+      ) : loadingReceivedInvitations ? (
+        <Flex minH="3.5rem" align="center" gap={3} color="#AAB8C5">
+          <Spinner size="sm" color="#EAC53E" />
+          <Text fontSize="sm">Carregando convites recebidos...</Text>
+        </Flex>
+      ) : receivedInvitations.length > 0 ? (
+        <Stack spacing={2.5}>
+          {receivedInvitations.map((invitation) => {
+            const { request, team: invitationTeam } = invitation;
+            const requestId = String(request.id);
+            const statusColors = invitationStatusColors[request.status];
+            const isResponding = respondingInvitation?.id === requestId;
+            const requestedAt = new Date(request.created_at);
+            const formattedDate = !request.created_at || Number.isNaN(requestedAt.getTime())
+              ? "Data não informada"
+              : new Intl.DateTimeFormat("pt-BR", { dateStyle: "medium", timeStyle: "short" }).format(requestedAt);
+            return (
+              <Flex
+                key={requestId}
+                align={{ base: "stretch", sm: "center" }}
+                direction={{ base: "column", sm: "row" }}
+                gap={{ base: 3, sm: 4 }}
+                minW={0}
+                p={{ base: 3, sm: 3.5 }}
+                bg="linear-gradient(110deg, rgba(16,34,56,0.82), rgba(12,27,43,0.94))"
+                border="1px solid rgba(148,163,179,0.15)"
+                borderRadius="xl"
+              >
+                <Flex align="center" gap={3} minW={0} flex="1">
+                  <Flex
+                    boxSize={{ base: "2.875rem", sm: "3.125rem" }}
+                    flexShrink={0}
+                    align="center"
+                    justify="center"
+                    overflow="hidden"
+                    bg="rgba(234,197,62,0.08)"
+                    border="1px solid rgba(234,197,62,0.18)"
+                    borderRadius="xl"
+                  >
+                    {invitationTeam?.logo ? (
+                      <Image src={invitationTeam.logo} alt={`Logo de ${invitationTeam.name}`} boxSize="full" p={1} objectFit="contain" />
+                    ) : (
+                      <Icon as={FiShield} boxSize="1.25rem" color="#EAC53E" />
+                    )}
+                  </Flex>
+                  <Box minW={0} flex="1">
+                    <Flex align="center" gap={2} flexWrap="wrap">
+                      <Text color="white" fontSize="sm" fontWeight="700" noOfLines={1}>
+                        {invitationTeam?.name || `Equipe #${request.team_id}`}
+                      </Text>
+                      <Badge
+                        flexShrink={0}
+                        color={statusColors.color}
+                        bg={statusColors.bg}
+                        border="1px solid"
+                        borderColor={statusColors.border}
+                        borderRadius="full"
+                        px={2}
+                      >
+                        {invitationStatusLabels[request.status]}
+                      </Badge>
+                    </Flex>
+                    <Text mt={1} color="#91A0AE" fontSize="xs" noOfLines={1}>
+                      Capitão: {invitationTeam?.captain_nickname?.trim() || "Não informado"}
+                    </Text>
+                    <Text mt={0.5} color="#8291A1" fontSize="xs" noOfLines={1}>
+                      {formattedDate}
+                    </Text>
+                  </Box>
+                </Flex>
+
+                {request.status === "PENDING" && (
+                  <Flex direction={{ base: "column", sm: "row" }} gap={2} w={{ base: "full", sm: "auto" }} flexShrink={0}>
+                    <Button
+                      minH="2.75rem"
+                      minW={{ sm: "9.5rem" }}
+                      flex={{ base: 1, sm: "initial" }}
+                      size="sm"
+                      color="#07111D"
+                      bg="#EAC53E"
+                      border="1px solid #EAC53E"
+                      isLoading={isResponding && respondingInvitation?.decision === "ACCEPTED"}
+                      isDisabled={respondingInvitation !== null}
+                      onClick={() => void handleReceivedInvitationDecision(invitation, "ACCEPTED")}
+                      _hover={{ bg: "#F5D75E", borderColor: "#F5D75E" }}
+                    >
+                      Aceitar convite
+                    </Button>
+                    <Button
+                      minH="2.75rem"
+                      minW={{ sm: "7rem" }}
+                      flex={{ base: 1, sm: "initial" }}
+                      size="sm"
+                      variant="outline"
+                      color="#FCA5A5"
+                      borderColor="rgba(248,113,113,0.34)"
+                      isLoading={isResponding && respondingInvitation?.decision === "REJECTED"}
+                      isDisabled={respondingInvitation !== null}
+                      onClick={() => void handleReceivedInvitationDecision(invitation, "REJECTED")}
+                      _hover={{ bg: "rgba(248,113,113,0.08)" }}
+                    >
+                      Recusar
+                    </Button>
+                  </Flex>
+                )}
+              </Flex>
+            );
+          })}
+        </Stack>
+      ) : (
+        <Flex align="center" gap={3} p={3} bg="rgba(255,255,255,0.025)" border="1px dashed rgba(148,163,179,0.18)" borderRadius="xl">
+          <Flex boxSize="2.5rem" flexShrink={0} align="center" justify="center" color="#8291A1" bg="rgba(148,163,179,0.08)" borderRadius="lg">
+            <Icon as={FiMail} />
+          </Flex>
+          <Box minW={0}>
+            <Text color="#D8E0E7" fontSize="sm" fontWeight="600">Nenhum convite recebido</Text>
+            <Text mt={0.5} color="#8291A1" fontSize="xs" lineHeight="1.45">Quando um capitão convidar você, o convite aparecerá aqui.</Text>
+          </Box>
+        </Flex>
+      )}
+    </Box>
+  );
+
+  const sentRequestsContent = (
+    <Stack spacing={3}>
+      {sentRequestsError ? (
+        <Alert status="warning" bg="rgba(234,197,62,0.07)" color="#D7C77B" borderRadius="lg">
+          <AlertIcon color="#EAC53E" />
+          <AlertDescription fontSize="sm">Não foi possível consultar pedidos anteriores: {sentRequestsError}</AlertDescription>
+        </Alert>
+      ) : !sentRequestsLoaded ? (
+        <Flex minH="3.5rem" align="center" gap={3} color="#AAB8C5">
+          <Spinner size="sm" color="#EAC53E" />
+          <Text fontSize="sm">Carregando suas solicitações...</Text>
+        </Flex>
+      ) : null}
+      {outgoingRequests.length > 0 ? (
+        <Stack spacing={2.5}>
+          {outgoingRequests.map((request) => (
+            <TeamJoinRequestCard
+              key={request.id}
+              request={request}
+              showDecisions={false}
+              isDemo={false}
+              allowRejectedDelete
+              isDeleting={deletingRequestId === request.id}
+              onDelete={() => void handleDeleteRejectedRequest(request)}
+              onApprove={() => undefined}
+              onReject={() => undefined}
+            />
+          ))}
+        </Stack>
+      ) : sentRequestsLoaded && !sentRequestsError ? (
+        <EmptyMessage message="Você ainda não enviou solicitações de entrada." />
+      ) : null}
+    </Stack>
+  );
+
+  const myTeamRequestsContent = !team ? (
+    <EmptyMessage message="Entre em um time para acompanhar as solicitações da equipe." />
+  ) : !isCaptain ? (
+    <EmptyMessage message="As solicitações do time ficam disponíveis apenas para o capitão." />
+  ) : (
+    <Stack spacing={3}>
+      <Button
+        alignSelf={{ base: "stretch", sm: "flex-start" }}
+        w={{ base: "full", sm: "auto" }}
+        minH="2.75rem"
+        leftIcon={<FiUsers />}
+        color="#07111D"
+        bg="#EAC53E"
+        onClick={onInvitePlayersOpen}
+        _hover={{ bg: "#F5D75E" }}
+      >
+        Convidar jogadores
+      </Button>
+      {loadingTeamJoinRequests ? (
+        <Flex minH="3.5rem" align="center" gap={3} color="#AAB8C5">
+          <Spinner size="sm" color="#EAC53E" />
+          <Text fontSize="sm">Carregando solicitações do time...</Text>
+        </Flex>
+      ) : teamJoinRequestsError ? (
+        <Stack spacing={3}>
+          <Alert status="error" bg="rgba(180,52,52,0.12)" color="#F2C5C5" borderRadius="lg">
+            <AlertIcon color="#F87171" />
+            <AlertDescription fontSize="sm">{teamJoinRequestsError}</AlertDescription>
+          </Alert>
+          <Button alignSelf="flex-start" size="sm" variant="outline" color="#EAC53E" borderColor="rgba(234,197,62,0.38)" onClick={retry}>
+            Tentar novamente
+          </Button>
+        </Stack>
+      ) : teamJoinRequests.length > 0 ? (
+        <Stack spacing={2.5}>
+          {teamJoinRequests.map((request) => (
+            <TeamJoinRequestCard
+              key={request.id}
+              request={request}
+              showDecisions={request.status === "PENDING"}
+              isDemo={false}
+              isResponding={respondingRequestId === request.id}
+              onApprove={() => void handleTeamJoinRequestDecision(request.id, "ACCEPTED")}
+              onReject={() => void handleTeamJoinRequestDecision(request.id, "REJECTED")}
+            />
+          ))}
+        </Stack>
+      ) : (
+        <EmptyMessage message="Não há solicitações de entrada para este time." />
+      )}
+    </Stack>
+  );
+
+  const requestsSection = (
+    <Box {...panelStyles}>
+      <PanelHeading icon={FiMail} title="Solicitações" description="Acompanhe convites e pedidos de entrada." />
+      <Tabs variant="unstyled" isLazy>
+        <TabList
+          display="grid"
+          gridTemplateColumns="repeat(3, minmax(0, 1fr))"
+          gap={{ base: 1, sm: 1.5 }}
+          p={1}
+          bg="#081521"
+          border="1px solid rgba(148,163,179,0.14)"
+          borderRadius="xl"
+        >
+          {[
+            { label: "Recebidos", count: receivedInvitations.length },
+            { label: "Enviados", count: outgoingRequests.length },
+            { label: "Meu Time", count: isCaptain ? teamJoinRequests.length : null },
+          ].map((tab) => (
+            <Tab
+              key={tab.label}
+              minW={0}
+              minH="2.75rem"
+              px={{ base: 1, sm: 3 }}
+              color="#AAB8C5"
+              fontSize={{ base: "xs", sm: "sm" }}
+              fontWeight="600"
+              borderRadius="lg"
+              _hover={{ color: "white", bg: "rgba(255,255,255,0.04)" }}
+              _selected={{ color: "#07111D", bg: "#EAC53E", fontWeight: "700" }}
+            >
+              <Flex align="center" justify="center" gap={{ base: 1, sm: 2 }} minW={0}>
+                <Text noOfLines={1}>{tab.label}</Text>
+                {tab.count !== null && (
+                  <Badge
+                    flexShrink={0}
+                    color="#EAC53E"
+                    bg="#07111D"
+                    borderRadius="full"
+                    px={1.5}
+                    fontSize="2xs"
+                  >
+                    {tab.count}
+                  </Badge>
+                )}
+              </Flex>
+            </Tab>
+          ))}
+        </TabList>
+        <TabPanels mt={4}>
+          <TabPanel p={0} minW={0}>{receivedInvitationsContent}</TabPanel>
+          <TabPanel p={0} minW={0}>{sentRequestsContent}</TabPanel>
+          <TabPanel p={0} minW={0}>{myTeamRequestsContent}</TabPanel>
+        </TabPanels>
+      </Tabs>
+    </Box>
+  );
+
+  return (
+    <SidebarGamer>
+      <Box w="100%" maxW="1360px" mx="auto" minW={0} color="white">
+        <Flex align="center" gap={3.5} mb={{ base: 5, md: 7 }}>
+          <Flex
+            flexShrink={0}
+            boxSize={{ base: "2.9rem", sm: "3.25rem" }}
+            align="center"
+            justify="center"
+            color="#EAC53E"
+            bg="rgba(234, 197, 62, 0.1)"
+            border="1px solid rgba(234, 197, 62, 0.22)"
+            borderRadius="xl"
+          >
+            <Icon as={FiUsers} boxSize={{ base: "1.4rem", sm: "1.6rem" }} />
+          </Flex>
+          <Box minW={0}>
+            <Heading color="white" fontSize={{ base: "xl", sm: "2xl", lg: "3xl" }} lineHeight="1.15">
+              Meu Time
+            </Heading>
+            <Text mt={1.5} color="#AAB8C5" fontSize={{ base: "sm", md: "md" }} lineHeight="1.5">
+              Gerencie sua equipe e prepare-se para as competições
+            </Text>
+          </Box>
+        </Flex>
+
+        {loading ? (
+          <Flex minH="45vh" align="center" justify="center" direction="column" gap={3}>
+            <Spinner size="xl" color="#EAC53E" thickness="3px" />
+            <Text color="#AAB8C5">Carregando os dados do seu time...</Text>
+          </Flex>
+        ) : pageError ? (
+          <VStack align="stretch" spacing={4} {...panelStyles}>
+            <Alert status="error" bg="rgba(180, 52, 52, 0.12)" color="#F2C5C5" borderRadius="xl">
+              <AlertIcon color="#F87171" />
+              <AlertDescription>{pageError}</AlertDescription>
+            </Alert>
+            <Button alignSelf="flex-start" color="#07111D" bg="#EAC53E" onClick={retry} _hover={{ bg: "#F5D75E" }}>
+              Tentar novamente
+            </Button>
+          </VStack>
+        ) : !team ? (
+          <VStack align="stretch" spacing={5}>
+            <Box {...panelStyles}>
+              <SimpleGrid columns={{ base: 1, md: 2 }} spacing={4}>
+                <Flex direction="column" align={{ base: "center", md: "flex-start" }} textAlign={{ base: "center", md: "left" }} justify="center" minH="13rem">
+                  <Flex boxSize="3.5rem" align="center" justify="center" color="#EAC53E" bg="rgba(234,197,62,0.1)" borderRadius="2xl" mb={4}>
+                    <Icon as={FiShield} boxSize="1.65rem" />
+                  </Flex>
+                  <Heading color="white" fontSize="xl">Você ainda não tem um time</Heading>
+                  <Text mt={2} maxW="30rem" color="#AAB8C5" fontSize="sm" lineHeight="1.65">
+                    Crie sua equipe para organizar o elenco e acompanhar as inscrições em campeonatos.
+                  </Text>
+                  <Button mt={5} leftIcon={<FiUsers />} color="#07111D" bg="#EAC53E" onClick={openCreateTeam} _hover={{ bg: "#F5D75E" }}>
+                    Criar time
+                  </Button>
+                </Flex>
+
+                <Box p={{ base: 4, md: 5 }} bg="rgba(255,255,255,0.025)" border="1px solid rgba(148,163,179,0.15)" borderRadius="2xl">
+                  <PanelHeading icon={FiMail} title="Encontrar um time" />
+                  <Text color="#AAB8C5" fontSize="sm" lineHeight="1.65">
+                    Explore os times ativos e envie uma solicitação de entrada para a equipe desejada.
+                  </Text>
+                  <Button mt={4} leftIcon={<FiUsers />} color="#07111D" bg="#EAC53E" onClick={openTeamFinder} _hover={{ bg: "#F5D75E" }}>
+                    Encontrar um time
+                  </Button>
+                </Box>
+              </SimpleGrid>
+            </Box>
+            {requestsSection}
+          </VStack>
+        ) : (
+          <VStack align="stretch" spacing={5}>
+            <Box
+              {...panelStyles}
+              overflow="hidden"
+              bg="radial-gradient(circle at 90% 0%, rgba(234, 197, 62, 0.09), transparent 34%), linear-gradient(140deg, rgba(17, 40, 59, 0.94), rgba(7, 17, 29, 0.98))"
+            >
+              <Grid templateColumns={{ base: "1fr", lg: "minmax(0, 1.35fr) minmax(16rem, 0.65fr)" }} gap={{ base: 5, lg: 7 }}>
+                <Flex align="center" gap={{ base: 4, md: 5 }} minW={0}>
+                  <Flex
+                    flexShrink={0}
+                    boxSize={{ base: "5.25rem", sm: "6.25rem" }}
+                    align="center"
+                    justify="center"
+                    bg="rgba(255,255,255,0.04)"
+                    border="1px solid rgba(234,197,62,0.22)"
+                    borderRadius="2xl"
+                    overflow="hidden"
+                  >
+                    {team.logo ? (
+                      <Image src={team.logo} alt={`Logo de ${team.name}`} boxSize="full" p={2} objectFit="contain" />
+                    ) : (
+                      <Icon as={FiShield} boxSize="2.2rem" color="#EAC53E" />
+                    )}
+                  </Flex>
+                  <Box minW={0}>
+                    <HStack mb={2} spacing={2} flexWrap="wrap">
+                      <Badge color="#F5D75E" bg="rgba(234,197,62,0.1)" border="1px solid rgba(234,197,62,0.22)" borderRadius="full" px={2.5} py={1}>
+                        {isCaptain ? "Capitão" : "Integrante"}
+                      </Badge>
+                      {typeof team.active === "boolean" && (
+                        <Badge color={team.active ? "#91E0B5" : "#AAB8C5"} bg={team.active ? "rgba(68,193,133,0.1)" : "rgba(148,163,179,0.1)"} borderRadius="full" px={2.5} py={1}>
+                          {team.active ? "Ativo" : "Inativo"}
+                        </Badge>
+                      )}
+                    </HStack>
+                    <Heading color="white" fontSize={{ base: "xl", sm: "2xl" }} lineHeight="1.2" noOfLines={2}>
+                      {team.name}
+                    </Heading>
+                    <HStack mt={2} color="#AAB8C5" spacing={2} fontSize="sm">
+                      <Icon as={FiAward} color="#EAC53E" />
+                      <Text noOfLines={1}>Capitão: {captainName}</Text>
+                    </HStack>
+                  </Box>
+                </Flex>
+
+                <SimpleGrid columns={2} spacing={3} alignContent="center">
+                  <Box p={4} bg="rgba(255,255,255,0.035)" border="1px solid rgba(148,163,179,0.14)" borderRadius="xl">
+                    <Text color="#91A0AE" fontSize="xs" fontWeight="700" textTransform="uppercase" letterSpacing="0.06em">Integrantes</Text>
+                    <Text mt={2} color="white" fontSize="2xl" fontWeight="800" lineHeight="1">
+                      {memberCount === null ? "—" : memberCount}
+                    </Text>
+                  </Box>
+                  <Box p={4} bg="rgba(255,255,255,0.035)" border="1px solid rgba(148,163,179,0.14)" borderRadius="xl">
+                    <Text color="#91A0AE" fontSize="xs" fontWeight="700" textTransform="uppercase" letterSpacing="0.06em">Campeonatos</Text>
+                    <Text mt={2} color="white" fontSize="2xl" fontWeight="800" lineHeight="1">
+                      {tournamentsError ? "—" : registeredTournaments.length}
+                    </Text>
+                  </Box>
+                </SimpleGrid>
+              </Grid>
+
+              {isCaptain && (
+                <Flex mt={5} pt={4} borderTop="1px solid rgba(148,163,179,0.15)" gap={3} flexWrap="wrap">
+                  <Button size="sm" leftIcon={<FiEdit2 />} variant="outline" color="#EAC53E" borderColor="rgba(234,197,62,0.35)" onClick={openEditTeam} _hover={{ bg: "rgba(234,197,62,0.08)" }}>
+                    Editar time
+                  </Button>
+                  <Button size="sm" leftIcon={<FiTrash2 />} variant="ghost" color="#FCA5A5" onClick={() => setPendingDelete({ kind: "team" })} _hover={{ bg: "rgba(248,113,113,0.1)" }}>
+                    Excluir time
+                  </Button>
+                </Flex>
+              )}
+            </Box>
+
+            <SimpleGrid columns={{ base: 1, xl: 2 }} spacing={5} alignItems="start">
+              <Box {...panelStyles}>
+                <PanelHeading icon={FiUsers} title="Elenco" description="Jogadores vinculados à equipe." />
+                {rosterError && (
+                  <Alert mb={4} status="warning" bg="rgba(234,197,62,0.08)" color="#F5D75E" borderRadius="lg">
+                    <AlertIcon color="#EAC53E" />
+                    <AlertDescription fontSize="sm">{rosterError}</AlertDescription>
+                  </Alert>
+                )}
+                {rosterError && roster.length === 0 ? (
+                  <EmptyMessage message="Os dados do elenco não puderam ser confirmados." />
+                ) : roster.length > 0 ? (
+                  <Stack spacing={2.5}>
+                    {roster.map((member) => {
+                      const player = member.player;
+                      const memberGamerId = player?.id ?? member.membership.player_id ?? member.membership.playerId;
+                      const isMemberCaptain = sameId(memberGamerId, team.captain_id);
+                      const memberFunction = isMemberCaptain ? "Capitão" : "Integrante";
+                      const memberName = player?.nickname || (isMemberCaptain ? captainName : null)
+                        || "Cadastro de jogador indisponível";
+                      return (
+                        <Flex
+                          key={String(member.membership.id)}
+                          align="center"
+                          gap={3}
+                          minW={0}
+                          p={3}
+                          bg="rgba(255,255,255,0.03)"
+                          border="1px solid rgba(148,163,179,0.13)"
+                          borderRadius="xl"
+                        >
+                          <Avatar
+                            size="md"
+                            name={player?.nickname || (isMemberCaptain ? captainName : "Jogador")}
+                            src={player?.avatar || undefined}
+                            bg="rgba(234,197,62,0.12)"
+                            color="#EAC53E"
+                          />
+                          <Box minW={0} flex="1">
+                            <Flex align="center" gap={2} flexWrap="wrap">
+                              <Text color="white" fontSize="sm" fontWeight="700" noOfLines={1}>
+                                {memberName}
+                              </Text>
+                              <Badge color={memberFunction === "Capitão" ? "#F5D75E" : "#AAB8C5"} bg="rgba(255,255,255,0.06)" borderRadius="full" px={2}>
+                                {memberFunction}
+                              </Badge>
+                            </Flex>
+                            <Text mt={1} color="#91A0AE" fontSize="xs" noOfLines={1}>
+                              {player?.position ? `Posição: ${player.position}` : "Posição não informada"}
+                              {player?.role ? ` · ${player.role}` : ""}
+                            </Text>
+                          </Box>
+                          {isCaptain && (
+                            <IconButton
+                              aria-label={`Remover ${player?.nickname || "integrante"} do time`}
+                              icon={<FiTrash2 />}
+                              size="sm"
+                              variant="ghost"
+                              color="#FCA5A5"
+                              onClick={() => setPendingDelete({ kind: "member", member })}
+                              _hover={{ bg: "rgba(248,113,113,0.1)" }}
+                            />
+                          )}
+                        </Flex>
+                      );
+                    })}
+                  </Stack>
+                ) : (
+                  <EmptyMessage message="Ainda não há integrantes ativos vinculados ao time." />
+                )}
+              </Box>
+
+              <Box {...panelStyles}>
+                <PanelHeading icon={FiAward} title="Campeonatos" description="Inscrições registradas para este time." />
+                {tournamentsError ? (
+                  <Alert status="error" bg="rgba(180,52,52,0.12)" color="#F2C5C5" borderRadius="xl">
+                    <AlertIcon color="#F87171" />
+                    <AlertDescription fontSize="sm">{tournamentsError}</AlertDescription>
+                  </Alert>
+                ) : registeredTournaments.length > 0 ? (
+                  <Stack spacing={2.5}>
+                    {registeredTournaments.map(({ registration, tournament }) => (
+                      <Flex
+                        key={String(registration.id ?? `${registration.tournament_id}-${registration.team_id}`)}
+                        align="center"
+                        justify="space-between"
+                        gap={3}
+                        p={3}
+                        bg="rgba(255,255,255,0.03)"
+                        border="1px solid rgba(148,163,179,0.13)"
+                        borderRadius="xl"
+                      >
+                        <Box minW={0}>
+                          <Text color="white" fontSize="sm" fontWeight="700" noOfLines={1}>
+                            {tournament?.description || `Campeonato ${registration.tournament_id}`}
+                          </Text>
+                          <Text mt={1} color="#91A0AE" fontSize="xs" noOfLines={1}>
+                            {[tournament?.type, tournament?.platform, tournament?.start_date ? formatDate(tournament.start_date) : null]
+                              .filter(Boolean)
+                              .join(" · ") || "Informações adicionais não disponíveis"}
+                          </Text>
+                        </Box>
+                        <Badge
+                          flexShrink={0}
+                          color={getRegistrationStatus(registration.approved) === "Aprovada" ? "#91E0B5" : "#F5D75E"}
+                          bg={getRegistrationStatus(registration.approved) === "Aprovada" ? "rgba(68,193,133,0.1)" : "rgba(234,197,62,0.1)"}
+                          borderRadius="full"
+                          px={2.5}
+                          py={1}
+                        >
+                          {getRegistrationStatus(registration.approved)}
+                        </Badge>
+                      </Flex>
+                    ))}
+                  </Stack>
+                ) : (
+                  <EmptyMessage message="Este time ainda não possui inscrições ativas em campeonatos." />
+                )}
+              </Box>
+            </SimpleGrid>
+
+            {requestsSection}
+          </VStack>
+        )}
+      </Box>
+
+      <Modal isOpen={isTeamFinderOpen} onClose={onTeamFinderClose} isCentered scrollBehavior="inside">
+        <ModalOverlay bg="rgba(2, 8, 15, 0.82)" backdropFilter="blur(7px)" />
+        <ModalContent
+          display="flex"
+          flexDirection="column"
+          w={{ base: "calc(100% - 24px)", sm: "calc(100% - 32px)" }}
+          maxW="720px"
+          maxH="90dvh"
+          m={{ base: "12px", sm: "16px", md: 0 }}
+          overflow="hidden"
+          bg="#07111D"
+          color="white"
+          border="1px solid rgba(234,197,62,0.2)"
+          borderRadius={{ base: "xl", sm: "2xl" }}
+          boxShadow="0 24px 80px rgba(0,0,0,0.48)"
+        >
+          <Flex align="center" gap={3} px={{ base: 4, sm: 5 }} py={{ base: 3.5, sm: 4 }} borderBottom="1px solid rgba(148,163,179,0.14)">
+            <Flex boxSize="2.75rem" flexShrink={0} align="center" justify="center" color="#EAC53E" bg="rgba(234,197,62,0.09)" border="1px solid rgba(234,197,62,0.18)" borderRadius="lg">
+              <Icon as={FiUsers} boxSize="1.25rem" />
+            </Flex>
+            <Box minW={0} flex="1">
+              <ModalHeader p={0} pr={10} color="white" fontSize={{ base: "lg", sm: "xl" }} lineHeight="1.2">
+                Encontre sua equipe
+              </ModalHeader>
+              <Text mt={1} color="#8291A1" fontSize="xs">Times ativos disponíveis para jogadores</Text>
+            </Box>
+          </Flex>
+          <ModalCloseButton top={{ base: 3, sm: 3.5 }} right={{ base: 3, sm: 4 }} boxSize="2.25rem" color="#8291A1" borderRadius="lg" _hover={{ color: "white", bg: "rgba(255,255,255,0.07)" }} />
+          <ModalBody flex="1" minH={0} overflowY="auto" overflowX="hidden" px={{ base: 3, sm: 5 }} py={{ base: 3, sm: 4 }}>
+            <Stack spacing={{ base: 3, sm: 3.5 }}>
+              <InputGroup>
+                <InputLeftElement pointerEvents="none" h="full" pl={1}>
+                  <Icon as={FiSearch} color="#8291A1" />
+                </InputLeftElement>
+                <Input
+                  aria-label="Pesquisar times por nome"
+                  placeholder="Pesquisar time por nome"
+                  value={teamSearch}
+                  onChange={(event) => setTeamSearch(event.target.value)}
+                  pl={10}
+                  h="3rem"
+                  color="white"
+                  bg="#0C1B2B"
+                  borderColor="rgba(148,163,179,0.18)"
+                  borderRadius="xl"
+                  _placeholder={{ color: "#718196" }}
+                  _hover={{ borderColor: "rgba(234,197,62,0.38)" }}
+                  _focus={{ borderColor: "#EAC53E", boxShadow: "0 0 0 1px rgba(234,197,62,0.55)" }}
+                />
+              </InputGroup>
+              <HStack align="flex-start" spacing={2} color="#8291A1" fontSize="xs" px={1}>
+                <Icon as={FiInfo} mt="1px" flexShrink={0} color="#B99F46" />
+                <Text lineHeight="1.45">As solicitações são enviadas ao servidor e ficam aguardando aprovação do time.</Text>
+              </HStack>
+              {loadingAvailableTeams ? (
+                <Flex minH="7rem" align="center" justify="center" direction="column" gap={2}>
+                  <Spinner color="#EAC53E" />
+                  <Text color="#AAB8C5" fontSize="sm">Carregando times e solicitações...</Text>
+                </Flex>
+              ) : availableTeamsError ? (
+                <Stack spacing={3}>
+                  <Alert status="error" bg="rgba(180,52,52,0.12)" color="#F2C5C5" borderRadius="lg">
+                    <AlertIcon color="#F87171" />
+                    <AlertDescription fontSize="sm">{availableTeamsError}</AlertDescription>
+                  </Alert>
+                  <Button alignSelf="flex-start" size="sm" variant="outline" color="#EAC53E" borderColor="rgba(234,197,62,0.38)" onClick={() => setTeamFinderRefreshKey((key) => key + 1)}>
+                    Tentar novamente
+                  </Button>
+                </Stack>
+              ) : availableTeams.length === 0 ? (
+                <EmptyMessage message="Não há times ativos disponíveis no momento." />
+              ) : filteredAvailableTeams.length === 0 ? (
+                <EmptyMessage message="Nenhum time ativo corresponde à pesquisa." />
+              ) : (
+                <Stack spacing={2.5}>
+                  {filteredAvailableTeams.map((availableTeam) => {
+                    const request = outgoingRequests.find((item) => sameId(item.teamId, availableTeam.id));
+                    return (
+                      <TeamDirectoryCard
+                        key={String(availableTeam.id)}
+                        team={availableTeam}
+                        requestStatus={request?.status}
+                        onRequest={() => void handleRequestEntry(availableTeam)}
+                        isLoading={submittingTeamIds.includes(String(availableTeam.id))}
+                      />
+                    );
+                  })}
+                </Stack>
+              )}
+              {sentRequestsError && (
+                <Alert status="warning" bg="rgba(234,197,62,0.06)" color="#D7C77B" borderRadius="lg">
+                  <AlertIcon color="#EAC53E" />
+                  <AlertDescription fontSize="xs">Não foi possível sincronizar pedidos anteriores. O servidor ainda valida novos envios.</AlertDescription>
+                </Alert>
+              )}
+            </Stack>
+          </ModalBody>
+        </ModalContent>
+      </Modal>
+
+      <Modal isOpen={isInvitePlayersOpen} onClose={onInvitePlayersClose} isCentered scrollBehavior="inside">
+        <ModalOverlay bg="rgba(2, 8, 15, 0.82)" backdropFilter="blur(7px)" />
+        <ModalContent
+          display="flex"
+          flexDirection="column"
+          w={{ base: "calc(100% - 24px)", sm: "calc(100% - 32px)" }}
+          maxW="720px"
+          maxH="90dvh"
+          m={{ base: "12px", sm: "16px", md: 0 }}
+          overflow="hidden"
+          bg="#07111D"
+          color="white"
+          border="1px solid rgba(234,197,62,0.2)"
+          borderRadius={{ base: "xl", sm: "2xl" }}
+          boxShadow="0 24px 80px rgba(0,0,0,0.48)"
+        >
+          <Flex
+            align="center"
+            gap={3}
+            px={{ base: 4, sm: 5 }}
+            py={{ base: 3, sm: 3.5 }}
+            bg="linear-gradient(110deg, rgba(234,197,62,0.07), rgba(12,27,43,0.35) 44%, transparent)"
+            borderBottom="1px solid rgba(148,163,179,0.14)"
+          >
+            <Flex
+              boxSize={{ base: "2.625rem", sm: "2.875rem" }}
+              flexShrink={0}
+              align="center"
+              justify="center"
+              color="#EAC53E"
+              bg="rgba(234,197,62,0.1)"
+              border="1px solid rgba(234,197,62,0.22)"
+              borderRadius="xl"
+              boxShadow="0 6px 20px rgba(234,197,62,0.08)"
+            >
+              <Icon as={FiUsers} boxSize="1.25rem" />
+            </Flex>
+            <Box minW={0} flex="1">
+              <Text mb={0.5} color="#C3A83F" fontSize="9px" fontWeight="800" letterSpacing="0.16em">
+                ARENA E-SPORTS · EQUIPE
+              </Text>
+              <ModalHeader p={0} pr={10} color="white" fontSize={{ base: "lg", sm: "xl" }} lineHeight="1.2">
+                Convidar jogadores
+              </ModalHeader>
+              <Text mt={1} color="#91A0AE" fontSize="xs" noOfLines={1}>
+                Convide jogadores para o elenco de <Text as="span" color="#DCE4EC" fontWeight="600">{team?.name || "seu time"}</Text>
+              </Text>
+            </Box>
+          </Flex>
+          <ModalCloseButton top={{ base: 3, sm: 3.5 }} right={{ base: 3, sm: 4 }} boxSize="2.25rem" color="#8291A1" borderRadius="lg" _hover={{ color: "white", bg: "rgba(255,255,255,0.07)" }} />
+          <ModalBody flex="1" minH={0} overflowY="auto" overflowX="hidden" px={{ base: 3, sm: 5 }} py={{ base: 3, sm: 4 }}>
+            <Stack spacing={{ base: 3, sm: 4 }} minW={0}>
+              <InputGroup>
+                <InputLeftElement pointerEvents="none" h="full" pl={1}>
+                  <Icon as={FiSearch} color="#8291A1" />
+                </InputLeftElement>
+                <Input
+                  aria-label="Pesquisar jogadores pelo nickname"
+                  placeholder="Pesquisar pelo nickname"
+                  value={inviteSearch}
+                  onChange={(event) => setInviteSearch(event.target.value)}
+                  pl={10}
+                  h="3.125rem"
+                  color="white"
+                  bg="#0B1B2B"
+                  borderColor="rgba(148,163,179,0.2)"
+                  borderRadius="xl"
+                  boxShadow="inset 0 1px 0 rgba(255,255,255,0.025)"
+                  transition="border-color 160ms ease, box-shadow 160ms ease"
+                  _placeholder={{ color: "#718196" }}
+                  _hover={{ borderColor: "rgba(234,197,62,0.38)" }}
+                  _focus={{ borderColor: "#EAC53E", boxShadow: "0 0 0 1px rgba(234,197,62,0.55)" }}
+                />
+              </InputGroup>
+              <Flex align="center" justify="space-between" gap={3} px={1}>
+                <Text color="#C5D0DA" fontSize="xs" fontWeight="700" letterSpacing="0.04em">
+                  JOGADORES DISPONÍVEIS
+                </Text>
+                {!loadingInviteData && !inviteDataError && (
+                  <Badge color="#D6C16B" bg="rgba(234,197,62,0.08)" border="1px solid rgba(234,197,62,0.18)" borderRadius="full" px={2}>
+                    {filteredInvitePlayers.length} {filteredInvitePlayers.length === 1 ? "jogador" : "jogadores"}
+                  </Badge>
+                )}
+              </Flex>
+              <Text mt={-2} px={1} color="#718196" fontSize="xs" lineHeight="1.45">
+                Jogadores que já pertencem ao time não aparecem na lista.
+              </Text>
+
+              {loadingInviteData ? (
+                <Flex minH="5rem" align="center" justify="center" gap={3} color="#AAB8C5">
+                  <Spinner size="sm" color="#EAC53E" />
+                  <Text fontSize="sm">Carregando jogadores e convites...</Text>
+                </Flex>
+              ) : inviteDataError ? (
+                <Stack spacing={3}>
+                  <Alert status="error" bg="rgba(180,52,52,0.12)" color="#F2C5C5" borderRadius="lg">
+                    <AlertIcon color="#F87171" />
+                    <AlertDescription fontSize="sm">{inviteDataError}</AlertDescription>
+                  </Alert>
+                  <Button alignSelf="flex-start" size="sm" variant="outline" color="#EAC53E" borderColor="rgba(234,197,62,0.38)" onClick={() => setInviteRefreshKey((key) => key + 1)}>
+                    Tentar novamente
+                  </Button>
+                </Stack>
+              ) : filteredInvitePlayers.length === 0 ? (
+                <Flex
+                  align="center"
+                  gap={3}
+                  p={{ base: 3.5, sm: 4 }}
+                  bg="rgba(255,255,255,0.025)"
+                  border="1px dashed rgba(148,163,179,0.22)"
+                  borderRadius="xl"
+                >
+                  <Flex boxSize="2.5rem" flexShrink={0} align="center" justify="center" color="#C3A83F" bg="rgba(234,197,62,0.08)" borderRadius="lg">
+                    <Icon as={inviteSearch.trim() ? FiSearch : FiUsers} />
+                  </Flex>
+                  <Box minW={0}>
+                    <Text color="#DCE4EC" fontSize="sm" fontWeight="700">
+                      {inviteSearch.trim() ? "Nenhum jogador encontrado" : "Nenhum jogador disponível"}
+                    </Text>
+                    <Text mt={0.5} color="#8291A1" fontSize="xs" lineHeight="1.45">
+                      {inviteSearch.trim()
+                        ? "Tente outro nickname para encontrar jogadores."
+                        : "Novos jogadores disponíveis aparecerão aqui."}
+                    </Text>
+                  </Box>
+                </Flex>
+              ) : (
+                <Stack spacing={2} minW={0}>
+                  {filteredInvitePlayers.map((player) => {
+                    const invitation = invitationsByPlayerId.get(String(player.id));
+                    const statusColors = invitation ? invitationStatusColors[invitation.status] : null;
+                    const invitationIsFinal = invitation?.status === "PENDING" || invitation?.status === "ACCEPTED";
+                    return (
+                      <Flex
+                        key={String(player.id)}
+                        align={{ base: "stretch", sm: "center" }}
+                        direction={{ base: "column", sm: "row" }}
+                        gap={{ base: 3, sm: 4 }}
+                        minW={0}
+                        p={{ base: 3, sm: 3.5 }}
+                        bg="linear-gradient(110deg, rgba(16,34,56,0.85), rgba(12,27,43,0.92))"
+                        border="1px solid rgba(148,163,179,0.14)"
+                        borderRadius="xl"
+                        transition="border-color 160ms ease, transform 160ms ease, background-color 160ms ease"
+                        _hover={{ borderColor: "rgba(234,197,62,0.34)", bg: "#102238", transform: "translateY(-1px)" }}
+                      >
+                        <Flex align="center" gap={3} minW={0} flex="1">
+                          <Avatar
+                            size="md"
+                            name={player.nickname?.trim() || "Jogador"}
+                            src={player.avatar || undefined}
+                            bg="rgba(234,197,62,0.12)"
+                            color="#EAC53E"
+                          />
+                          <Box minW={0} flex="1">
+                            <Text color="white" fontSize="sm" fontWeight="700" noOfLines={1}>
+                              {player.nickname?.trim() || "Nickname não informado"}
+                            </Text>
+                            {invitation && statusColors ? (
+                              <Badge
+                                mt={1}
+                                color={statusColors.color}
+                                bg={statusColors.bg}
+                                border="1px solid"
+                                borderColor={statusColors.border}
+                                borderRadius="full"
+                                px={2}
+                              >
+                                {invitationStatusLabels[invitation.status]}
+                              </Badge>
+                            ) : (
+                              <Text mt={1} color="#8291A1" fontSize="xs">Sem convite enviado</Text>
+                            )}
+                          </Box>
+                        </Flex>
+                        <Button
+                          w={{ base: "full", sm: "auto" }}
+                          minW={{ sm: "10rem" }}
+                          minH="2.75rem"
+                          size="sm"
+                          fontWeight="700"
+                          color={invitationIsFinal ? "#AAB8C5" : "#07111D"}
+                          bg={invitationIsFinal ? "rgba(148,163,179,0.1)" : "#EAC53E"}
+                          border="1px solid"
+                          borderColor={invitationIsFinal ? "rgba(148,163,179,0.18)" : "#EAC53E"}
+                          isLoading={sameId(sendingInvitationPlayerId, player.id)}
+                          isDisabled={!isCaptain || invitationIsFinal || sendingInvitationPlayerId !== null}
+                          onClick={() => void handleSendInvitation(player)}
+                          _hover={invitationIsFinal ? undefined : { bg: "#F5D75E", borderColor: "#F5D75E" }}
+                        >
+                          {invitation?.status === "PENDING"
+                            ? "Convite pendente"
+                            : invitation?.status === "ACCEPTED"
+                              ? "Aceito"
+                              : "Convidar"}
+                        </Button>
+                      </Flex>
+                    );
+                  })}
+                </Stack>
+              )}
+
+              <Box
+                mt={1}
+                p={{ base: 3, sm: 4 }}
+                bg="rgba(255,255,255,0.025)"
+                border="1px solid rgba(148,163,179,0.13)"
+                borderRadius="2xl"
+              >
+                <Flex align="center" justify="space-between" gap={3} mb={3}>
+                  <Flex align="center" gap={2.5} minW={0}>
+                    <Flex boxSize="2rem" flexShrink={0} align="center" justify="center" color="#EAC53E" bg="rgba(234,197,62,0.09)" border="1px solid rgba(234,197,62,0.16)" borderRadius="lg">
+                      <Icon as={FiMail} boxSize="0.95rem" />
+                    </Flex>
+                    <Text color="white" fontSize="sm" fontWeight="700" noOfLines={1}>Convites enviados</Text>
+                  </Flex>
+                  <Badge color="#AAB8C5" bg="rgba(148,163,179,0.08)" border="1px solid rgba(148,163,179,0.14)" borderRadius="full" px={2}>
+                    {teamInvitations.length}
+                  </Badge>
+                </Flex>
+                {teamInvitations.length === 0 ? (
+                  <Flex align="center" gap={3} p={{ base: 3, sm: 3.5 }} bg="rgba(7,17,29,0.55)" border="1px dashed rgba(148,163,179,0.18)" borderRadius="xl">
+                    <Flex boxSize="2.375rem" flexShrink={0} align="center" justify="center" color="#8291A1" bg="rgba(148,163,179,0.08)" borderRadius="lg">
+                      <Icon as={FiMail} />
+                    </Flex>
+                    <Box minW={0}>
+                      <Text color="#D8E0E7" fontSize="sm" fontWeight="600">Nenhum convite enviado</Text>
+                      <Text mt={0.5} color="#8291A1" fontSize="xs" lineHeight="1.45">Os convites e seus status aparecerão aqui.</Text>
+                    </Box>
+                  </Flex>
+                ) : (
+                  <Stack spacing={2}>
+                    {teamInvitations.map((invitation) => {
+                      const playerId = String(invitation.player_id);
+                      const player = invitedPlayerDetails[playerId]
+                        ?? invitePlayers.find((item) => sameId(item.id, invitation.player_id));
+                      const playerName = player?.nickname?.trim() || `Jogador #${playerId}`;
+                      const statusColors = invitationStatusColors[invitation.status];
+                      return (
+                        <Flex
+                          key={String(invitation.id)}
+                          align="center"
+                          gap={3}
+                          minW={0}
+                          p={{ base: 2.5, sm: 3 }}
+                          bg="rgba(7,17,29,0.55)"
+                          border="1px solid rgba(148,163,179,0.11)"
+                          borderRadius="lg"
+                        >
+                          <Avatar size="sm" name={playerName} src={player?.avatar || undefined} bg="rgba(234,197,62,0.12)" color="#EAC53E" />
+                          <Text minW={0} flex="1" color="#D8E0E7" fontSize="sm" noOfLines={1}>{playerName}</Text>
+                          <Badge
+                            flexShrink={0}
+                            color={statusColors.color}
+                            bg={statusColors.bg}
+                            border="1px solid"
+                            borderColor={statusColors.border}
+                            borderRadius="full"
+                            px={{ base: 2, sm: 2.5 }}
+                            py={0.5}
+                            fontSize="xs"
+                          >
+                            {invitationStatusLabels[invitation.status]}
+                          </Badge>
+                        </Flex>
+                      );
+                    })}
+                  </Stack>
+                )}
+              </Box>
+            </Stack>
+          </ModalBody>
+        </ModalContent>
+      </Modal>
+
+      <Modal isOpen={isTeamModalOpen} onClose={onTeamModalClose} isCentered size="md">
+        <ModalOverlay bg="blackAlpha.700" backdropFilter="blur(6px)" />
+        <ModalContent mx={4} overflow="hidden" bg="#0B1D2D" color="white" border="1px solid rgba(234,197,62,0.22)" borderRadius="2xl">
+          <ModalHeader borderBottom="1px solid rgba(148,163,179,0.14)">
+            {teamModalMode === "create" ? "Criar time" : "Editar time"}
+          </ModalHeader>
+          <ModalCloseButton />
+          <form id="team-form" onSubmit={handleSaveTeam}>
+            <ModalBody py={5}>
+              <Stack spacing={4}>
+                <FormControl isRequired>
+                  <FormLabel color="#C4CFD8">Nome do time</FormLabel>
+                  <Input
+                    value={teamName}
+                    onChange={(event) => setTeamName(event.target.value)}
+                    maxLength={100}
+                    bg="rgba(255,255,255,0.04)"
+                    borderColor="rgba(148,163,179,0.25)"
+                    _hover={{ borderColor: "rgba(234,197,62,0.5)" }}
+                    _focus={{ borderColor: "#EAC53E", boxShadow: "0 0 0 1px #EAC53E" }}
+                  />
+                </FormControl>
+                <FormControl isRequired={teamModalMode === "create" || !team?.logo}>
+                  <FormLabel color="#C4CFD8">Logo do time</FormLabel>
+                  <Input
+                    id="times-gamer-logo"
+                    type="file"
+                    accept="image/*"
+                    display="none"
+                    onChange={(event) => {
+                      setLogoFile(event.target.files?.[0] ?? null);
+                      event.currentTarget.value = "";
+                    }}
+                  />
+                  <Button as="label" htmlFor="times-gamer-logo" leftIcon={<FiUpload />} variant="outline" color="#EAC53E" borderColor="rgba(234,197,62,0.35)" cursor="pointer" _hover={{ bg: "rgba(234,197,62,0.08)" }}>
+                    Escolher imagem
+                  </Button>
+                  {logoFile && <Text mt={2} color="#AAB8C5" fontSize="xs" noOfLines={1}>{logoFile.name}</Text>}
+                  {(logoPreview || (teamModalMode === "edit" ? team?.logo : null)) && (
+                    <Image
+                      mt={3}
+                      src={logoPreview || team?.logo || undefined}
+                      alt="Prévia da logo do time"
+                      boxSize="4.5rem"
+                      p={1}
+                      objectFit="contain"
+                      bg="rgba(255,255,255,0.04)"
+                      border="1px solid rgba(148,163,179,0.16)"
+                      borderRadius="xl"
+                    />
+                  )}
+                </FormControl>
+              </Stack>
+            </ModalBody>
+            <ModalFooter gap={3} borderTop="1px solid rgba(148,163,179,0.14)">
+              <Button variant="ghost" color="#AAB8C5" onClick={onTeamModalClose}>Cancelar</Button>
+              <Button type="submit" isLoading={savingTeam} color="#07111D" bg="#EAC53E" _hover={{ bg: "#F5D75E" }}>
+                {teamModalMode === "create" ? "Criar time" : "Salvar alterações"}
+              </Button>
+            </ModalFooter>
+          </form>
+        </ModalContent>
+      </Modal>
+
+      <AlertDialog
+        isOpen={Boolean(pendingDelete)}
+        leastDestructiveRef={cancelRef}
+        onClose={() => setPendingDelete(null)}
+        isCentered
+      >
+        <AlertDialogOverlay bg="blackAlpha.700" backdropFilter="blur(4px)">
+          <AlertDialogContent mx={4} bg="#0B1D2D" color="white" border="1px solid rgba(148,163,179,0.2)" borderRadius="2xl">
+            <AlertDialogHeader fontSize="lg" fontWeight="bold">
+              {pendingDelete?.kind === "team" ? "Excluir time definitivamente?" : "Remover integrante?"}
+            </AlertDialogHeader>
+            <AlertDialogBody color="#AAB8C5">
+              {pendingDelete?.kind === "team"
+                ? "A exclusão será feita pelo endpoint existente e não poderá ser desfeita."
+                : `O vínculo de ${pendingDelete?.kind === "member" ? pendingDelete.member.player?.nickname || "um integrante" : "um integrante"} com este time será removido.`}
+            </AlertDialogBody>
+            <AlertDialogFooter gap={3}>
+              <Button ref={cancelRef} variant="ghost" color="#AAB8C5" onClick={() => setPendingDelete(null)}>
+                Cancelar
+              </Button>
+              <Button isLoading={deleting} color="white" bg="#A83E3E" onClick={handleDelete} _hover={{ bg: "#BF4848" }}>
+                {pendingDelete?.kind === "team" ? "Confirmar exclusão" : "Remover integrante"}
+              </Button>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialogOverlay>
+      </AlertDialog>
+    </SidebarGamer>
+  );
+};
+
+export default TimesGamer;
