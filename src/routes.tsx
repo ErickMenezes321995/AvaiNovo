@@ -95,7 +95,7 @@ export const AppRoutes = () => {
         }
       />
       <Route path="/torneio/classificacao/:id" element={<ClassificacaoMock/>} />
-      <Route path="cadastro-torcedor" element={<CadastroTorcedor/>}/>
+      <Route path="cadastro-federacao" element={<CadastroTorcedor/>}/>
       <Route path="CadastroGamer" element={<CadastroGamer/>}/>
       <Route path="torneio" element={<TournamentsList/>}/>
       <Route path="LiveMatchPage"element={<RequireRole allowedRoles={["admin", "player"]}><LiveMatchPage /></RequireRole>}/>

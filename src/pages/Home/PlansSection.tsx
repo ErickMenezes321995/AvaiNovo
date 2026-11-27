@@ -313,7 +313,7 @@ const PlansSection = () => {
 
           <Button
             as={RouterLink}
-            to="/contato"
+            to="/cadastro-federacao"
             mt={6}
             w="100%"
             minH="3.25rem"

@@ -15,7 +15,7 @@ function App() {
 
  
   const fixedPaths = [
-    "/cadastro-torcedor",
+    "/cadastro-federacao",
     "/login",
     "/dashboard-gamer",
     "/torneios-gamer",
