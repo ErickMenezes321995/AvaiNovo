@@ -51,7 +51,7 @@ const gamesLogos = [
   },
   {
     name: "EA Sports FIFA",
-    path: "ea-sports-fifa-branco.png",
+    path: "logo-e-sposts.png",
     background: "fundo-fifa.png",
   },
 ];
