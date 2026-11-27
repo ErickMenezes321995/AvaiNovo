@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { ElementType, FormEvent } from "react";
+import type { DragEvent, ElementType, FormEvent, KeyboardEvent } from "react";
 import {
   Alert,
   AlertDescription,
@@ -49,14 +49,18 @@ import {
 import {
   FiAlertCircle,
   FiAward,
+  FiCheck,
   FiEdit2,
   FiInfo,
   FiMail,
+  FiMove,
   FiSearch,
+  FiTarget,
   FiShield,
   FiTrash2,
   FiUpload,
   FiUsers,
+  FiX,
 } from "react-icons/fi";
 import { api, isAxiosError } from "../../API";
 import { useAuth } from "../../Context/AuthContext";
@@ -164,6 +168,309 @@ interface RosterMember {
   membership: TeamMembership;
   player: Player | null;
 }
+
+type FormationAssignments = Record<string, string>;
+
+interface FormationPlayer {
+  id: string;
+  name: string;
+  avatar?: string | null;
+}
+
+interface FormationSlot {
+  id: string;
+  label: string;
+  shortLabel: string;
+  group: "attack" | "midfield" | "defense" | "goalkeeper";
+}
+
+type FormationGroup = FormationSlot["group"];
+interface FormationRow {
+  label: string;
+  group: FormationGroup;
+  slots: FormationSlot[];
+}
+interface FormationDefinition {
+  id: string;
+  label: string;
+  rows: FormationRow[];
+}
+
+const slot = (id: string, label: string, shortLabel: string, group: FormationGroup): FormationSlot => ({
+  id,
+  label,
+  shortLabel,
+  group,
+});
+
+const formationOptions: FormationDefinition[] = [
+  {
+    id: "4-3-3",
+    label: "4–3–3",
+    rows: [
+      { label: "ATAQUE", group: "attack", slots: [slot("lw", "Ponta esquerda", "PE", "attack"), slot("st", "Centroavante", "CA", "attack"), slot("rw", "Ponta direita", "PD", "attack")] },
+      { label: "MEIO-CAMPO", group: "midfield", slots: [slot("lm", "Meia esquerda", "ME", "midfield"), slot("cm", "Meio-campista", "MC", "midfield"), slot("rm", "Meia direita", "MD", "midfield")] },
+      { label: "DEFESA", group: "defense", slots: [slot("lb", "Lateral esquerdo", "LE", "defense"), slot("lcb", "Zagueiro esquerdo", "ZC", "defense"), slot("rcb", "Zagueiro direito", "ZC", "defense"), slot("rb", "Lateral direito", "LD", "defense")] },
+      { label: "GOL", group: "goalkeeper", slots: [slot("gk", "Goleiro", "GOL", "goalkeeper")] },
+    ],
+  },
+  {
+    id: "4-4-2",
+    label: "4–4–2",
+    rows: [
+      { label: "ATAQUE", group: "attack", slots: [slot("st_left", "Atacante esquerdo", "ATA", "attack"), slot("st_right", "Atacante direito", "ATA", "attack")] },
+      { label: "MEIO-CAMPO", group: "midfield", slots: [slot("lm", "Meia esquerda", "ME", "midfield"), slot("lcm", "Volante esquerdo", "VOL", "midfield"), slot("rcm", "Volante direito", "VOL", "midfield"), slot("rm", "Meia direita", "MD", "midfield")] },
+      { label: "DEFESA", group: "defense", slots: [slot("lb", "Lateral esquerdo", "LE", "defense"), slot("lcb", "Zagueiro esquerdo", "ZC", "defense"), slot("rcb", "Zagueiro direito", "ZC", "defense"), slot("rb", "Lateral direito", "LD", "defense")] },
+      { label: "GOL", group: "goalkeeper", slots: [slot("gk", "Goleiro", "GOL", "goalkeeper")] },
+    ],
+  },
+  {
+    id: "4-2-3-1",
+    label: "4–2–3–1",
+    rows: [
+      { label: "ATAQUE", group: "attack", slots: [slot("st", "Centroavante", "CA", "attack")] },
+      { label: "MEIO-CAMPO OFENSIVO", group: "midfield", slots: [slot("lw", "Meia aberto esquerdo", "ME", "midfield"), slot("cam", "Meia ofensivo central", "MAT", "midfield"), slot("rw", "Meia aberto direito", "MD", "midfield")] },
+      { label: "VOLANTES", group: "midfield", slots: [slot("cdm_left", "Volante esquerdo", "VOL", "midfield"), slot("cdm_right", "Volante direito", "VOL", "midfield")] },
+      { label: "DEFESA", group: "defense", slots: [slot("lb", "Lateral esquerdo", "LE", "defense"), slot("lcb", "Zagueiro esquerdo", "ZC", "defense"), slot("rcb", "Zagueiro direito", "ZC", "defense"), slot("rb", "Lateral direito", "LD", "defense")] },
+      { label: "GOL", group: "goalkeeper", slots: [slot("gk", "Goleiro", "GOL", "goalkeeper")] },
+    ],
+  },
+  {
+    id: "3-5-2",
+    label: "3–5–2",
+    rows: [
+      { label: "ATAQUE", group: "attack", slots: [slot("st_left", "Atacante esquerdo", "ATA", "attack"), slot("st_right", "Atacante direito", "ATA", "attack")] },
+      { label: "MEIO-CAMPO", group: "midfield", slots: [slot("lwb", "Ala esquerdo", "AE", "midfield"), slot("lcm", "Meio-campista esquerdo", "MC", "midfield"), slot("cm", "Meio-campista central", "MC", "midfield"), slot("rcm", "Meio-campista direito", "MC", "midfield"), slot("rwb", "Ala direito", "AD", "midfield")] },
+      { label: "DEFESA", group: "defense", slots: [slot("lcb", "Zagueiro esquerdo", "ZC", "defense"), slot("cb", "Zagueiro central", "ZC", "defense"), slot("rcb", "Zagueiro direito", "ZC", "defense")] },
+      { label: "GOL", group: "goalkeeper", slots: [slot("gk", "Goleiro", "GOL", "goalkeeper")] },
+    ],
+  },
+  {
+    id: "3-4-3",
+    label: "3–4–3",
+    rows: [
+      { label: "ATAQUE", group: "attack", slots: [slot("lw", "Ponta esquerda", "PE", "attack"), slot("st", "Centroavante", "CA", "attack"), slot("rw", "Ponta direita", "PD", "attack")] },
+      { label: "MEIO-CAMPO", group: "midfield", slots: [slot("lm", "Meia esquerda", "ME", "midfield"), slot("lcm", "Meio-campista esquerdo", "MC", "midfield"), slot("rcm", "Meio-campista direito", "MC", "midfield"), slot("rm", "Meia direita", "MD", "midfield")] },
+      { label: "DEFESA", group: "defense", slots: [slot("lcb", "Zagueiro esquerdo", "ZC", "defense"), slot("cb", "Zagueiro central", "ZC", "defense"), slot("rcb", "Zagueiro direito", "ZC", "defense")] },
+      { label: "GOL", group: "goalkeeper", slots: [slot("gk", "Goleiro", "GOL", "goalkeeper")] },
+    ],
+  },
+  {
+    id: "5-3-2",
+    label: "5–3–2",
+    rows: [
+      { label: "ATAQUE", group: "attack", slots: [slot("st_left", "Atacante esquerdo", "ATA", "attack"), slot("st_right", "Atacante direito", "ATA", "attack")] },
+      { label: "MEIO-CAMPO", group: "midfield", slots: [slot("lcm", "Meio-campista esquerdo", "MC", "midfield"), slot("cm", "Meio-campista central", "MC", "midfield"), slot("rcm", "Meio-campista direito", "MC", "midfield")] },
+      { label: "DEFESA", group: "defense", slots: [slot("lwb", "Ala esquerdo", "AE", "defense"), slot("lcb", "Zagueiro esquerdo", "ZC", "defense"), slot("cb", "Zagueiro central", "ZC", "defense"), slot("rcb", "Zagueiro direito", "ZC", "defense"), slot("rwb", "Ala direito", "AD", "defense")] },
+      { label: "GOL", group: "goalkeeper", slots: [slot("gk", "Goleiro", "GOL", "goalkeeper")] },
+    ],
+  },
+];
+
+const DEFAULT_FORMATION_ID = "4-3-3";
+const getFormation = (formationId: string) => formationOptions.find((option) => option.id === formationId) ?? formationOptions[0];
+const getFormationSlots = (formationId: string) => getFormation(formationId).rows.flatMap((row) => row.slots);
+const remapFormationAssignments = (
+  assignments: FormationAssignments,
+  fromFormationId: string,
+  toFormationId: string
+): FormationAssignments => {
+  const fromSlots = getFormationSlots(fromFormationId);
+  const toSlots = getFormationSlots(toFormationId);
+  const next: FormationAssignments = {};
+  const usedPlayers = new Set<string>();
+
+  toSlots.forEach((slot) => {
+    const playerId = assignments[slot.id];
+    const previousSlot = fromSlots.find((candidate) => candidate.id === slot.id);
+    if (!playerId || !previousSlot || previousSlot.group !== slot.group || usedPlayers.has(playerId)) return;
+    next[slot.id] = playerId;
+    usedPlayers.add(playerId);
+  });
+
+  const remainingPlayers = fromSlots
+    .map((slot) => ({ slot, playerId: assignments[slot.id] }))
+    .filter((entry): entry is { slot: FormationSlot; playerId: string } => Boolean(entry.playerId) && !usedPlayers.has(entry.playerId));
+
+  remainingPlayers.forEach(({ slot, playerId }) => {
+    const availableSlot = toSlots.find((candidate) => !next[candidate.id] && candidate.group === slot.group)
+      ?? toSlots.find((candidate) => !next[candidate.id]);
+    if (!availableSlot) return;
+    next[availableSlot.id] = playerId;
+    usedPlayers.add(playerId);
+  });
+
+  return next;
+};
+const formationStorageKey = (teamId: EntityId) => `arena-esports:team-formation:v1:${teamId}`;
+const formationTypeStorageKey = (teamId: EntityId) => `arena-esports:team-formation-type:v1:${teamId}`;
+
+const FormationPitch = ({
+  rows,
+  assignments,
+  playersById,
+  editable = false,
+  selectedPlayerId = null,
+  onAssign,
+  onRemove,
+  onSelectPlayer,
+}: {
+  rows: FormationRow[];
+  assignments: FormationAssignments;
+  playersById: Map<string, FormationPlayer>;
+  editable?: boolean;
+  selectedPlayerId?: string | null;
+  onAssign?: (slotId: string, playerId: string) => void;
+  onRemove?: (slotId: string) => void;
+  onSelectPlayer?: (playerId: string) => void;
+}) => {
+  const handleDrop = (event: DragEvent<HTMLDivElement>, slotId: string) => {
+    event.preventDefault();
+    if (!editable) return;
+    const playerId = event.dataTransfer.getData("text/plain");
+    if (playerId && playersById.has(playerId)) onAssign?.(slotId, playerId);
+  };
+
+  return (
+    <Box
+      position="relative"
+      minW={0}
+      minH={{ base: "25rem", md: "28rem" }}
+      p={{ base: 3, sm: 4 }}
+      overflow="hidden"
+      bg="linear-gradient(145deg, #123326 0%, #0C2A22 48%, #123326 100%)"
+      border="1px solid rgba(137, 203, 157, 0.38)"
+      borderRadius="2xl"
+      boxShadow="inset 0 0 42px rgba(0,0,0,0.25)"
+    >
+      <Box position="absolute" inset="10px" border="1px solid rgba(217, 243, 223, 0.22)" borderRadius="lg" pointerEvents="none" />
+      <Box position="absolute" left="10px" right="10px" top="50%" borderTop="1px solid rgba(217, 243, 223, 0.2)" pointerEvents="none" />
+      <Box
+        position="absolute"
+        left="50%"
+        top="50%"
+        boxSize="5rem"
+        transform="translate(-50%, -50%)"
+        border="1px solid rgba(217, 243, 223, 0.2)"
+        borderRadius="full"
+        pointerEvents="none"
+      />
+      <Box position="absolute" left="50%" top="10px" bottom="10px" borderLeft="1px solid rgba(217, 243, 223, 0.16)" pointerEvents="none" />
+      <VStack position="relative" zIndex={1} h="full" minH={{ base: "22.5rem", md: "25.5rem" }} justify="space-between" spacing={2}>
+        {rows.map((row) => (
+          <Box key={row.label} w="full">
+            <Text mb={1} color="rgba(221, 241, 225, 0.54)" fontSize="2xs" fontWeight="800" textAlign="center" letterSpacing="0.14em">
+              {row.label}
+            </Text>
+            <Flex justify="center" gap={{ base: 1, sm: 2 }}>
+              {row.slots.map((slot) => {
+                const playerId = assignments[slot.id];
+                const player = playerId ? playersById.get(playerId) : undefined;
+                const isSelected = Boolean(player && selectedPlayerId === player.id);
+                return (
+                  <Box
+                    key={slot.id}
+                    role={editable ? "button" : undefined}
+                    tabIndex={editable ? 0 : undefined}
+                    aria-label={`${slot.label}${player ? `: ${player.name}` : ", posição livre"}`}
+                    draggable={editable && Boolean(player)}
+                    onClick={() => {
+                      if (!editable) return;
+                      if (selectedPlayerId) onAssign?.(slot.id, selectedPlayerId);
+                      else if (player) onSelectPlayer?.(player.id);
+                    }}
+                    onKeyDown={(event: KeyboardEvent<HTMLDivElement>) => {
+                      if (!editable || (event.key !== "Enter" && event.key !== " ")) return;
+                      event.preventDefault();
+                      if (selectedPlayerId) onAssign?.(slot.id, selectedPlayerId);
+                      else if (player) onSelectPlayer?.(player.id);
+                    }}
+                    onDragStart={(event) => {
+                      if (!editable || !player) return;
+                      event.dataTransfer.setData("text/plain", player.id);
+                      event.dataTransfer.effectAllowed = "move";
+                    }}
+                    onDragOver={(event) => {
+                      if (editable) event.preventDefault();
+                    }}
+                    onDrop={(event) => handleDrop(event, slot.id)}
+                    position="relative"
+                    display="flex"
+                    flex="1"
+                    maxW={{ base: "5.75rem", sm: "7.5rem" }}
+                    minW={0}
+                    minH={{ base: "3.5rem", sm: "3.9rem" }}
+                    px={{ base: 0.5, sm: 1.5 }}
+                    py={1}
+                    alignItems="center"
+                    justifyContent="center"
+                    flexDirection="column"
+                    gap={0.5}
+                    cursor={editable ? "pointer" : "default"}
+                    color={player ? "white" : "rgba(231, 244, 235, 0.68)"}
+                    bg={player ? "rgba(7, 17, 29, 0.88)" : "rgba(7, 17, 29, 0.22)"}
+                    border="1px solid"
+                    borderColor={isSelected ? "#EAC53E" : player ? "rgba(234,197,62,0.52)" : "rgba(231,244,235,0.24)"}
+                    borderStyle={player ? "solid" : "dashed"}
+                    borderRadius="lg"
+                    boxShadow={isSelected ? "0 0 0 2px rgba(234,197,62,0.22)" : "none"}
+                    transition="background 160ms ease, border-color 160ms ease, transform 160ms ease"
+                    _hover={editable ? { bg: "rgba(7, 17, 29, 0.92)", borderColor: "#EAC53E", transform: "translateY(-1px)" } : undefined}
+                  >
+                    {player ? (
+                      <>
+                        <Flex align="center" justify="center" gap={1} minW={0} w="full">
+                          <Avatar size="xs" name={player.name} src={player.avatar || undefined} bg="rgba(234,197,62,0.16)" color="#EAC53E" />
+                          <Text minW={0} noOfLines={1} color="white" fontSize={{ base: "2xs", sm: "xs" }} fontWeight="700">
+                            {player.name}
+                          </Text>
+                        </Flex>
+                        <Badge color="#F5D75E" bg="rgba(234,197,62,0.12)" borderRadius="full" fontSize="2xs" px={1.5}>
+                          {slot.shortLabel}
+                        </Badge>
+                        {editable && (
+                          <IconButton
+                            aria-label={`Remover ${player.name} da posição ${slot.label}`}
+                            icon={<FiX />}
+                            size="xs"
+                            minW="1.2rem"
+                            h="1.2rem"
+                            position="absolute"
+                            top="-1.5"
+                            right="-1.5"
+                            zIndex={2}
+                            color="#FCA5A5"
+                            bg="#07111D"
+                            border="1px solid rgba(252,165,165,0.3)"
+                            borderRadius="full"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              onRemove?.(slot.id);
+                            }}
+                            _hover={{ bg: "#351B22" }}
+                          />
+                        )}
+                      </>
+                    ) : (
+                      <>
+                        <Text color={selectedPlayerId && editable ? "#EAC53E" : "rgba(231,244,235,0.68)"} fontSize="xs" fontWeight="800">
+                          {editable && selectedPlayerId ? "+" : slot.shortLabel}
+                        </Text>
+                        <Text minW={0} noOfLines={1} fontSize="2xs" textAlign="center">
+                          {editable && selectedPlayerId ? "Posicionar" : slot.label}
+                        </Text>
+                      </>
+                    )}
+                  </Box>
+                );
+              })}
+            </Flex>
+          </Box>
+        ))}
+      </VStack>
+    </Box>
+  );
+};
 
 interface ListResult<T> {
   data: T[] | null;
@@ -301,6 +608,11 @@ const TimesGamer = () => {
   const [profile, setProfile] = useState<OwnProfileResponse | null>(null);
   const [team, setTeam] = useState<Team | null>(null);
   const [roster, setRoster] = useState<RosterMember[]>([]);
+  const [formation, setFormation] = useState<FormationAssignments>({});
+  const [formationId, setFormationId] = useState(DEFAULT_FORMATION_ID);
+  const [lineupDraft, setLineupDraft] = useState<FormationAssignments>({});
+  const [lineupFormationId, setLineupFormationId] = useState(DEFAULT_FORMATION_ID);
+  const [selectedLineupPlayerId, setSelectedLineupPlayerId] = useState<string | null>(null);
   const [memberCount, setMemberCount] = useState<number | null>(null);
   const [registrations, setRegistrations] = useState<TournamentRegistration[]>([]);
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
@@ -362,6 +674,11 @@ const TimesGamer = () => {
     isOpen: isInvitePlayersOpen,
     onOpen: onInvitePlayersOpen,
     onClose: onInvitePlayersClose,
+  } = useDisclosure();
+  const {
+    isOpen: isLineupManagerOpen,
+    onOpen: onLineupManagerOpen,
+    onClose: onLineupManagerClose,
   } = useDisclosure();
 
   useEffect(() => {
@@ -661,6 +978,143 @@ const TimesGamer = () => {
     if (sameId(captainIdentityId, team.captain_id)) return playerName;
     return "Não identificado";
   }, [captainIdentityId, playerName, roster, team]);
+
+  const formationPlayers = useMemo<FormationPlayer[]>(() => roster.flatMap(({ membership, player }) => {
+    const playerId = player?.id ?? membership.player_id ?? membership.playerId;
+    if (playerId === undefined || playerId === null) return [];
+    const isMemberCaptain = sameId(playerId, team?.captain_id);
+    return [{
+      id: String(playerId),
+      name: player?.nickname?.trim() || (isMemberCaptain ? captainName : "Jogador"),
+      avatar: player?.avatar,
+    }];
+  }), [captainName, roster, team]);
+
+  const formationPlayersById = useMemo(
+    () => new Map<string, FormationPlayer>(formationPlayers.map((player) => [player.id, player])),
+    [formationPlayers]
+  );
+  const selectedFormation = getFormation(formationId);
+  const selectedFormationSlots = getFormationSlots(formationId);
+  const lineupFormation = getFormation(lineupFormationId);
+  const lineupFormationSlots = getFormationSlots(lineupFormationId);
+
+  useEffect(() => {
+    if (loading) return;
+    if (!team) {
+      setFormation({});
+      setFormationId(DEFAULT_FORMATION_ID);
+      return;
+    }
+
+    let storedAssignments: unknown = {};
+    let storedFormationId = DEFAULT_FORMATION_ID;
+    try {
+      const storedValue = window.localStorage.getItem(formationStorageKey(team.id));
+      storedAssignments = storedValue ? JSON.parse(storedValue) : {};
+      const storedType = window.localStorage.getItem(formationTypeStorageKey(team.id));
+      if (storedType && formationOptions.some((option) => option.id === storedType)) storedFormationId = storedType;
+    } catch {
+      storedAssignments = {};
+    }
+
+    const stored = storedAssignments && typeof storedAssignments === "object"
+      ? storedAssignments as Record<string, unknown>
+      : {};
+    const validPlayerIds = new Set(formationPlayers.map((player) => player.id));
+    const usedPlayerIds = new Set<string>();
+    const restoredFormation: FormationAssignments = {};
+
+    getFormationSlots(storedFormationId).forEach((slot) => {
+      const playerId = stored[slot.id];
+      if (typeof playerId !== "string" || !validPlayerIds.has(playerId) || usedPlayerIds.has(playerId)) return;
+      restoredFormation[slot.id] = playerId;
+      usedPlayerIds.add(playerId);
+    });
+
+    setFormation(restoredFormation);
+    setFormationId(storedFormationId);
+  }, [formationPlayers, loading, team]);
+
+  const openLineupManager = () => {
+    if (!isCaptain) return;
+    setLineupDraft({ ...formation });
+    setLineupFormationId(formationId);
+    setSelectedLineupPlayerId(null);
+    onLineupManagerOpen();
+  };
+
+  const changeLineupFormation = (nextFormationId: string) => {
+    if (!isCaptain || nextFormationId === lineupFormationId) return;
+    setLineupDraft((current) => remapFormationAssignments(current, lineupFormationId, nextFormationId));
+    setLineupFormationId(nextFormationId);
+    setSelectedLineupPlayerId(null);
+  };
+
+  const closeLineupManager = () => {
+    setSelectedLineupPlayerId(null);
+    onLineupManagerClose();
+  };
+
+  const assignFormationPlayer = (slotId: string, playerId: string) => {
+    if (!isCaptain || !team || !lineupFormationSlots.some((slot) => slot.id === slotId) || !formationPlayersById.has(playerId)) return;
+
+    setLineupDraft((current) => {
+      const next = Object.fromEntries(
+        Object.entries(current).filter(([currentSlotId, assignedPlayerId]) => currentSlotId !== slotId && assignedPlayerId !== playerId)
+      ) as FormationAssignments;
+      next[slotId] = playerId;
+      return next;
+    });
+    setSelectedLineupPlayerId(null);
+  };
+
+  const removeFormationPlayer = (slotId: string) => {
+    if (!isCaptain) return;
+    setLineupDraft((current) => {
+      const next = { ...current };
+      delete next[slotId];
+      return next;
+    });
+  };
+
+  const saveFormation = () => {
+    if (!isCaptain || !team) return;
+
+    const validPlayerIds = new Set(formationPlayers.map((player) => player.id));
+    const usedPlayerIds = new Set<string>();
+    const savedFormation: FormationAssignments = {};
+    lineupFormationSlots.forEach((slot) => {
+      const playerId = lineupDraft[slot.id];
+      if (!playerId || !validPlayerIds.has(playerId) || usedPlayerIds.has(playerId)) return;
+      savedFormation[slot.id] = playerId;
+      usedPlayerIds.add(playerId);
+    });
+
+    setFormation(savedFormation);
+    setFormationId(lineupFormationId);
+    setSelectedLineupPlayerId(null);
+    try {
+      window.localStorage.setItem(formationStorageKey(team.id), JSON.stringify(savedFormation));
+      window.localStorage.setItem(formationTypeStorageKey(team.id), lineupFormationId);
+      toast({
+        title: "Escalação salva neste dispositivo",
+        description: "Esta alteração ainda não é sincronizada com os demais jogadores.",
+        status: "success",
+        duration: 3500,
+        isClosable: true,
+      });
+    } catch {
+      toast({
+        title: "Escalação atualizada nesta sessão",
+        description: "O navegador não permitiu salvar a formação neste dispositivo.",
+        status: "warning",
+        duration: 4500,
+        isClosable: true,
+      });
+    }
+    onLineupManagerClose();
+  };
 
   const registeredTournaments = useMemo(() => {
     if (!team) return [];
@@ -1560,6 +2014,50 @@ const TimesGamer = () => {
               )}
             </Box>
 
+            <Box {...panelStyles}>
+              <Flex align={{ base: "stretch", sm: "flex-start" }} justify="space-between" direction={{ base: "column", sm: "row" }} gap={3}>
+                <Box minW={0}>
+                  <PanelHeading
+                    icon={FiTarget}
+                    title="Escalação"
+                    description="Formação atual do elenco no campo."
+                  />
+                </Box>
+                {isCaptain && (
+                  <Button
+                    flexShrink={0}
+                    w={{ base: "full", sm: "auto" }}
+                    minH="2.75rem"
+                    size="sm"
+                    leftIcon={<FiEdit2 />}
+                    color="#07111D"
+                    bg="#EAC53E"
+                    onClick={openLineupManager}
+                    _hover={{ bg: "#F5D75E", transform: "translateY(-1px)" }}
+                  >
+                    Gerenciar escalação
+                  </Button>
+                )}
+              </Flex>
+              {Object.values(formation).some((playerId) => formationPlayersById.has(playerId)) ? (
+                <>
+                  <Flex align="center" justify="space-between" gap={3} mb={3}>
+                    <Text color="#91A0AE" fontSize="xs">Formação {selectedFormation.label}</Text>
+                    <Badge color="#F5D75E" bg="rgba(234,197,62,0.1)" border="1px solid rgba(234,197,62,0.22)" borderRadius="full" px={2.5} py={1}>
+                      {Object.values(formation).filter((playerId) => formationPlayersById.has(playerId)).length}/{selectedFormationSlots.length} posições
+                    </Badge>
+                  </Flex>
+                  <FormationPitch rows={selectedFormation.rows} assignments={formation} playersById={formationPlayersById} />
+                </>
+              ) : (
+                <EmptyMessage
+                  message={isCaptain
+                    ? "A escalação ainda não foi definida. Use o gerenciamento para posicionar os jogadores no campo."
+                    : "O capitão ainda não definiu a escalação deste time."}
+                />
+              )}
+            </Box>
+
             <SimpleGrid columns={{ base: 1, xl: 2 }} spacing={5} alignItems="start">
               <Box {...panelStyles}>
                 <PanelHeading icon={FiUsers} title="Elenco" description="Jogadores vinculados à equipe." />
@@ -1578,6 +2076,7 @@ const TimesGamer = () => {
                       const memberGamerId = player?.id ?? member.membership.player_id ?? member.membership.playerId;
                       const isMemberCaptain = sameId(memberGamerId, team.captain_id);
                       const memberFunction = isMemberCaptain ? "Capitão" : "Integrante";
+                      const memberFormationSlot = selectedFormationSlots.find((slot) => formation[slot.id] === String(memberGamerId));
                       const memberName = player?.nickname || (isMemberCaptain ? captainName : null)
                         || "Cadastro de jogador indisponível";
                       return (
@@ -1608,7 +2107,9 @@ const TimesGamer = () => {
                               </Badge>
                             </Flex>
                             <Text mt={1} color="#91A0AE" fontSize="xs" noOfLines={1}>
-                              {player?.position ? `Posição: ${player.position}` : "Posição não informada"}
+                              {memberFormationSlot
+                                ? `Escalação: ${memberFormationSlot.label}`
+                                : player?.position ? `Posição: ${player.position}` : "Posição não informada"}
                               {player?.role ? ` · ${player.role}` : ""}
                             </Text>
                           </Box>
@@ -2058,6 +2559,193 @@ const TimesGamer = () => {
               </Box>
             </Stack>
           </ModalBody>
+        </ModalContent>
+      </Modal>
+
+      <Modal
+        isOpen={isLineupManagerOpen && isCaptain}
+        onClose={closeLineupManager}
+        isCentered
+        size="6xl"
+        scrollBehavior="inside"
+      >
+        <ModalOverlay bg="blackAlpha.800" backdropFilter="blur(7px)" />
+        <ModalContent
+          mx={{ base: 3, md: 6 }}
+          maxW="74rem"
+          maxH="90dvh"
+          overflow="hidden"
+          bg="#0B1D2D"
+          color="white"
+          border="1px solid rgba(234,197,62,0.24)"
+          borderRadius="2xl"
+        >
+          <ModalHeader p={{ base: 4, md: 5 }} borderBottom="1px solid rgba(148,163,179,0.14)">
+            <Flex align="center" gap={3} pr={8}>
+              <Flex
+                flexShrink={0}
+                boxSize="2.8rem"
+                align="center"
+                justify="center"
+                color="#EAC53E"
+                bg="rgba(234,197,62,0.1)"
+                border="1px solid rgba(234,197,62,0.2)"
+                borderRadius="xl"
+              >
+                <Icon as={FiTarget} boxSize="1.25rem" />
+              </Flex>
+              <Box minW={0}>
+                <Heading color="white" fontSize={{ base: "md", sm: "lg" }}>Gerenciar escalação</Heading>
+                <Text mt={1} color="#91A0AE" fontSize="xs" fontWeight="normal">
+                  {team?.name || "Meu time"} · formação {lineupFormation.label}
+                </Text>
+              </Box>
+            </Flex>
+          </ModalHeader>
+          <ModalCloseButton color="#AAB8C5" top={4} right={4} />
+
+          <ModalBody p={{ base: 3, sm: 4, md: 5 }}>
+            <Flex align="center" gap={2} mb={4} px={3} py={2.5} color="#B7C5D2" bg="rgba(234,197,62,0.06)" border="1px solid rgba(234,197,62,0.14)" borderRadius="lg">
+              <Icon as={FiInfo} flexShrink={0} color="#EAC53E" />
+              <Text fontSize="xs" lineHeight="1.5">
+                A formação fica salva neste dispositivo e ainda não é sincronizada com o restante do time.
+              </Text>
+            </Flex>
+
+            <Box mb={4}>
+              <Text mb={2} color="#B7C5D2" fontSize="xs" fontWeight="700">FORMAÇÕES</Text>
+              <SimpleGrid columns={{ base: 3, sm: 6 }} spacing={2}>
+                {formationOptions.map((option) => {
+                  const isActive = lineupFormationId === option.id;
+                  return (
+                    <Button
+                      key={option.id}
+                      minH="2.75rem"
+                      px={2}
+                      color={isActive ? "#07111D" : "#D4DEE7"}
+                      bg={isActive ? "#EAC53E" : "rgba(255,255,255,0.04)"}
+                      border="1px solid"
+                      borderColor={isActive ? "#EAC53E" : "rgba(148,163,179,0.2)"}
+                      borderRadius="lg"
+                      fontSize="sm"
+                      fontWeight="800"
+                      aria-pressed={isActive}
+                      onClick={() => changeLineupFormation(option.id)}
+                      _hover={{ bg: isActive ? "#F5D75E" : "rgba(234,197,62,0.1)", borderColor: "rgba(234,197,62,0.55)" }}
+                    >
+                      {option.label}
+                    </Button>
+                  );
+                })}
+              </SimpleGrid>
+              <Text mt={2} color="#8192A2" fontSize="xs">Ao trocar a formação, os jogadores são reorganizados nas posições disponíveis.</Text>
+            </Box>
+
+            <Grid templateColumns={{ base: "1fr", lg: "minmax(0, 1.25fr) minmax(17rem, 0.75fr)" }} gap={{ base: 4, lg: 5 }} alignItems="start">
+              <Box minW={0} p={{ base: 2.5, sm: 4 }} bg="rgba(255,255,255,0.025)" border="1px solid rgba(148,163,179,0.14)" borderRadius="2xl">
+                <Flex align="center" justify="space-between" gap={3} mb={3}>
+                  <Text color="white" fontSize="sm" fontWeight="700">Campo</Text>
+                  <Badge color="#F5D75E" bg="rgba(234,197,62,0.1)" border="1px solid rgba(234,197,62,0.2)" borderRadius="full" px={2}>
+                    {lineupFormation.label}
+                  </Badge>
+                </Flex>
+                <FormationPitch
+                  rows={lineupFormation.rows}
+                  assignments={lineupDraft}
+                  playersById={formationPlayersById}
+                  editable
+                  selectedPlayerId={selectedLineupPlayerId}
+                  onAssign={assignFormationPlayer}
+                  onRemove={removeFormationPlayer}
+                  onSelectPlayer={setSelectedLineupPlayerId}
+                />
+                <Flex align="flex-start" gap={2} mt={3} color="#91A0AE">
+                  <Icon as={FiMove} flexShrink={0} mt="2px" color="#EAC53E" />
+                  <Text fontSize="xs" lineHeight="1.5">
+                    Arraste um jogador para o campo. No celular, selecione-o na lista e toque em uma posição. Uma posição ocupada será substituída.
+                  </Text>
+                </Flex>
+              </Box>
+
+              <Box minW={0} p={{ base: 3, sm: 4 }} bg="rgba(255,255,255,0.025)" border="1px solid rgba(148,163,179,0.14)" borderRadius="2xl">
+                <Flex align="center" justify="space-between" gap={3} mb={1}>
+                  <Heading color="white" fontSize="sm">Elenco</Heading>
+                  <Badge color="#AAB8C5" bg="rgba(255,255,255,0.06)" borderRadius="full" px={2}>
+                    {formationPlayers.length}
+                  </Badge>
+                </Flex>
+                <Text mb={3} color="#91A0AE" fontSize="xs">Selecione ou arraste um jogador.</Text>
+                {formationPlayers.length ? (
+                  <Stack maxH={{ base: "15rem", lg: "30rem" }} spacing={2} overflowY="auto" pr={1}>
+                    {formationPlayers.map((player) => {
+                      const assignedSlot = lineupFormationSlots.find((slot) => lineupDraft[slot.id] === player.id);
+                      const isSelected = selectedLineupPlayerId === player.id;
+                      return (
+                        <Button
+                          key={player.id}
+                          draggable
+                          variant="outline"
+                          justifyContent="flex-start"
+                          h="auto"
+                          minH="3.75rem"
+                          px={3}
+                          py={2}
+                          whiteSpace="normal"
+                          textAlign="left"
+                          cursor="grab"
+                          bg={isSelected ? "rgba(234,197,62,0.1)" : "rgba(7,17,29,0.55)"}
+                          borderColor={isSelected ? "#EAC53E" : "rgba(148,163,179,0.16)"}
+                          _hover={{ borderColor: "rgba(234,197,62,0.55)", bg: "rgba(234,197,62,0.07)" }}
+                          _active={{ cursor: "grabbing" }}
+                          onClick={() => setSelectedLineupPlayerId(isSelected ? null : player.id)}
+                          onDragStart={(event) => {
+                            event.dataTransfer.setData("text/plain", player.id);
+                            event.dataTransfer.effectAllowed = "move";
+                          }}
+                        >
+                          <Avatar size="sm" flexShrink={0} name={player.name} src={player.avatar || undefined} bg="rgba(234,197,62,0.12)" color="#EAC53E" />
+                          <Box minW={0} flex="1" ml={2}>
+                            <Text color="white" fontSize="sm" fontWeight="700" noOfLines={1}>{player.name}</Text>
+                            <Text color="#91A0AE" fontSize="xs" noOfLines={1}>
+                              {assignedSlot ? `Posição: ${assignedSlot.label}` : "Sem posição definida"}
+                            </Text>
+                          </Box>
+                          {assignedSlot ? (
+                            <Badge flexShrink={0} color="#F5D75E" bg="rgba(234,197,62,0.12)" borderRadius="full" px={2}>
+                              {assignedSlot.shortLabel}
+                            </Badge>
+                          ) : isSelected ? (
+                            <Badge flexShrink={0} color="#07111D" bg="#EAC53E" borderRadius="full" px={2}>
+                              Selecionado
+                            </Badge>
+                          ) : null}
+                        </Button>
+                      );
+                    })}
+                  </Stack>
+                ) : (
+                  <EmptyMessage message="Não há jogadores disponíveis no elenco para montar a escalação." />
+                )}
+              </Box>
+            </Grid>
+          </ModalBody>
+
+          <ModalFooter gap={3} p={{ base: 3, sm: 4 }} borderTop="1px solid rgba(148,163,179,0.14)">
+            <Button flex={{ base: 1, sm: "initial" }} minH="2.75rem" variant="ghost" color="#AAB8C5" onClick={closeLineupManager}>
+              Cancelar
+            </Button>
+            <Button
+              flex={{ base: 1, sm: "initial" }}
+              minH="2.75rem"
+              leftIcon={<FiCheck />}
+              color="#07111D"
+              bg="#EAC53E"
+              onClick={saveFormation}
+              _hover={{ bg: "#F5D75E" }}
+            >
+              Salvar escalação
+            </Button>
+          </ModalFooter>
         </ModalContent>
       </Modal>
 

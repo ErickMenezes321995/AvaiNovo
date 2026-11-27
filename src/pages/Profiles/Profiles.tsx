@@ -12,6 +12,7 @@ import {
   HStack,
   Icon,
   IconButton,
+  Image,
   Input,
   Modal,
   ModalBody,
@@ -29,15 +30,16 @@ import {
 } from "@chakra-ui/react";
 import {
   FiAward,
+  FiAlertCircle,
   FiEdit2,
   FiMail,
   FiShield,
   FiUpload,
   FiUser,
-  FiUsers,
   FiX,
 } from "react-icons/fi";
 import Sidebar from "../../components/Sidebar/Sidebar";
+import SidebarGamer from "../../components/Sidebar/sidebarGamer";
 import { api, isAxiosError } from "../../API";
 import { useAuth } from "../../Context/AuthContext";
 
@@ -57,12 +59,13 @@ interface GamerProfile {
   position?: string | number | null;
   user_id?: number | string | null;
   team_id?: number | string | null;
+  teamId?: number | string | null;
   avatar?: string | null;
 }
 
 interface PlayerOwnProfileResponse {
-  user: Pick<UserProfile, "name" | "mail" | "email">;
-  gamer: Pick<GamerProfile, "nickname" | "role" | "position" | "team_id"> | null;
+  user: Pick<UserProfile, "name" | "mail" | "email" | "avatar">;
+  gamer: Pick<GamerProfile, "id" | "nickname" | "role" | "position" | "user_id" | "team_id" | "teamId" | "avatar"> | null;
 }
 
 interface TeamProfile {
@@ -70,24 +73,42 @@ interface TeamProfile {
   name: string;
   logo?: string | null;
   captain_id?: number | string | null;
+  captainId?: number | string | null;
+}
+
+interface TeamMembership {
+  player_id?: number | string | null;
+  playerId?: number | string | null;
+  team_id?: number | string | null;
+  teamId?: number | string | null;
+  left_at?: string | null;
+  leftAt?: string | null;
+}
+
+interface ApiListResult<T> {
+  data: T[];
+  error: unknown | null;
 }
 
 interface ProfileInfoProps {
   label: string;
   icon: React.ElementType;
   children: React.ReactNode;
+  variant?: "default" | "gamer";
 }
 
-const ProfileInfo = ({ label, icon, children }: ProfileInfoProps) => (
+const ProfileInfo = ({ label, icon, children, variant = "default" }: ProfileInfoProps) => (
   <Box
     minW={0}
     p={{ base: 3, md: 4 }}
-    bg="rgba(255, 255, 255, 0.045)"
-    border="1px solid rgba(255, 255, 255, 0.10)"
-    borderRadius="14px"
+    bg={variant === "gamer" ? "linear-gradient(145deg, rgba(17, 40, 59, 0.72), rgba(9, 25, 40, 0.92))" : "rgba(255, 255, 255, 0.045)"}
+    border="1px solid"
+    borderColor={variant === "gamer" ? "rgba(148, 163, 179, 0.17)" : "rgba(255, 255, 255, 0.10)"}
+    borderRadius={variant === "gamer" ? "16px" : "14px"}
+    boxShadow={variant === "gamer" ? "0 12px 28px rgba(0, 0, 0, 0.14)" : "none"}
   >
-    <HStack spacing={2} mb={2} color="whiteAlpha.700">
-      <Icon as={icon} />
+    <HStack spacing={2} mb={2} color={variant === "gamer" ? "#AAB8C5" : "whiteAlpha.700"}>
+      <Icon as={icon} color={variant === "gamer" ? "#EAC53E" : undefined} />
       <Text fontSize="xs" fontWeight="700" letterSpacing="0.08em" textTransform="uppercase">
         {label}
       </Text>
@@ -96,6 +117,10 @@ const ProfileInfo = ({ label, icon, children }: ProfileInfoProps) => (
       {children}
     </Box>
   </Box>
+);
+
+const ProfileShell = ({ isPlayer, children }: { isPlayer: boolean; children: React.ReactNode }) => (
+  isPlayer ? <SidebarGamer>{children}</SidebarGamer> : <Sidebar>{children}</Sidebar>
 );
 
 const getApiErrorMessage = (error: unknown, fallback: string) => {
@@ -114,6 +139,22 @@ const getApiErrorMessage = (error: unknown, fallback: string) => {
   return fallback;
 };
 
+const sameId = (first?: number | string | null, second?: number | string | null) =>
+  first !== undefined && first !== null && second !== undefined && second !== null && String(first) === String(second);
+
+const uniqueIds = (ids: Array<number | string>) =>
+  Array.from(new Map(ids.map((id) => [String(id), id])).values());
+
+const loadApiList = async <T,>(path: string): Promise<ApiListResult<T>> => {
+  try {
+    const { data } = await api.get<T[]>(path);
+    if (!Array.isArray(data)) return { data: [], error: new Error("A API retornou uma lista em formato inválido.") };
+    return { data, error: null };
+  } catch (error) {
+    return { data: [], error };
+  }
+};
+
 const PerfilSimples: React.FC = () => {
   const { user: authUser } = useAuth();
   const toast = useToast();
@@ -129,7 +170,8 @@ const PerfilSimples: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [gamerLoadError, setGamerLoadError] = useState(false);
-  const [teamLoadError, setTeamLoadError] = useState(false);
+  const [teamLoadError, setTeamLoadError] = useState("");
+  const [teamLoadWarning, setTeamLoadWarning] = useState("");
 
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -157,7 +199,8 @@ const PerfilSimples: React.FC = () => {
       setGamer(null);
       setTeam(null);
       setGamerLoadError(false);
-      setTeamLoadError(false);
+      setTeamLoadError("");
+      setTeamLoadWarning("");
 
       if ((!isPlayer && !isAdmin) || (isAdmin && !authEmail)) {
         setError("N\u00e3o foi poss\u00edvel identificar a conta autenticada.");
@@ -173,20 +216,97 @@ const PerfilSimples: React.FC = () => {
           setUsuario(profile.user);
           setGamer(profile.gamer);
 
-          if (profile.gamer?.team_id !== undefined && profile.gamer.team_id !== null) {
-            try {
-              const { data: teams } = await api.get<TeamProfile[]>("/api/team");
-              if (!isActive) return;
+          const gamerProfile = profile.gamer;
+          if (!gamerProfile) return;
 
-              setTeam(
-                teams.find(
-                  (item) => String(item.id) === String(profile.gamer?.team_id)
-                ) ?? null
+          const gamerId = gamerProfile.id;
+          const profileTeamId = gamerProfile.team_id ?? gamerProfile.teamId;
+          const membershipsPath = profileTeamId !== undefined && profileTeamId !== null
+            ? `/api/team_memberships?team_id=${encodeURIComponent(String(profileTeamId))}`
+            : "/api/team_memberships";
+
+          const [teamListResult, membershipResult] = await Promise.all([
+            loadApiList<TeamProfile>("/api/team"),
+            gamerId !== undefined && gamerId !== null
+              ? loadApiList<TeamMembership>(membershipsPath)
+              : Promise.resolve<ApiListResult<TeamMembership>>({ data: [], error: null }),
+          ]);
+          if (!isActive) return;
+
+          const membershipError = membershipResult.error &&
+            !(isAxiosError(membershipResult.error) && membershipResult.error.response?.status === 404)
+            ? membershipResult.error
+            : null;
+          const activeMembershipTeamIds = membershipResult.data
+            .filter((membership) => {
+              const membershipTeamId = membership.team_id ?? membership.teamId;
+              const membershipPlayerId = membership.player_id ?? membership.playerId;
+              return sameId(membershipPlayerId, gamerId) &&
+                !(membership.left_at ?? membership.leftAt) &&
+                (profileTeamId === undefined || profileTeamId === null || sameId(membershipTeamId, profileTeamId));
+            })
+            .map((membership) => membership.team_id ?? membership.teamId)
+            .filter((teamId): teamId is number | string => teamId !== undefined && teamId !== null);
+          const captainTeam = gamerId === undefined || gamerId === null
+            ? undefined
+            : teamListResult.data.find((candidate) =>
+                sameId(candidate.captain_id ?? candidate.captainId, gamerId)
               );
+          const candidateTeamIds = uniqueIds([
+            ...(profileTeamId !== undefined && profileTeamId !== null ? [profileTeamId] : []),
+            ...activeMembershipTeamIds,
+            ...(captainTeam ? [captainTeam.id] : []),
+          ]);
+
+          const directTeamResults = await Promise.all(candidateTeamIds.map(async (teamId) => {
+            try {
+              const { data } = await api.get<TeamProfile>(`/api/team/${encodeURIComponent(String(teamId))}`);
+              if (!sameId(data?.id, teamId)) {
+                return { team: null, error: new Error("A API não retornou o time do vínculo informado.") };
+              }
+              return { team: data, error: null };
             } catch (teamError) {
-              console.error("Erro ao carregar o time do jogador:", teamError);
-              if (isActive) setTeamLoadError(true);
+              return { team: null, error: teamError };
             }
+          }));
+          if (!isActive) return;
+
+          const teamsById = new Map<string, TeamProfile>(
+            teamListResult.data.map((candidate): [string, TeamProfile] => [String(candidate.id), candidate])
+          );
+          const resolvedTeams = candidateTeamIds.map((teamId, index) =>
+            directTeamResults[index].team ?? teamsById.get(String(teamId)) ?? null
+          );
+          const ownTeam = resolvedTeams.find((candidate): candidate is TeamProfile => candidate !== null);
+
+          if (ownTeam) {
+            setTeam(ownTeam);
+            setTeamLoadError("");
+            const lookupWarnings = [
+              teamListResult.error,
+              membershipError,
+              ...directTeamResults.map((result) => result.error),
+            ].filter((lookupError): lookupError is unknown => lookupError !== null);
+            if (lookupWarnings.length) {
+              console.warn("Algumas consultas auxiliares do time do jogador falharam:", lookupWarnings);
+              setTeamLoadWarning(getApiErrorMessage(
+                lookupWarnings[0],
+                "O time foi localizado, mas uma consulta auxiliar não pôde ser concluída."
+              ));
+            }
+          } else if (candidateTeamIds.length > 0) {
+            const lookupError = directTeamResults.find((result) => result.error)?.error ??
+              teamListResult.error ?? membershipError;
+            const message = lookupError
+              ? getApiErrorMessage(lookupError, "O vínculo ativo foi encontrado, mas os dados do time não foram retornados pela API.")
+              : "O vínculo ativo foi encontrado, mas os dados do time não foram retornados pela API.";
+            console.error("Não foi possível resolver o time vinculado ao jogador:", lookupError || message);
+            setTeamLoadError(message);
+          } else if (teamListResult.error || membershipError) {
+            const lookupError = teamListResult.error ?? membershipError;
+            const message = getApiErrorMessage(lookupError, "Não foi possível confirmar se há um time vinculado ao jogador.");
+            console.error("Não foi possível confirmar os vínculos do jogador:", lookupError);
+            setTeamLoadError(message);
           }
           return;
         }
@@ -452,7 +572,7 @@ const PerfilSimples: React.FC = () => {
 
   if (loading) {
     return (
-      <Sidebar>
+      <ProfileShell isPlayer={isPlayer}>
         <Flex
           minH={{ base: "calc(100vh - 76px)", md: "calc(100vh - 92px)" }}
           sx={{
@@ -473,13 +593,13 @@ const PerfilSimples: React.FC = () => {
             <Text color="whiteAlpha.800">Carregando perfil...</Text>
           </VStack>
         </Flex>
-      </Sidebar>
+      </ProfileShell>
     );
   }
 
   if (error || !usuario) {
     return (
-      <Sidebar>
+      <ProfileShell isPlayer={isPlayer}>
         <Flex
           minH={{ base: "calc(100vh - 76px)", md: "calc(100vh - 92px)" }}
           sx={{
@@ -514,37 +634,44 @@ const PerfilSimples: React.FC = () => {
             </Text>
           </Box>
         </Flex>
-      </Sidebar>
+      </ProfileShell>
     );
   }
 
-  const roleLabel = isAdmin ? "Administrador" : isPlayer ? "Jogador" : "";
+  const roleLabel = isAdmin ? "Administrador" : isPlayer ? "JOGADOR" : "";
   const avatarSrc = usuario.avatar || (isPlayer ? gamer?.avatar : null) || undefined;
-  const hasTeamId = gamer?.team_id !== undefined && gamer?.team_id !== null;
-  const captainIdentityId = gamer?.user_id ?? usuario.id;
+  const linkedProfileTeamId = gamer?.team_id ?? gamer?.teamId;
+  const hasTeamId = linkedProfileTeamId !== undefined && linkedProfileTeamId !== null;
+  const captainIdentityId = gamer?.id;
+  const teamCaptainId = team?.captain_id ?? team?.captainId;
   const isCaptain = Boolean(
     isPlayer &&
       team &&
-      team.captain_id !== undefined &&
-      team.captain_id !== null &&
-      String(team.captain_id) === String(captainIdentityId)
+      teamCaptainId !== undefined &&
+      teamCaptainId !== null &&
+      sameId(teamCaptainId, captainIdentityId)
   );
   const teamName = gamerLoadError
     ? "Não foi possível carregar o perfil Gamer"
-    : teamLoadError
-      ? "Não foi possível carregar o time"
-      : !hasTeamId
-        ? "Sem time"
-        : team?.name || "Time vinculado não encontrado";
+    : team
+      ? team.name
+      : teamLoadError
+        ? "Dados do time indisponíveis"
+        : !hasTeamId
+          ? "Sem time"
+          : "Time vinculado não encontrado";
+  const profileAccent = isPlayer ? "#EAC53E" : "#FFD84D";
+  const profileAccentHover = isPlayer ? "#F5D75E" : "#FFE277";
+  const profileSurface = isPlayer ? "#0B1D2D" : "#0B203B";
 
   return (
-    <Sidebar>
+    <ProfileShell isPlayer={isPlayer}>
       <Box
         px={{ base: 0, md: 2 }}
         pt={{ base: 5, md: 4 }}
         pb={{ base: 2, md: 4 }}
       >
-        <Box maxW="920px" w="100%" mx="auto">
+        <Box maxW={isPlayer ? "1120px" : "920px"} w="100%" mx="auto">
           <Flex
             align={{ base: "flex-start", sm: "center" }}
             justify="space-between"
@@ -554,30 +681,35 @@ const PerfilSimples: React.FC = () => {
           >
             <Box>
               <Text
-                color="#FFD84D"
+                color={isPlayer ? "#EAC53E" : "#FFD84D"}
                 fontSize="xs"
                 fontWeight="800"
                 letterSpacing="0.13em"
                 textTransform="uppercase"
                 mb={1}
               >
-                Área pessoal
+                {isPlayer ? "ÁREA DO JOGADOR" : "Área pessoal"}
               </Text>
               <Heading color="white" size={{ base: "lg", md: "xl" }}>
                 Meu perfil
               </Heading>
+              {isPlayer && (
+                <Text mt={2} color="#AAB8C5" fontSize={{ base: "sm", md: "md" }} lineHeight="1.55">
+                  Suas informações e identidade competitiva em um só lugar.
+                </Text>
+              )}
             </Box>
             <Button
               leftIcon={<Icon as={FiEdit2} />}
-              bg="#FFD84D"
-              color="#10233F"
-              borderRadius="11px"
+              bg={isPlayer ? "#EAC53E" : "#FFD84D"}
+              color={isPlayer ? "#07111D" : "#10233F"}
+              borderRadius={isPlayer ? "xl" : "11px"}
               fontWeight="800"
               h="46px"
               px={5}
               w={{ base: "100%", sm: "auto" }}
-              _hover={{ bg: "#FFE277", transform: "translateY(-1px)" }}
-              _focusVisible={{ outline: "2px solid #FFE277", outlineOffset: "2px" }}
+              _hover={{ bg: isPlayer ? "#F5D75E" : "#FFE277", transform: "translateY(-1px)" }}
+              _focusVisible={{ outline: `2px solid ${isPlayer ? "#EAC53E" : "#FFE277"}`, outlineOffset: "2px" }}
               transition="all 180ms ease"
               onClick={openEditor}
             >
@@ -587,17 +719,20 @@ const PerfilSimples: React.FC = () => {
 
           <Box
             w="100%"
-            maxW="920px"
+            maxW={isPlayer ? "1120px" : "920px"}
             mx="auto"
-            bg="rgba(4, 20, 45, 0.94)"
-            border="1px solid rgba(255, 255, 255, 0.14)"
-            borderRadius="20px"
-            boxShadow="0 20px 55px rgba(0, 8, 24, 0.32)"
+            bg={isPlayer
+              ? "radial-gradient(circle at 92% 0%, rgba(234,197,62,0.10), transparent 32%), linear-gradient(145deg, rgba(13,31,48,0.98), rgba(7,17,29,0.98))"
+              : "rgba(4, 20, 45, 0.94)"}
+            border="1px solid"
+            borderColor={isPlayer ? "rgba(234,197,62,0.2)" : "rgba(255, 255, 255, 0.14)"}
+            borderRadius={isPlayer ? { base: "18px", md: "22px" } : "20px"}
+            boxShadow={isPlayer ? "0 22px 60px rgba(0, 0, 0, 0.32)" : "0 20px 55px rgba(0, 8, 24, 0.32)"}
             overflow="hidden"
           >
             <Box
               h={{ base: "4px", md: "5px" }}
-              bg="#FFD84D"
+              bg={isPlayer ? "linear-gradient(90deg, #EAC53E, #F5D75E, rgba(234,197,62,0.28))" : "#FFD84D"}
               opacity={0.9}
             />
             <Box p={{ base: 4, sm: 5, md: 6 }}>
@@ -609,12 +744,13 @@ const PerfilSimples: React.FC = () => {
               >
                 <Avatar
                   size="2xl"
-                  name={usuario.name || undefined}
+                  name={(isPlayer ? gamer?.nickname : usuario.name) || undefined}
                   src={avatarSrc}
                   icon={<Icon as={FiUser} boxSize={8} />}
-                  bg="#0B3459"
-                  color="#FFD84D"
-                  border="3px solid rgba(255, 216, 77, 0.75)"
+                  bg={isPlayer ? "#102B40" : "#0B3459"}
+                  color={isPlayer ? "#EAC53E" : "#FFD84D"}
+                  border={isPlayer ? "3px solid rgba(234,197,62,0.78)" : "3px solid rgba(255, 216, 77, 0.75)"}
+                  boxShadow={isPlayer ? "0 0 0 6px rgba(234,197,62,0.08), 0 14px 32px rgba(0,0,0,0.28)" : undefined}
                   flexShrink={0}
                 />
                 <Box flex="1" minW={0} w="100%">
@@ -631,7 +767,9 @@ const PerfilSimples: React.FC = () => {
                       lineHeight="1.15"
                       overflowWrap="anywhere"
                     >
-                      {usuario.name?.trim() || "Nome não informado"}
+                      {isPlayer
+                        ? gamer?.nickname?.trim() || "Jogador"
+                        : usuario.name?.trim() || "Nome não informado"}
                     </Heading>
                     <Badge
                       display="inline-flex"
@@ -639,10 +777,10 @@ const PerfilSimples: React.FC = () => {
                       px={3}
                       py={1.5}
                       borderRadius="full"
-                      bg={isAdmin ? "rgba(255, 216, 77, 0.16)" : "rgba(67, 160, 255, 0.16)"}
-                      color={isAdmin ? "#FFE277" : "#9BCBFF"}
+                      bg={isPlayer ? "rgba(234,197,62,0.12)" : isAdmin ? "rgba(255, 216, 77, 0.16)" : "rgba(67, 160, 255, 0.16)"}
+                      color={isPlayer ? "#EAC53E" : isAdmin ? "#FFE277" : "#9BCBFF"}
                       border="1px solid"
-                      borderColor={isAdmin ? "rgba(255, 216, 77, 0.36)" : "rgba(107, 180, 255, 0.32)"}
+                      borderColor={isPlayer ? "rgba(234,197,62,0.3)" : isAdmin ? "rgba(255, 216, 77, 0.36)" : "rgba(107, 180, 255, 0.32)"}
                     >
                       <Icon as={isAdmin ? FiShield : FiUser} mr={1.5} />
                       {roleLabel}
@@ -654,9 +792,9 @@ const PerfilSimples: React.FC = () => {
                         px={3}
                         py={1.5}
                         borderRadius="full"
-                        bg="rgba(255, 216, 77, 0.12)"
-                        color="#FFE277"
-                        border="1px solid rgba(255, 216, 77, 0.34)"
+                        bg="rgba(234,197,62,0.12)"
+                        color="#EAC53E"
+                        border="1px solid rgba(234,197,62,0.34)"
                       >
                         <Icon as={FiAward} mr={1.5} />
                         Capitão
@@ -664,82 +802,106 @@ const PerfilSimples: React.FC = () => {
                     )}
                   </Flex>
 
-                  {isPlayer && gamer?.nickname && (
-                    <Text
-                      color="#FFE277"
-                      fontSize={{ base: "md", md: "lg" }}
-                      fontWeight="700"
-                      mb={2}
-                      overflowWrap="anywhere"
-                    >
-                      {gamer.nickname}
-                    </Text>
+                  {!isPlayer && (
+                    <HStack align="flex-start" spacing={2} color="whiteAlpha.800" minW={0}>
+                      <Icon as={FiMail} mt="3px" flexShrink={0} />
+                      <Text minW={0} overflowWrap="anywhere">
+                        {usuario.mail || usuario.email || "E-mail não informado"}
+                      </Text>
+                    </HStack>
                   )}
 
-                  <HStack
-                    align="flex-start"
-                    justify={{ base: "center", sm: "flex-start" }}
-                    spacing={2}
-                    color="whiteAlpha.800"
-                    minW={0}
-                  >
-                    <Icon as={FiMail} mt="3px" flexShrink={0} />
-                    <Text minW={0} overflowWrap="anywhere" textAlign={{ base: "center", sm: "left" }}>
-                      {usuario.mail || usuario.email || "E-mail não informado"}
-                    </Text>
-                  </HStack>
+                  {isPlayer && (
+                    <Flex
+                      align="center"
+                      justify={{ base: "center", sm: "flex-start" }}
+                      gap={3}
+                      mt={4}
+                      p={3}
+                      bg="rgba(7,17,29,0.62)"
+                      border="1px solid rgba(234,197,62,0.16)"
+                      borderRadius="xl"
+                    >
+                      <Flex
+                        flexShrink={0}
+                        boxSize="2.6rem"
+                        align="center"
+                        justify="center"
+                        overflow="hidden"
+                        color="#EAC53E"
+                        bg="rgba(234,197,62,0.09)"
+                        border="1px solid rgba(234,197,62,0.18)"
+                        borderRadius="lg"
+                      >
+                        {team?.logo ? (
+                          <Image src={team.logo} alt={`Logo de ${team.name}`} boxSize="full" p={1} objectFit="contain" />
+                        ) : (
+                          <Icon as={FiShield} boxSize="1.2rem" />
+                        )}
+                      </Flex>
+                      <Box minW={0} flex="1" textAlign={{ base: "center", sm: "left" }}>
+                        <Text color="#91A0AE" fontSize="2xs" fontWeight="800" letterSpacing="0.1em">
+                          TIME ATUAL
+                        </Text>
+                        <Text mt={0.5} color={team ? "white" : "#AAB8C5"} fontSize="sm" fontWeight="700" noOfLines={2}>
+                          {teamName}
+                        </Text>
+                        <Text mt={0.5} color="#91A0AE" fontSize="xs">
+                          {team ? isCaptain ? "Capitão da equipe" : "Integrante do elenco" : "Nenhum vínculo ativo"}
+                        </Text>
+                      </Box>
+                      {team && (
+                        <Badge
+                          flexShrink={0}
+                          color="#EAC53E"
+                          bg="rgba(234,197,62,0.1)"
+                          border="1px solid rgba(234,197,62,0.22)"
+                          borderRadius="full"
+                          px={2.5}
+                          py={1}
+                        >
+                          {isCaptain ? "CAPITÃO" : "INTEGRANTE"}
+                        </Badge>
+                      )}
+                    </Flex>
+                  )}
+                  {isPlayer && (teamLoadError || teamLoadWarning) && (
+                    <Flex
+                      align="flex-start"
+                      justify={{ base: "center", sm: "flex-start" }}
+                      gap={2}
+                      mt={2}
+                      color={teamLoadError ? "#FCA5A5" : "#E8D68D"}
+                    >
+                      <Icon as={FiAlertCircle} flexShrink={0} mt="2px" />
+                      <Text fontSize="xs" lineHeight="1.5" textAlign={{ base: "center", sm: "left" }}>
+                        {teamLoadError || teamLoadWarning}
+                      </Text>
+                    </Flex>
+                  )}
                 </Box>
               </Flex>
 
-              <Divider my={{ base: 4, md: 5 }} borderColor="whiteAlpha.200" />
+              <Divider my={{ base: 4, md: 5 }} borderColor={isPlayer ? "rgba(148,163,179,0.16)" : "whiteAlpha.200"} />
 
               <SimpleGrid columns={{ base: 1, md: 2 }} spacing={3}>
-                <ProfileInfo label="Nome completo" icon={FiUser}>
+                <ProfileInfo label="Nome completo" icon={FiUser} variant={isPlayer ? "gamer" : "default"}>
                   {usuario.name?.trim() || "Nome não informado"}
                 </ProfileInfo>
-                <ProfileInfo label="E-mail" icon={FiMail}>
+                <ProfileInfo label="E-mail" icon={FiMail} variant={isPlayer ? "gamer" : "default"}>
                   {usuario.mail || usuario.email || "E-mail não informado"}
                 </ProfileInfo>
-
-                {isPlayer && (
-                  <>
-                    {gamer && (
-                      <ProfileInfo label="Nickname" icon={FiUsers}>
-                        {gamer.nickname?.trim() || "Nickname não informado"}
-                      </ProfileInfo>
-                    )}
-                    <ProfileInfo label="Time atual" icon={FiAward}>
-                      <Flex align="center" justify="space-between" gap={3} flexWrap="wrap">
-                        <Text>{teamName}</Text>
-                        {team && (
-                          <Badge
-                            color={isCaptain ? "#FFE277" : "#B8D7F0"}
-                            bg={isCaptain ? "rgba(255, 216, 77, 0.12)" : "rgba(107, 180, 255, 0.10)"}
-                            border="1px solid"
-                            borderColor={isCaptain ? "rgba(255, 216, 77, 0.30)" : "rgba(107, 180, 255, 0.24)"}
-                            borderRadius="full"
-                            px={2.5}
-                            py={1}
-                          >
-                            <Icon as={isCaptain ? FiAward : FiUsers} mr={1} />
-                            {isCaptain ? "Capitão" : "Integrante"}
-                          </Badge>
-                        )}
-                      </Flex>
-                    </ProfileInfo>
-                  </>
-                )}
               </SimpleGrid>
 
               {isPlayer && !gamerLoadError && !gamer && (
                 <Box
                   mt={4}
                   p={4}
-                  bg="rgba(107, 180, 255, 0.07)"
-                  border="1px solid rgba(107, 180, 255, 0.16)"
-                  borderRadius="12px"
+                  bg="rgba(234,197,62,0.06)"
+                  border="1px solid rgba(234,197,62,0.15)"
+                  borderRadius="xl"
                 >
-                  <Text color="whiteAlpha.800" fontSize="sm">
+                  <Text color="#C4CFD8" fontSize="sm">
                     O perfil Gamer ainda não está vinculado a esta conta.
                   </Text>
                 </Box>
@@ -749,11 +911,11 @@ const PerfilSimples: React.FC = () => {
                 <Box
                   mt={4}
                   p={4}
-                  bg="rgba(255, 255, 255, 0.04)"
-                  border="1px solid rgba(255, 255, 255, 0.12)"
-                  borderRadius="12px"
+                  bg="rgba(248,113,113,0.06)"
+                  border="1px solid rgba(248,113,113,0.15)"
+                  borderRadius="xl"
                 >
-                  <Text color="whiteAlpha.800" fontSize="sm">
+                  <Text color="#E8B5B5" fontSize="sm">
                     Não foi possível carregar os dados do perfil Gamer.
                   </Text>
                 </Box>
@@ -767,18 +929,19 @@ const PerfilSimples: React.FC = () => {
         <ModalOverlay bg="blackAlpha.700" backdropFilter="blur(5px)" />
         <ModalContent
           mx={3}
-          bg="#0B203B"
+          bg={profileSurface}
           color="white"
-          border="1px solid rgba(255,255,255,0.14)"
-          borderRadius="18px"
+          border="1px solid"
+          borderColor={isPlayer ? "rgba(234,197,62,0.2)" : "rgba(255,255,255,0.14)"}
+          borderRadius={isPlayer ? "2xl" : "18px"}
         >
-          <ModalHeader borderBottom="1px solid rgba(255,255,255,0.10)">
+          <ModalHeader borderBottom="1px solid" borderColor={isPlayer ? "rgba(148,163,179,0.15)" : "rgba(255,255,255,0.10)"}>
             Editar perfil
           </ModalHeader>
           <ModalCloseButton
             color="whiteAlpha.800"
             _hover={{ bg: "whiteAlpha.100" }}
-            _focusVisible={{ outline: "2px solid #FFE277" }}
+            _focusVisible={{ outline: `2px solid ${profileAccentHover}` }}
           />
           <ModalBody py={5}>
             <VStack align="stretch" spacing={4}>
@@ -795,7 +958,7 @@ const PerfilSimples: React.FC = () => {
                   bg="rgba(255,255,255,0.06)"
                   borderColor="rgba(255,255,255,0.18)"
                   _hover={{ borderColor: "rgba(255,255,255,0.32)" }}
-                  _focus={{ borderColor: "#FFD84D", boxShadow: "0 0 0 1px #FFD84D" }}
+                  _focus={{ borderColor: profileAccent, boxShadow: `0 0 0 1px ${profileAccent}` }}
                 />
               </FormControl>
 
@@ -828,7 +991,7 @@ const PerfilSimples: React.FC = () => {
                     bg="rgba(255,255,255,0.06)"
                     borderColor="rgba(255,255,255,0.18)"
                     _hover={{ borderColor: "rgba(255,255,255,0.32)" }}
-                    _focus={{ borderColor: "#FFD84D", boxShadow: "0 0 0 1px #FFD84D" }}
+                    _focus={{ borderColor: profileAccent, boxShadow: `0 0 0 1px ${profileAccent}` }}
                   />
                 </FormControl>
               )}
@@ -854,8 +1017,8 @@ const PerfilSimples: React.FC = () => {
                     color="white"
                     borderRadius="10px"
                     cursor="pointer"
-                    _hover={{ borderColor: "#FFD84D", color: "#FFE277", bg: "whiteAlpha.100" }}
-                    _focusVisible={{ outline: "2px solid #FFE277", outlineOffset: "2px" }}
+                    _hover={{ borderColor: profileAccent, color: profileAccentHover, bg: "whiteAlpha.100" }}
+                    _focusVisible={{ outline: `2px solid ${profileAccentHover}`, outlineOffset: "2px" }}
                   >
                     Selecionar imagem
                   </Button>
@@ -884,8 +1047,8 @@ const PerfilSimples: React.FC = () => {
                       size="lg"
                       name={nameDraft || undefined}
                       src={avatarPreview}
-                      bg="#0B3459"
-                      color="#FFD84D"
+                      bg={isPlayer ? "#102B40" : "#0B3459"}
+                      color={profileAccent}
                     />
                     <Box minW={0}>
                       <Text color="white" fontWeight="600" noOfLines={1}>
@@ -934,11 +1097,11 @@ const PerfilSimples: React.FC = () => {
                 Cancelar
               </Button>
               <Button
-                bg="#FFD84D"
-                color="#10233F"
+                bg={profileAccent}
+                color={isPlayer ? "#07111D" : "#10233F"}
                 fontWeight="800"
-                _hover={{ bg: "#FFE277" }}
-                _focusVisible={{ outline: "2px solid #FFE277", outlineOffset: "2px" }}
+                _hover={{ bg: profileAccentHover }}
+                _focusVisible={{ outline: `2px solid ${profileAccentHover}`, outlineOffset: "2px" }}
                 onClick={saveProfile}
                 isLoading={isSaving}
                 loadingText="Salvando"
@@ -952,7 +1115,7 @@ const PerfilSimples: React.FC = () => {
 
       <Modal isOpen={isDeleteOpen} onClose={onDeleteClose} isCentered>
         <ModalOverlay bg="blackAlpha.700" backdropFilter="blur(4px)" />
-        <ModalContent mx={3} bg="#0B203B" color="white" borderRadius="16px">
+        <ModalContent mx={3} bg={profileSurface} color="white" borderRadius="16px">
           <ModalHeader>Excluir conta?</ModalHeader>
           <ModalCloseButton />
           <ModalBody color="whiteAlpha.800">
@@ -973,7 +1136,7 @@ const PerfilSimples: React.FC = () => {
           </ModalFooter>
         </ModalContent>
       </Modal>
-    </Sidebar>
+    </ProfileShell>
   );
 };
 

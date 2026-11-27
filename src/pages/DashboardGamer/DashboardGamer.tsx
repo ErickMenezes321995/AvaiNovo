@@ -33,7 +33,7 @@ import {
   FiUsers,
 } from "react-icons/fi";
 import { Link as RouterLink } from "react-router-dom";
-import { api } from "../../API";
+import { api, isAxiosError } from "../../API";
 import { useAuth } from "../../Context/AuthContext";
 import SidebarGamer from "../../components/Sidebar/sidebarGamer";
 
@@ -46,6 +46,7 @@ interface GamerProfile {
   position?: string | number | null;
   user_id?: EntityId | null;
   team_id?: EntityId | null;
+  teamId?: EntityId | null;
   avatar?: string | null;
 }
 
@@ -65,6 +66,16 @@ interface Team {
   name: string;
   logo?: string | null;
   captain_id?: EntityId | null;
+}
+
+interface TeamMembership {
+  id?: EntityId;
+  player_id?: EntityId | null;
+  playerId?: EntityId | null;
+  team_id?: EntityId | null;
+  teamId?: EntityId | null;
+  left_at?: string | null;
+  leftAt?: string | null;
 }
 
 interface Tournament {
@@ -99,6 +110,7 @@ interface Match {
 interface ResourceResult<T> {
   data: T[];
   failed: boolean;
+  status?: number;
 }
 
 interface ResourceErrors {
@@ -115,6 +127,12 @@ const emptyResourceErrors: ResourceErrors = {
   matches: false,
 };
 
+const sameId = (first?: EntityId | null, second?: EntityId | null) =>
+  first !== undefined && first !== null && second !== undefined && second !== null && String(first) === String(second);
+
+const uniqueIds = (ids: EntityId[]) =>
+  Array.from(new Map(ids.map((id) => [String(id), id])).values());
+
 const loadList = async <T,>(path: string, label: string): Promise<ResourceResult<T>> => {
   try {
     const { data } = await api.get<T[]>(path);
@@ -122,7 +140,11 @@ const loadList = async <T,>(path: string, label: string): Promise<ResourceResult
     return { data, failed: false };
   } catch (error) {
     console.error(`Erro ao carregar ${label} do dashboard gamer:`, error);
-    return { data: [], failed: true };
+    return {
+      data: [],
+      failed: true,
+      status: isAxiosError(error) ? error.response?.status : undefined,
+    };
   }
 };
 
@@ -260,6 +282,8 @@ const DashboardGamer = () => {
   const { user } = useAuth();
   const [profile, setProfile] = useState<OwnProfileResponse | null>(null);
   const [teams, setTeams] = useState<Team[]>([]);
+  const [linkedTeamIds, setLinkedTeamIds] = useState<EntityId[]>([]);
+  const [primaryTeamId, setPrimaryTeamId] = useState<EntityId | null>(null);
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
   const [registrations, setRegistrations] = useState<TournamentRegistration[]>([]);
   const [matches, setMatches] = useState<Match[]>([]);
@@ -279,6 +303,8 @@ const DashboardGamer = () => {
       setResourceErrors(emptyResourceErrors);
       setProfile(null);
       setTeams([]);
+      setLinkedTeamIds([]);
+      setPrimaryTeamId(null);
       setTournaments([]);
       setRegistrations([]);
       setMatches([]);
@@ -293,26 +319,94 @@ const DashboardGamer = () => {
         if (cancelled) return;
         setProfile(profileData);
 
-        const teamId = profileData.gamer?.team_id;
-        if (teamId !== undefined && teamId !== null) {
-          const [teamResult, tournamentResult, registrationResult, matchResult] = await Promise.all([
-            loadList<Team>("/api/team", "times"),
+        const gamerId = profileData.gamer?.id;
+        const profileTeamId = profileData.gamer?.team_id ?? profileData.gamer?.teamId;
+        const membershipsPath = profileTeamId !== undefined && profileTeamId !== null
+          ? `/api/team_memberships?team_id=${encodeURIComponent(String(profileTeamId))}`
+          : "/api/team_memberships";
+        const [teamResult, membershipResult] = await Promise.all([
+          loadList<Team>("/api/team", "times"),
+          gamerId !== undefined && gamerId !== null
+            ? loadList<TeamMembership>(membershipsPath, "vínculos do jogador")
+            : Promise.resolve<ResourceResult<TeamMembership>>({ data: [], failed: false }),
+        ]);
+        if (cancelled) return;
+
+        const activeMembershipTeamIds = membershipResult.data
+          .filter((membership) => {
+            const membershipPlayerId = membership.player_id ?? membership.playerId;
+            const membershipTeamId = membership.team_id ?? membership.teamId;
+            return sameId(membershipPlayerId, gamerId) &&
+              !(membership.left_at ?? membership.leftAt) &&
+              (profileTeamId === undefined || profileTeamId === null || sameId(membershipTeamId, profileTeamId));
+          })
+          .map((membership) => membership.team_id ?? membership.teamId)
+          .filter((teamId): teamId is EntityId => teamId !== undefined && teamId !== null);
+        const captainTeam = gamerId === undefined || gamerId === null
+          ? undefined
+          : teamResult.data.find((candidate) => sameId(candidate.captain_id, gamerId));
+        const candidateTeamIds = uniqueIds([
+          ...(profileTeamId !== undefined && profileTeamId !== null ? [profileTeamId] : []),
+          ...activeMembershipTeamIds,
+          ...(captainTeam ? [captainTeam.id] : []),
+        ]);
+
+        const directTeamResults = await Promise.all(candidateTeamIds.map(async (teamId) => {
+          try {
+            const { data } = await api.get<Team>(`/api/team/${encodeURIComponent(String(teamId))}`);
+            return sameId(data?.id, teamId) ? data : null;
+          } catch (error) {
+            console.warn(`Não foi possível buscar diretamente o time ${teamId} do jogador:`, error);
+            return null;
+          }
+        }));
+        if (cancelled) return;
+
+        const teamsFromList = new Map<string, Team>(
+          teamResult.data.map((candidate): [string, Team] => [String(candidate.id), candidate])
+        );
+        const resolvedCandidateTeams = candidateTeamIds.map((teamId, index) =>
+          directTeamResults[index] ?? teamsFromList.get(String(teamId)) ?? null
+        );
+        const ownTeam = resolvedCandidateTeams.find((candidate): candidate is Team => candidate !== null);
+        const linkedIdsForCount = uniqueIds([
+          ...activeMembershipTeamIds,
+          ...(ownTeam && sameId(ownTeam.id, profileTeamId) ? [ownTeam.id] : []),
+          ...(!activeMembershipTeamIds.length && ownTeam ? [ownTeam.id] : []),
+        ]);
+        const combinedTeams = new Map<string, Team>(teamsFromList);
+        resolvedCandidateTeams.forEach((candidate) => {
+          if (candidate) combinedTeams.set(String(candidate.id), candidate);
+        });
+        setTeams(Array.from(combinedTeams.values()));
+        setLinkedTeamIds(linkedIdsForCount);
+        setPrimaryTeamId(ownTeam?.id ?? null);
+
+        const membershipLookupFailed = membershipResult.failed && membershipResult.status !== 404;
+        const teamLookupFailed = teamResult.failed || membershipLookupFailed ||
+          directTeamResults.some((candidate) => candidate === null) ||
+          resolvedCandidateTeams.some((candidate) => candidate === null) ||
+          (!ownTeam && candidateTeamIds.length > 0);
+
+        if (ownTeam) {
+          const [tournamentResult, registrationResult, matchResult] = await Promise.all([
             loadList<Tournament>("/api/tournaments", "torneios"),
             loadList<TournamentRegistration>("/api/tournament_registrations/active", "inscrições"),
             loadList<Match>("/api/matches", "partidas"),
           ]);
 
           if (cancelled) return;
-          setTeams(teamResult.data);
           setTournaments(tournamentResult.data);
           setRegistrations(registrationResult.data);
           setMatches(matchResult.data);
           setResourceErrors({
-            team: teamResult.failed,
+            team: teamLookupFailed,
             tournaments: tournamentResult.failed,
             registrations: registrationResult.failed,
             matches: matchResult.failed,
           });
+        } else {
+          setResourceErrors({ ...emptyResourceErrors, team: teamLookupFailed });
         }
       } catch (error) {
         console.error("Erro ao carregar o perfil do dashboard gamer:", error);
@@ -326,10 +420,10 @@ const DashboardGamer = () => {
     return () => {
       cancelled = true;
     };
-  }, [isPlayer, reloadKey]);
+  }, [isPlayer, reloadKey, user?.sub]);
 
   const gamer = profile?.gamer ?? null;
-  const ownTeamId = gamer?.team_id ?? null;
+  const ownTeamId = primaryTeamId;
 
   const teamById = useMemo(
     () => new Map<string, Team>(teams.map((team): [string, Team] => [String(team.id), team])),
@@ -394,12 +488,12 @@ const DashboardGamer = () => {
   );
 
   const playerName = gamer?.nickname?.trim() || profile?.user?.name?.trim() || "jogador";
-  const identityId = gamer?.user_id ?? profile?.user?.id ?? null;
+  const identityId = gamer?.id ?? null;
   const captainId = ownTeam?.captain_id;
   const teamRole =
     captainId === undefined || captainId === null || identityId === null
       ? "Função não informada"
-      : String(captainId) === String(identityId)
+      : sameId(captainId, identityId)
         ? "Capitão"
         : "Integrante";
 
@@ -539,8 +633,10 @@ const DashboardGamer = () => {
               <MetricCard
                 icon={FiUsers}
                 label="Times vinculados"
-                value={resourceErrors.team ? "—" : ownTeamId === null ? 0 : ownTeam ? 1 : "—"}
-                helper={ownTeam?.name || (ownTeamId === null ? "Nenhum time vinculado" : "Dados do time indisponíveis")}
+                value={resourceErrors.team ? "—" : linkedTeamIds.length}
+                helper={ownTeam?.name || (resourceErrors.team
+                  ? "Não foi possível confirmar seus vínculos"
+                  : "Nenhum time vinculado")}
               />
               <MetricCard
                 icon={FiActivity}
@@ -633,40 +729,49 @@ const DashboardGamer = () => {
               <VStack align="stretch" spacing={{ base: 4, lg: 5 }}>
                 <Box {...panelStyles}>
                   <SectionHeading icon={FiUsers} title="Meu time" />
-                  {resourceErrors.team ? (
+                  {resourceErrors.team && !ownTeam ? (
                     <EmptyState message="Não foi possível carregar os dados do seu time." />
                   ) : ownTeamId === null ? (
                     <EmptyState message="Você ainda não tem um time vinculado ao seu perfil." />
                   ) : ownTeam ? (
-                    <HStack align="center" spacing={4}>
-                      {ownTeam.logo ? (
-                        <Image
-                          src={ownTeam.logo}
-                          alt={`Logo do time ${ownTeam.name}`}
-                          boxSize="3.75rem"
-                          objectFit="contain"
-                          borderRadius="xl"
-                          bg="rgba(255,255,255,0.05)"
-                          p={1}
-                        />
-                      ) : (
-                        <Flex
-                          align="center"
-                          justify="center"
-                          boxSize="3.75rem"
-                          flexShrink={0}
-                          color="#EAC53E"
-                          bg="rgba(234, 197, 62, 0.1)"
-                          borderRadius="xl"
-                        >
-                          <Icon as={FiShield} boxSize="1.5rem" />
-                        </Flex>
+                    <VStack align="stretch" spacing={3}>
+                      {resourceErrors.team && (
+                        <Alert status="warning" bg="rgba(234,197,62,0.08)" color="#E8D68D" borderRadius="lg">
+                          <AlertIcon color="#EAC53E" />
+                          <Text fontSize="sm">O time encontrado está disponível, mas não foi possível confirmar todos os vínculos.</Text>
+                        </Alert>
                       )}
-                      <Box minW={0}>
-                        <Heading color="white" fontSize="md" noOfLines={2}>{ownTeam.name}</Heading>
-                        <Text mt={1.5} color="#AAB8C5" fontSize="sm">{teamRole}</Text>
-                      </Box>
-                    </HStack>
+                      <HStack align="center" spacing={4}>
+                        {ownTeam.logo ? (
+                          <Image
+                            src={ownTeam.logo}
+                            alt={`Logo do time ${ownTeam.name}`}
+                            boxSize="3.75rem"
+                            flexShrink={0}
+                            objectFit="contain"
+                            borderRadius="xl"
+                            bg="rgba(255,255,255,0.05)"
+                            p={1}
+                          />
+                        ) : (
+                          <Flex
+                            align="center"
+                            justify="center"
+                            boxSize="3.75rem"
+                            flexShrink={0}
+                            color="#EAC53E"
+                            bg="rgba(234, 197, 62, 0.1)"
+                            borderRadius="xl"
+                          >
+                            <Icon as={FiShield} boxSize="1.5rem" />
+                          </Flex>
+                        )}
+                        <Box minW={0}>
+                          <Heading color="white" fontSize="md" noOfLines={2}>{ownTeam.name}</Heading>
+                          <Text mt={1.5} color="#AAB8C5" fontSize="sm">{teamRole}</Text>
+                        </Box>
+                      </HStack>
+                    </VStack>
                   ) : (
                     <EmptyState message="Os dados do time vinculado não foram encontrados." />
                   )}
