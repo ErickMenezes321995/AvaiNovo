@@ -97,74 +97,72 @@ export default function CadastroTorcedorPage() {
     navigate('/LoginPage');
   };
 
-const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
-  e.preventDefault();
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
 
-  // if (!validarCPF(formData.cpf)) {
-  //   setCpfError("CPF inválido");
-  //   return;
-  // }
+    // if (!validarCPF(formData.cpf)) {
+    //   setCpfError("CPF inválido");
+    //   return;
+    // }
 
-  if (formData.senha !== formData.confirmarSenha) {
-    setErrorMessage("As senhas não coincidem.");
-    return;
-  }
-
-  setIsLoading(true);
-
-  try {
-    const profileResponse = await apiFetch("/users", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${localStorage.getItem("token")}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        name: formData.nome,
-        mail: formData.email,
-        birthday: formData.nascimento,
-        phone: formData.telefone,
-        password: formData.senha,
-        role: "player",
-      }),
-    });
-
-    let profileData = null;
-    const contentType = profileResponse.headers.get("content-type");
-
-    if (contentType && contentType.includes("application/json")) {
-      profileData = await profileResponse.json();
-      console.log("Profile response:", profileData);
-    } else {
-      console.log("Resposta sem corpo JSON");
-    } 
-    
-    if (!profileResponse.ok) {
-      throw new Error(
-        typeof profileData?.message === "string"
-          ? profileData.message
-          : "Erro ao salvar dados do usuário."
-      );
+    if (formData.senha !== formData.confirmarSenha) {
+      setErrorMessage("As senhas não coincidem.");
+      return;
     }
 
-   toast({
-      title: "Cadastro realizado com sucesso!",
-      description: "Seus dados foram salvos com sucesso.",
-      status: "success",
-      duration: 5000,
-      isClosable: true,
-      position: "bottom", 
-    });
+    setIsLoading(true);
 
-    navigate('/login');
+    try {
+      const profileResponse = await apiFetch("/users", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          name: formData.nome,
+          mail: formData.email,
+          birthday: formData.nascimento,
+          phone: formData.telefone,
+          password: formData.senha,
+          role: "admin",
+        }),
+      });
 
+      let profileData = null;
+      const contentType = profileResponse.headers.get("content-type");
+
+      if (contentType && contentType.includes("application/json")) {
+        profileData = await profileResponse.json();
+        console.log("Profile response:", profileData);
+      } else {
+        console.log("Resposta sem corpo JSON");
+      }
+
+      if (!profileResponse.ok) {
+        throw new Error(
+          typeof profileData?.message === "string"
+            ? profileData.message
+            : "Erro ao salvar dados do usuário."
+        );
+      }
+
+      toast({
+        title: "Cadastro realizado com sucesso!",
+        description: "Seus dados foram salvos com sucesso.",
+        status: "success",
+        duration: 5000,
+        isClosable: true,
+        position: "bottom",
+      });
+
+      navigate('/login');
     } catch (error: any) {
       console.error("Erro no cadastro:", error);
       setErrorMessage(error.message);
     } finally {
       setIsLoading(false);
     }
-};
+  };
 
   const fieldStyles = {
     h: "3rem",
@@ -374,5 +372,3 @@ const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     </Box>
   );
 }
-
-
