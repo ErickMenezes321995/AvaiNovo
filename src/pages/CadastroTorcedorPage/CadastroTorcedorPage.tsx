@@ -11,6 +11,7 @@ import {
   FormErrorMessage,
   Text,
   Container,
+  Flex,
   Image,
   Spinner,
   useBreakpointValue,
@@ -26,7 +27,6 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { ViewIcon, ViewOffIcon } from '@chakra-ui/icons';
 import Logo from "../../assets/LogoRealDeal.png";
-import Fundo from "../../assets/fundo.png";
 
 function validarCPF(cpf: string): boolean {
   cpf = cpf.replace(/[^\d]+/g, '');
@@ -166,145 +166,143 @@ const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     }
 };
 
+  const fieldStyles = {
+    h: "3rem",
+    px: 4,
+    bg: "rgba(255, 255, 255, 0.055)",
+    color: "white",
+    border: "1px solid rgba(180, 197, 213, 0.2)",
+    borderRadius: "xl",
+    _placeholder: { color: "rgba(184, 197, 209, 0.55)" },
+    _hover: { borderColor: "rgba(234, 197, 62, 0.48)" },
+    _focus: {
+      borderColor: "#EAC53E",
+      boxShadow: "0 0 0 1px #EAC53E",
+      bg: "rgba(255, 255, 255, 0.08)",
+    },
+    transition: "all 180ms ease",
+  };
+
+  const formLabelStyles = {
+    mb: 1.5,
+    color: "#C5D0DA",
+    fontSize: "sm",
+    fontWeight: "600",
+    _after: { display: "none" },
+  };
+
   return (
     <Box
-      bgImage={`url(${Fundo})`}
-      bgSize="cover"
+      as="main"
       minH="100vh"
+      w="100%"
+      bg="#07111D"
+      bgImage="radial-gradient(ellipse at 14% 8%, rgba(8, 120, 194, 0.17), transparent 34%), radial-gradient(ellipse at 88% 80%, rgba(234, 197, 62, 0.09), transparent 30%), linear-gradient(145deg, #07111D 0%, #08182B 55%, #060D18 100%)"
+      bgSize="cover"
+      bgPosition="center"
       display="flex"
       alignItems="center"
       justifyContent="center"
-      sx={{
-        '& label[data-asterisk]': { display: 'none' }, 
-      }}
-      p={4}
+      sx={{ "@supports (min-height: 100dvh)": { minHeight: "100dvh" } }}
+      px={{ base: 3, sm: 5 }}
+      py={{ base: 6, sm: 10 }}
     >
-     <Container maxW={{ base: "90%", md: "600px" }} mt="15px" mb="15px">
+      <Container maxW="xl" px={0}>
         <Box
-          bg="rgba(0, 0, 0, 0.6)"
-          p={6}
-          borderRadius="md"
-          color="#fff"
-          boxShadow="lg"
-          marginTop="16px"
-          sx={{
-            '& label[data-asterisk]': { display: 'none' },
-          }}
+          position="relative"
+          overflow="hidden"
+          p={{ base: 5, sm: 8 }}
+          color="white"
+          bg="linear-gradient(150deg, rgba(15, 36, 56, 0.97), rgba(8, 21, 35, 0.97))"
+          border="1px solid rgba(234, 197, 62, 0.2)"
+          borderRadius={{ base: "2xl", sm: "3xl" }}
+          boxShadow="0 24px 80px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.04)"
+          backdropFilter="blur(18px)"
         >
-          <Box textAlign="center" mb={4}>
-            <Image src={Logo} alt="Arena E-Sports" boxSize="80px" mx="auto" />
-            <Text fontSize="lg" mt={2}>
-              CADASTRO DE USUARIO
-            </Text>
-          </Box>
-          <form onSubmit={handleSubmit}>
-            <FormControl isRequired  mb={3}>
-              <FormLabel color="#ccc" sx={{ '&::after': { display: 'none' } }} >Nome completo</FormLabel>
-              <Input
-                name="nome"
-                value={formData.nome}
-                onChange={handleChange}
-                 bg="rgba(255, 255, 255, 0.1)"
-                color="white"
-                _placeholder={{ color: 'gray.300' }}
-                _hover={{
-                    bg: 'blue.800',  
-                    color: 'grey.200', 
-                  }}
-                  />
-                </FormControl>
+          <Box
+            position="absolute"
+            top={0}
+            left="10%"
+            right="10%"
+            h="1px"
+            bgGradient="linear(to-r, transparent, #EAC53E, transparent)"
+          />
 
-            <FormControl isRequired mb={3}>
-              <FormLabel color="#ccc">E-mail</FormLabel>
-              <Input
-                name="email"
-                type="email"
-                value={formData.email}
-                onChange={handleChange}
-                 bg="rgba(255, 255, 255, 0.1)"
-                color="white"
-                _placeholder={{ color: 'gray.300' }}
-                _hover={{
-                    bg: 'blue.800',  
-                    color: 'grey.200', 
-                  }}
-                  />
+          <Box textAlign="center" mb={{ base: 6, sm: 7 }}>
+            <Flex
+              w="5.5rem"
+              h="5.5rem"
+              mx="auto"
+              align="center"
+              justify="center"
+              bg="rgba(234, 197, 62, 0.07)"
+              border="1px solid rgba(234, 197, 62, 0.18)"
+              borderRadius="2xl"
+            >
+              <Image src={Logo} alt="Arena E-Sports" boxSize="4.5rem" objectFit="contain" />
+            </Flex>
+            <Text mt={4} color="#EAC53E" fontSize="xs" fontWeight="800" letterSpacing="0.2em">
+              REAL DEAL ARENA
+            </Text>
+            <Text mt={1.5} color="white" fontSize={{ base: "xl", sm: "2xl" }} fontWeight="800" letterSpacing="-0.02em">
+              Cadastro Federação
+            </Text>
+            <Text mt={2} color="#91A0AE" fontSize="sm">
+              Faça parte da comunidade da Arena.
+            </Text>
+            <Box w="3rem" h="2px" mx="auto" mt={4} bg="#EAC53E" borderRadius="full" />
+          </Box>
+
+          <form onSubmit={handleSubmit}>
+            <FormControl isRequired mb={4}>
+              <FormLabel sx={formLabelStyles}>Nome completo</FormLabel>
+              <Input name="nome" value={formData.nome} onChange={handleChange} {...fieldStyles} />
             </FormControl>
 
-            {/* <FormControl isRequired mb={3} isInvalid={!!cpfError}>
-              <FormLabel color="#ccc">CPF</FormLabel>
-              <Input
-                name="cpf"
-                value={formData.cpf}
-                onChange={handleChange}
-                 bg="rgba(255, 255, 255, 0.1)"
-                color="white"
-                _placeholder={{ color: 'gray.300' }}
-                _hover={{
-                    bg: 'blue.800',  
-                    color: 'grey.200', 
-                  }}
-              />
-              {cpfError && (
-                <FormErrorMessage>{cpfError}</FormErrorMessage>
-              )}
-            </FormControl> */}
+            <FormControl isRequired mb={4}>
+              <FormLabel sx={formLabelStyles}>E-mail</FormLabel>
+              <Input name="email" type="email" value={formData.email} onChange={handleChange} {...fieldStyles} />
+            </FormControl>
 
-            <FormControl isRequired mb={3}>
-              <FormLabel color="#ccc" htmlFor="nascimento">
-                Data de nascimento
-              </FormLabel>
+            <FormControl isRequired mb={4}>
+              <FormLabel htmlFor="nascimento" sx={formLabelStyles}>Data de nascimento</FormLabel>
               <Input
                 id="nascimento"
                 name="nascimento"
                 type="date"
                 value={formData.nascimento}
                 onChange={handleChange}
-                color="#000"
-                bg="transparent"
-                focusBorderColor="#0074cc"
-                sx={{ filter: 'invert(1)' }}
+                colorScheme="yellow"
+                sx={{ "&::-webkit-calendar-picker-indicator": { filter: "invert(1)", opacity: 0.75, cursor: "pointer" } }}
+                {...fieldStyles}
               />
             </FormControl>
 
-            <FormControl isRequired mb={3}>
-              <FormLabel color="#ccc">Telefone</FormLabel>
-              <Input
-                name="telefone"
-                value={formData.telefone}
-                onChange={handleChange}
-                 bg="rgba(255, 255, 255, 0.1)"
-                  color="white"
-                  _placeholder={{ color: 'gray.300' }}
-                  _hover={{
-                      bg: 'blue.800',  
-                      color: 'grey.200', 
-                  }}
-                  />
-                </FormControl>
+            <FormControl isRequired mb={4}>
+              <FormLabel sx={formLabelStyles}>Telefone</FormLabel>
+              <Input name="telefone" value={formData.telefone} onChange={handleChange} {...fieldStyles} />
+            </FormControl>
 
-            <FormControl isRequired mb={3}>
-              <FormLabel color="white">Senha</FormLabel>
+            <FormControl isRequired mb={4}>
+              <FormLabel sx={formLabelStyles}>Senha</FormLabel>
               <InputGroup>
                 <Input
                   name="senha"
-                  type={showPassword ? 'text' : 'password'}
+                  type={showPassword ? "text" : "password"}
                   value={formData.senha}
                   onChange={handleChange}
-                   bg="rgba(255, 255, 255, 0.1)"
-                  color="white"
-                  _placeholder={{ color: 'gray.300' }}
-                  _hover={{
-                      bg: 'blue.800',  
-                      color: 'grey.200', 
-                    }}
-                  />
-                  <InputRightElement>
+                  pr="3.5rem"
+                  {...fieldStyles}
+                />
+                <InputRightElement h="3rem" w="3rem">
                   <Button
-                    size="sm"
+                    aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
+                    h="2.5rem"
+                    minW="2.5rem"
                     onClick={togglePasswordVisibility}
                     variant="ghost"
-                    color="#fff"
+                    color="#EAC53E"
+                    _hover={{ bg: "rgba(234, 197, 62, 0.12)" }}
                   >
                     {showPassword ? <ViewOffIcon /> : <ViewIcon />}
                   </Button>
@@ -312,72 +310,67 @@ const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
               </InputGroup>
             </FormControl>
 
-            <FormControl isRequired mb={3}>
-              <FormLabel color="#ccc" _after={{ content: '""', display: 'none' }}>Confirmar senha</FormLabel>
+            <FormControl isRequired mb={4}>
+              <FormLabel sx={formLabelStyles}>Confirmar senha</FormLabel>
               <Input
                 name="confirmarSenha"
-                type={showPassword ? 'text' : 'password'}
+                type={showPassword ? "text" : "password"}
                 value={formData.confirmarSenha}
                 onChange={handleChange}
-                bg="rgba(255, 255, 255, 0.1)"
-                  color="white"
-                  _placeholder={{ color: 'gray.300' }}
-                  _hover={{
-                      bg: 'blue.800',  
-                      color: 'grey.200', 
-                    }}
+                {...fieldStyles}
               />
             </FormControl>
 
             {errorMessage && (
-              <Text color="red.400" mb={3}>
+              <Text
+                mb={4}
+                px={3.5}
+                py={3}
+                color="#FCA5A5"
+                bg="rgba(127, 29, 29, 0.2)"
+                border="1px solid rgba(248, 113, 113, 0.25)"
+                borderRadius="lg"
+                fontSize="sm"
+              >
                 {errorMessage}
               </Text>
             )}
 
             <Button
-               type="submit"
-               backgroundColor="#FFD700"
-                loadingText="Entrando"
-                mt={2}
-                _hover={{
-                  bg: '#e6c200',
-                  boxShadow: '0 4px 14px rgb(236, 234, 88)',
-                  transform: 'scale(1.03)',
-                }}
+              type="submit"
+              w="100%"
+              minH="3rem"
+              mt={2}
+              color="#07111D"
+              bg="#EAC53E"
+              borderRadius="xl"
+              fontWeight="800"
+              letterSpacing="0.04em"
+              boxShadow="0 8px 24px rgba(234, 197, 62, 0.16)"
+              _hover={{ bg: "#F5D75E", boxShadow: "0 10px 30px rgba(234, 197, 62, 0.24)", transform: "translateY(-1px)" }}
+              _active={{ transform: "translateY(0)" }}
             >
               CADASTRAR
             </Button>
-              <Text mt={4}> Já possui conta?</Text>
-            <Button
-              variant="outline"
-              color="white"
-              borderColor="white"
-              _hover={{ bg: 'whiteAlpha.300' }}
-              onClick={() => navigate('/login')}
-            >
-              Ir para login
-            </Button>
+
+            <Flex mt={6} align="center" justify="center" wrap="wrap" gap={1.5}>
+              <Text color="#91A0AE" fontSize="sm">Já possui conta?</Text>
+              <Button
+                variant="ghost"
+                minH="2.5rem"
+                px={3}
+                color="#EAC53E"
+                fontSize="sm"
+                fontWeight="700"
+                onClick={() => navigate('/login')}
+                _hover={{ bg: "rgba(234, 197, 62, 0.1)" }}
+              >
+                Ir para login
+              </Button>
+            </Flex>
           </form>
         </Box>
       </Container>
-
-     {/* <Modal isOpen={showConfirmModal} onClose={handleCloseModal} isCentered>
-      <ModalOverlay />
-      <ModalContent bg="white">
-        <ModalHeader>Confirme seu e-mail</ModalHeader>
-        <ModalBody>
-          <Text>
-            Cadastro realizado! Verifique sua caixa de entrada e confirme seu e-mail antes de fazer login.
-          </Text>
-        </ModalBody>
-        <ModalFooter>
-          <Button colorScheme="blue" onClick={handleCloseModal}>
-            Ir para login
-          </Button>
-        </ModalFooter>
-      </ModalContent>
-    </Modal> */}
     </Box>
   );
 }
