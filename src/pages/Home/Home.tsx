@@ -16,6 +16,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { keyframes } from "@emotion/react";
 import HowItWorksSection from "./HowItWorksSection";
+import OngoingChampionshipsSection from "./OngoingChampionshipsSection";
 import PlansSection from "./PlansSection";
 
 const controllerSrc = `${process.env.PUBLIC_URL}assets/images/controle-ps5.png`;
@@ -50,7 +51,7 @@ const gamesLogos = [
   },
   {
     name: "EA Sports FIFA",
-    path: "ea-sports-fifa-branco.png",
+    path: "logo-e-sposts.png",
     background: "fundo-fifa.png",
   },
 ];
@@ -273,7 +274,7 @@ const Home = () => {
             minW={0}
             sx={{ aspectRatio: "2170 / 725" }}
             backgroundImage={
-              process.env.PUBLIC_URL + "assets/images/BannerArena.png"
+              process.env.PUBLIC_URL + "assets/images/Banner-Arena.png"
             }
             backgroundSize="100% 100%"
             backgroundPosition="center"
@@ -630,6 +631,7 @@ const Home = () => {
 
           <SponsorsCarousel />
           <HowItWorksSection />
+          <OngoingChampionshipsSection />
           <PlansSection />
         </Flex>
       );

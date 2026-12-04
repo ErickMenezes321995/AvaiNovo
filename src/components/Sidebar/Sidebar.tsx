@@ -24,7 +24,7 @@ import {
   FaGamepad,
   FaTrophy,
 } from "react-icons/fa";
-import Logo from "../../assets/logo-avai-256.png";
+import Logo from "../../assets/LogoRealDeal.png";
 import AvatarLogin from "../../components/Header/AvatarLogin";
 import { MdPerson } from "react-icons/md";
 
@@ -151,7 +151,7 @@ const Sidebar = ({ children, navItems = defaultNavItems }: SidebarProps) => {
         />
         <Image
           src={Logo}
-          alt="Logo Avaí"
+          alt="Arena E-Sports"
           marginLeft="20px"
           height={{ base: "28px", md: "55px" }}
           objectFit="contain"

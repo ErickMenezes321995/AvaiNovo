@@ -1,7 +1,7 @@
 import { Box, Flex, Image, Text } from "@chakra-ui/react";
 import SocialMedia from "../SocialMedia/SocialMedia";
 
-const ArenaLogo = require("../../assets/Logo-sem-fundo.png");
+const ArenaLogo = require("../../assets/LogoRealDeal.png");
 
 const Footer = () => {
   return (

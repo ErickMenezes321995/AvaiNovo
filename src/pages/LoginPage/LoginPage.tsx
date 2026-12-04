@@ -26,7 +26,7 @@ import {
 import { ViewIcon, ViewOffIcon } from '@chakra-ui/icons';
 import { FiInfo, FiLock, FiMail, FiShield, FiUser } from 'react-icons/fi';
 import { useNavigate } from 'react-router-dom';
-import ArenaLogo from '../../assets/Logo-sem-fundo.png';
+import ArenaLogo from '../../assets/LogoRealDeal.png';
 import { AuthContext } from '../../Context/AuthContext';
 
 type AccessRole = 'player' | 'admin';
@@ -129,7 +129,7 @@ const LoginPage: React.FC = () => {
       localStorage.setItem('role', authenticatedRole);
       login(token);
 
-      const redirectionPath = authenticatedRole === 'admin' ? '/usuarios' : '/perfil';
+      const redirectionPath = authenticatedRole === 'admin' ? '/usuarios' : '/dashboard-gamer';
       navigate(redirectionPath);
 
       toast({
