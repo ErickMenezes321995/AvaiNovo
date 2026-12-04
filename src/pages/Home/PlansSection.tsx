@@ -8,28 +8,11 @@ import {
 } from "@chakra-ui/react";
 import { Link as RouterLink } from "react-router-dom";
 import { useState } from "react";
-
-type BillingPeriod = "monthly" | "quarterly";
-
-const subscriptionRates = {
-  monthly: {
-    label: "Mensal",
-    cycle: "Cobrança mensal",
-    pix: "R$ 24,90",
-    credit: "R$ 29,90",
-  },
-  quarterly: {
-    label: "Trimestral",
-    cycle: "Cobrança a cada 3 meses",
-    pix: "R$ 64,90",
-    credit: "R$ 69,90",
-  },
-} satisfies Record<BillingPeriod, {
-  label: string;
-  cycle: string;
-  pix: string;
-  credit: string;
-}>;
+import {
+  BillingPeriod,
+  formatPrice,
+  subscriptionRates,
+} from "../../services/federationDemoService";
 
 const PlansSection = () => {
   const [billingPeriod, setBillingPeriod] = useState<BillingPeriod>("monthly");
@@ -66,7 +49,7 @@ const PlansSection = () => {
             letterSpacing="0.18em"
             textTransform="uppercase"
           >
-            Assinatura Arena E-Sports
+            Assinatura Real Deal Arena E-Sports
           </Text>
           <Heading
             id="plans-title"
@@ -126,7 +109,7 @@ const PlansSection = () => {
                 fontSize={{ base: "2xl", md: "3xl" }}
                 lineHeight="1.15"
               >
-                Arena E-Sports
+                Real Deal Arena E-Sports
               </Heading>
             </Box>
             <Text
@@ -243,7 +226,7 @@ const PlansSection = () => {
                 fontSize={{ base: "3xl", sm: "4xl" }}
                 lineHeight="1.1"
               >
-                {pricing.pix}
+                {formatPrice(pricing.pix)}
               </Heading>
               <Text mt={2} color="#8291A1" fontSize="sm">
                 Pagamento via Pix
@@ -272,7 +255,7 @@ const PlansSection = () => {
                 fontSize={{ base: "3xl", sm: "4xl" }}
                 lineHeight="1.1"
               >
-                {pricing.credit}
+                {formatPrice(pricing.credit)}
               </Heading>
               <Text mt={2} color="#8291A1" fontSize="sm">
                 Pagamento no cartão
@@ -313,7 +296,7 @@ const PlansSection = () => {
 
           <Button
             as={RouterLink}
-            to="/cadastro-federacao"
+            to={`/cadastro-federacao?period=${billingPeriod}`}
             mt={6}
             w="100%"
             minH="3.25rem"

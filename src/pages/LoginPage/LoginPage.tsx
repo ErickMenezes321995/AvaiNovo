@@ -34,7 +34,13 @@ type AccessRole = 'player' | 'admin';
 interface JwtPayload {
   role?: string;
   exp?: number;
+  access_scope?: string;
+  federation_id?: number | string | null;
 }
+
+const hasFederationId = (value: JwtPayload["federation_id"]) =>
+  (typeof value === "number" && Number.isFinite(value)) ||
+  (typeof value === "string" && value.trim().length > 0);
 
 const readTokenPayload = (token: string): JwtPayload => {
   const tokenPayload = token.split('.')[1];
@@ -115,7 +121,11 @@ const LoginPage: React.FC = () => {
         return;
       }
 
-      if (authenticatedRole !== accessRole) {
+      const isFederationAdmin = authenticatedRole === 'admin'
+        && payload.access_scope === 'FEDERATION'
+        && hasFederationId(payload.federation_id);
+
+      if (authenticatedRole !== accessRole && !isFederationAdmin) {
         const roleName = authenticatedRole === 'admin' ? 'administrador' : 'jogador';
         const accessName = authenticatedRole === 'admin' ? 'Administrador' : 'Jogador';
         setAccessMessage(
@@ -129,7 +139,31 @@ const LoginPage: React.FC = () => {
       localStorage.setItem('role', authenticatedRole);
       login(token);
 
-      const redirectionPath = authenticatedRole === 'admin' ? '/usuarios' : '/dashboard-gamer';
+      const responseMe = await apiFetch('/users/me', {
+        method: 'GET',
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      if (!responseMe.ok) {
+        throw new Error('Erro ao buscar usuário.');
+      }
+
+      const user = await responseMe.json();
+
+      if (isFederationAdmin) {
+        localStorage.setItem('federation_id', String(payload.federation_id));
+        if (typeof user?.federationName === 'string' && user.federationName.trim()) {
+          localStorage.setItem('federation_name', user.federationName.trim());
+        }
+      }
+
+      const redirectionPath = isFederationAdmin
+        ? '/dashboard-federacao'
+        : authenticatedRole === 'admin'
+          ? '/usuarios'
+          : '/dashboard-gamer';
       navigate(redirectionPath);
 
       toast({
@@ -227,7 +261,7 @@ const LoginPage: React.FC = () => {
       >
         <Image
           src={ArenaLogo}
-          alt="Arena E-Sports"
+          alt="Real Deal Arena E-Sports"
           mx="auto"
           w={{ base: "11rem", sm: "12rem" }}
           h="4rem"
@@ -240,7 +274,7 @@ const LoginPage: React.FC = () => {
           Acesse sua conta
         </Text>
         <Text mt={2} color="#EAC53E" fontSize="sm" fontWeight="semibold" letterSpacing="0.12em">
-          ARENA E-SPORTS
+          REAL DEAL ARENA E-SPORTS
         </Text>
         <Text mt={1} color="whiteAlpha.700" fontSize="sm">
           Plataforma de competições de jogos

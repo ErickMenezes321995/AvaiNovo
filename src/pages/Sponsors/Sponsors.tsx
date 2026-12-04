@@ -128,7 +128,7 @@ const Sponsors = () => {
                 maxW="56ch"
               >
                 Esta homenagem é para o Avaí Sport, cuja história, paixão e
-                tradição inspiram a Arena E-Sports. Que o espírito do Leão da
+                tradição inspiram a Real Deal Arena E-Sports. Que o espírito do Leão da
                 Ilha siga presente em cada partida, equipe e conquista.
               </Text>
             </Flex>

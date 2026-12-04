@@ -8,14 +8,25 @@ function App() {
   const location = useLocation();
 
   useEffect(() => {
+    if (location.hash) {
+      const targetId = decodeURIComponent(location.hash.slice(1));
+      window.requestAnimationFrame(() => {
+        document.getElementById(targetId)?.scrollIntoView({ behavior: "smooth" });
+      });
+      return;
+    }
     window.scrollTo(0, 0);
-  }, [location.pathname]);
+  }, [location.pathname, location.hash]);
 
   const normalizedPath = location.pathname.toLowerCase().replace(/\/$/, "");
 
  
   const fixedPaths = [
     "/cadastro-federacao",
+    "/cadastro-federacao/pagamento",
+    "/cadastro-federacao/confirmacao",
+    "/dashboard-federacao-demo",
+    "/dashboard-federacao",
     "/login",
     "/dashboard-gamer",
     "/torneios-gamer",

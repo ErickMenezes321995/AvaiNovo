@@ -76,8 +76,6 @@ const fetchUsers = async () => {
   try {
     const token = localStorage.getItem("token");
 
-    console.log("TOKEN:", token);
-
     const response = await api.get<Player[]>(
       "/users",
       {

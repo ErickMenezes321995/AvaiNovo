@@ -39,7 +39,7 @@ const StoreAndAuthButton = () => {
   const [isFetchingName, setIsFetchingName] = useState(false);
   const avatarSize = useBreakpointValue({ base: "md", md: "md", lg: "lg" });
   const isMobile = useBreakpointValue({ base: true, md: false });
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const role = user?.role?.toLowerCase(); 
 
   const fetchUserDataFromAPI = async (userEmail: string) => {
@@ -163,8 +163,7 @@ const StoreAndAuthButton = () => {
   }, []);
 
   const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("access_token");
+    logout();
     localStorage.removeItem("nome");
     localStorage.removeItem("nivel");
     localStorage.removeItem("email");

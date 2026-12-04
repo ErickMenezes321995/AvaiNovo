@@ -8,7 +8,6 @@ import {
   Button,
   Flex,
   Heading,
-  HStack,
   Icon,
   Image,
   Input,
@@ -25,11 +24,12 @@ import {
   FiCalendar,
   FiChevronRight,
   FiClock,
-  FiCrosshair,
   FiMonitor,
   FiRefreshCw,
+  FiShield,
   FiSearch,
 } from "react-icons/fi";
+import { FaGamepad } from "react-icons/fa";
 import { Link as RouterLink } from "react-router-dom";
 import { api, isAxiosError } from "../../API";
 import SidebarGamer from "../../components/Sidebar/sidebarGamer";
@@ -83,10 +83,10 @@ const getLoadErrorMessage = (error: unknown) => {
 
 const getStatusColors = (status: string) => {
   if (getTournamentCategory(status) === "ativos") {
-    return { color: "#F5D75E", bg: "rgba(234, 197, 62, 0.12)", border: "rgba(234, 197, 62, 0.3)" };
+    return { color: "#6EE7B7", bg: "rgba(49, 196, 141, 0.12)", border: "rgba(49, 196, 141, 0.3)" };
   }
   if (getTournamentCategory(status) === "andamento") {
-    return { color: "#8DD8FF", bg: "rgba(69, 160, 220, 0.12)", border: "rgba(69, 160, 220, 0.25)" };
+    return { color: "#65CFFF", bg: "rgba(28, 168, 255, 0.12)", border: "rgba(28, 168, 255, 0.32)" };
   }
   if (isFinished(status)) {
     return { color: "#B9C4CE", bg: "rgba(148, 163, 179, 0.1)", border: "rgba(148, 163, 179, 0.18)" };
@@ -104,46 +104,109 @@ const TournamentCard = ({ tournament }: { tournament: Tournament }) => {
   return (
     <Box
       as="article"
+      position="relative"
       display="flex"
       flexDirection="column"
+      h="100%"
       minW={0}
       overflow="hidden"
-      bg="linear-gradient(150deg, rgba(17, 40, 59, 0.92), rgba(7, 17, 29, 0.98))"
-      border="1px solid rgba(148, 163, 179, 0.18)"
-      borderRadius="2xl"
-      boxShadow="0 14px 34px rgba(0, 0, 0, 0.18)"
-      transition="transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease"
+      bg="linear-gradient(145deg, #0C2034 0%, #07111D 58%, #050B13 100%)"
+      border="1px solid rgba(39, 157, 255, 0.42)"
+      borderRadius="20px"
+      boxShadow="0 12px 30px rgba(0, 0, 0, 0.28), 0 0 16px rgba(0, 128, 255, 0.1)"
+      transition="transform 220ms ease, border-color 220ms ease, box-shadow 220ms ease"
       _hover={{
-        transform: "translateY(-3px)",
-        borderColor: "rgba(234, 197, 62, 0.48)",
-        boxShadow: "0 18px 40px rgba(0, 0, 0, 0.28)",
+        transform: "translateY(-5px)",
+        borderColor: "rgba(63, 177, 255, 0.8)",
+        boxShadow: "0 18px 36px rgba(0, 0, 0, 0.38), 0 0 25px rgba(0, 128, 255, 0.22)",
       }}
     >
       <Flex
         position="relative"
-        h={{ base: "6.5rem", sm: "7rem" }}
+        overflow="hidden"
+        minH="136px"
         align="center"
-        justify="center"
         px={4}
-        bg="radial-gradient(ellipse at 50% 100%, rgba(234, 197, 62, 0.08), transparent 58%), linear-gradient(125deg, #07111D, #11283B)"
-        borderBottom="1px solid rgba(148, 163, 179, 0.13)"
+        py={4}
+        bg="linear-gradient(115deg, rgba(7, 17, 29, 0.98) 0%, rgba(13, 39, 63, 0.96) 66%, rgba(7, 17, 29, 0.9) 100%)"
+        borderBottom="1px solid rgba(42, 151, 230, 0.2)"
       >
-        {imageSrc && !imageFailed ? (
-          <Image
-            src={imageSrc}
-            alt={`Logo de ${tournament.description}`}
-            maxW="82%"
-            maxH="4.25rem"
-            objectFit="contain"
-            onError={() => setImageFailed(true)}
-          />
-        ) : (
-          <Icon as={FiAward} boxSize="2.25rem" color="#EAC53E" opacity={0.82} />
-        )}
+        <Box
+          position="absolute"
+          top="-32px"
+          right="-28px"
+          w="170px"
+          h="170px"
+          borderRadius="full"
+          bg="radial-gradient(circle, rgba(0, 140, 255, 0.32) 0%, rgba(0, 109, 220, 0.12) 42%, transparent 72%)"
+          filter="blur(5px)"
+          pointerEvents="none"
+        />
+        <Image
+          src={`${process.env.PUBLIC_URL}assets/images/controle-ps5.png`}
+          alt=""
+          aria-hidden="true"
+          position="absolute"
+          right="-22px"
+          bottom="-38px"
+          w="155px"
+          h="130px"
+          objectFit="contain"
+          opacity={0.3}
+          filter="drop-shadow(0 0 16px rgba(0, 137, 255, 0.85))"
+          pointerEvents="none"
+        />
+        <Flex position="relative" zIndex={1} align="flex-start" minW={0} w="100%" pr="76px" gap={2.5}>
+          <Flex
+            align="center"
+            justify="center"
+            w="2.75rem"
+            h="2.75rem"
+            mt="1px"
+            flexShrink={0}
+            bg="rgba(234, 197, 62, 0.1)"
+            border="1px solid rgba(234, 197, 62, 0.22)"
+            borderRadius="12px"
+          >
+            {imageSrc && !imageFailed ? (
+              <Image
+                src={imageSrc}
+                alt={`Logo de ${tournament.description}`}
+                w="100%"
+                h="100%"
+                p={1}
+                objectFit="contain"
+                onError={() => setImageFailed(true)}
+              />
+            ) : (
+              <Icon as={FiAward} boxSize="1.35rem" color="#EAC53E" opacity={0.9} />
+            )}
+          </Flex>
+          <Box minW={0}>
+            <Heading
+              as="h2"
+              minW={0}
+              color="#F4F7FA"
+              fontSize="md"
+              fontWeight="bold"
+              lineHeight="1.3"
+              noOfLines={2}
+              title={tournament.description}
+            >
+              {tournament.description}
+            </Heading>
+            {tournament.type && (
+              <Text mt={1.5} color="#9EB1C3" fontSize="xs" noOfLines={1}>
+                Competição · {tournament.type}
+              </Text>
+            )}
+          </Box>
+        </Flex>
         <Badge
           position="absolute"
           top={3}
           right={3}
+          zIndex={2}
           maxW="55%"
           overflow="hidden"
           textOverflow="ellipsis"
@@ -165,30 +228,117 @@ const TournamentCard = ({ tournament }: { tournament: Tournament }) => {
       </Flex>
 
       <Flex direction="column" flex="1" p={{ base: 4, sm: 4.5 }} gap={3}>
-        <Heading as="h2" minH="2.9rem" color="white" fontSize="md" lineHeight="1.4" noOfLines={2}>
-          {tournament.description}
-        </Heading>
+        {tournament.federation?.name && (
+          <Flex
+            align="center"
+            minW={0}
+            gap={2.5}
+            px={3}
+            py={2.5}
+            bg="rgba(18, 23, 28, 0.78)"
+            border="1px solid rgba(234, 197, 62, 0.28)"
+            borderRadius="12px"
+            aria-label={`Federação: ${tournament.federation.name}`}
+          >
+            <Flex
+              align="center"
+              justify="center"
+              w="2rem"
+              h="2rem"
+              flexShrink={0}
+              bg="rgba(234, 197, 62, 0.1)"
+              borderRadius="9px"
+            >
+              <Icon as={FiShield} boxSize="1rem" color="#EAC53E" />
+            </Flex>
+            <Box minW={0}>
+              <Text color="#B7A66B" fontSize="9px" fontWeight="bold" letterSpacing="0.1em" textTransform="uppercase">
+                Federação
+              </Text>
+              <Text color="#F4F7FA" fontSize="sm" fontWeight="semibold" noOfLines={1} title={tournament.federation.name}>
+                {tournament.federation.name}
+              </Text>
+            </Box>
+          </Flex>
+        )}
 
-        <Stack spacing={2} color="#B8C5D1">
-          <HStack minW={0} spacing={2}>
-            <Icon as={FiCrosshair} flexShrink={0} color="#EAC53E" />
-            <Text minW={0} fontSize="sm" noOfLines={1}>
+        <Flex
+          direction={{ base: "column", sm: "row" }}
+          minW={0}
+          bg="rgba(8, 26, 43, 0.82)"
+          border="1px solid rgba(55, 117, 164, 0.26)"
+          borderRadius="14px"
+          overflow="hidden"
+        >
+          <Box
+            flex={1}
+            minW={0}
+            px={3}
+            py={{ base: 2.5, sm: 3 }}
+            borderBottom={{ base: "1px solid rgba(105, 142, 170, 0.16)", sm: "none" }}
+            borderRight={{ base: "none", sm: "1px solid rgba(105, 142, 170, 0.2)" }}
+          >
+            <Flex align="center" gap={1.5} color="#94A9BA" mb={{ base: 0, sm: 1 }}>
+              <Icon as={FaGamepad} boxSize="0.85rem" flexShrink={0} color="#3DAEFF" />
+              <Text fontSize="10px" fontWeight="medium">Modalidade</Text>
+            </Flex>
+            <Text
+              pl={{ base: "1.35rem", sm: 0 }}
+              color="#F4F7FA"
+              fontSize="xs"
+              fontWeight="semibold"
+              lineHeight="1.35"
+              noOfLines={2}
+              title={tournament.type || "Modalidade não informada"}
+            >
               {tournament.type || "Modalidade não informada"}
             </Text>
-          </HStack>
-          <HStack minW={0} spacing={2}>
-            <Icon as={FiMonitor} flexShrink={0} color="#EAC53E" />
-            <Text minW={0} fontSize="sm" noOfLines={1}>
+          </Box>
+
+          <Box
+            flex={1}
+            minW={0}
+            px={3}
+            py={{ base: 2.5, sm: 3 }}
+            borderBottom={{ base: "1px solid rgba(105, 142, 170, 0.16)", sm: "none" }}
+            borderRight={{ base: "none", sm: "1px solid rgba(105, 142, 170, 0.2)" }}
+          >
+            <Flex align="center" gap={1.5} color="#94A9BA" mb={{ base: 0, sm: 1 }}>
+              <Icon as={FiMonitor} boxSize="0.85rem" flexShrink={0} color="#3DAEFF" />
+              <Text fontSize="10px" fontWeight="medium">Plataforma</Text>
+            </Flex>
+            <Text
+              pl={{ base: "1.35rem", sm: 0 }}
+              color="#F4F7FA"
+              fontSize="xs"
+              fontWeight="semibold"
+              lineHeight="1.35"
+              noOfLines={2}
+              title={tournament.platform || "Plataforma não informada"}
+            >
               {tournament.platform || "Plataforma não informada"}
             </Text>
-          </HStack>
-          <HStack minW={0} spacing={2}>
-            <Icon as={FiCalendar} flexShrink={0} color="#EAC53E" />
-            <Text minW={0} fontSize="sm" noOfLines={1}>
+          </Box>
+
+          <Box flex={1} minW={0} px={3} py={{ base: 2.5, sm: 3 }}>
+            <Flex align="center" gap={1.5} color="#94A9BA" mb={{ base: 0, sm: 1 }}>
+              <Icon as={FiCalendar} boxSize="0.85rem" flexShrink={0} color="#3DAEFF" />
+              <Text fontSize="10px" fontWeight="medium">Período</Text>
+            </Flex>
+            <Text
+              pl={{ base: "1.35rem", sm: 0 }}
+              color="#F4F7FA"
+              fontSize="xs"
+              fontWeight="semibold"
+              lineHeight="1.35"
+              overflowWrap="anywhere"
+              noOfLines={3}
+              title={`${formatDate(tournament.start_date)} – ${formatDate(tournament.end_date)}`}
+            >
               {formatDate(tournament.start_date)} – {formatDate(tournament.end_date)}
             </Text>
-          </HStack>
-        </Stack>
+          </Box>
+        </Flex>
 
         <SimpleGrid columns={canRegister ? 2 : 1} spacing={2} mt="auto" pt={1}>
           <Button

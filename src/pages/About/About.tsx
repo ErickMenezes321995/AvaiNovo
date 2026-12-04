@@ -64,7 +64,7 @@ const About = () => {
               lineHeight="1.8"
               color="#D7E0E9"
             >
-              A Arena E-Sports está sendo desenvolvida para conectar{" "}
+              A Real Deal Arena E-Sports está sendo desenvolvida para conectar{" "}
               <Text
                 as="span"
                 display="inline"

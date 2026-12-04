@@ -47,6 +47,7 @@ interface Tournament {
   type: string;
   status: string;
   platform: string;
+  federation?: { name?: string | null } | null;
 }
 
 const TournamentsList: React.FC = () => {
@@ -340,6 +341,7 @@ const handleEditWrapper = async () => {
                 <Tr>
                   <Th color={accent}>ID</Th>
                   <Th color={accent}>Descrição</Th>
+                  <Th color={accent}>Federação</Th>
                   <Th color={accent}>Início</Th>
                   <Th color={accent}>Fim</Th>
                   <Th color={accent}>Tipo</Th>
@@ -366,6 +368,7 @@ const handleEditWrapper = async () => {
                     >
                       {tournament.description}
                     </Td>
+                    <Td>{tournament.federation?.name || "—"}</Td>
                     <Td>{tournament.start_date}</Td>
                     <Td>{tournament.end_date}</Td>
                     <Td>{tournament.type}</Td>

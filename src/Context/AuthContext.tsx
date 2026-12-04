@@ -8,6 +8,7 @@ import React, {
 export interface UserPayload {
   sub: string;
   role: 'admin' | 'user' | 'player';
+  federation_id?: number | string | null;
   exp: number;
   [key: string]: any;
 }
@@ -94,6 +95,8 @@ export const AuthProvider = ({
       return;
     }
 
+    localStorage.removeItem("federation_id");
+    localStorage.removeItem("federation_name");
     localStorage.setItem("token", newToken);
 
     localStorage.setItem(
@@ -110,6 +113,8 @@ export const AuthProvider = ({
     localStorage.removeItem("token");
     localStorage.removeItem("role");
     localStorage.removeItem("access_token");
+    localStorage.removeItem("federation_id");
+    localStorage.removeItem("federation_name");
 
     setToken(null);
     setUser(null);

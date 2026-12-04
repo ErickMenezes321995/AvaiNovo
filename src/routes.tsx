@@ -14,8 +14,12 @@ import News from "./pages/News/News";
 import Sponsors from "./pages/Sponsors/Sponsors";
 import Bracket from "./pages/Bracket";
 import LoginPage from "./pages/LoginPage/LoginPage";
-import CadastroTorcedor from "./pages/CadastroTorcedorPage/CadastroTorcedorPage";
 import CadastroGamer from "./pages/cadastrogamer/index";
+import FederationSignupPage from "./pages/FederationCheckout/FederationSignupPage";
+import FederationPaymentPage from "./pages/FederationCheckout/FederationPaymentPage";
+import FederationConfirmationPage from "./pages/FederationCheckout/FederationConfirmationPage";
+import FederationDemoDashboard from "./pages/FederationCheckout/FederationDemoDashboard";
+import DashboardFederacao from "./pages/dashboardFederacao";
 import LiveMatchPage from "./pages/LiveMatchPage/LiveMatchPage";
 import UserList from "./pages/ListaUser/ListaUser";
 import GamerList from "./pages/ListaGamer/index";
@@ -95,7 +99,18 @@ export const AppRoutes = () => {
         }
       />
       <Route path="/torneio/classificacao/:id" element={<ClassificacaoMock/>} />
-      <Route path="cadastro-federacao" element={<CadastroTorcedor/>}/>
+      <Route path="cadastro-federacao" element={<FederationSignupPage />} />
+      <Route path="cadastro-federacao/pagamento" element={<FederationPaymentPage />} />
+      <Route path="cadastro-federacao/confirmacao" element={<FederationConfirmationPage />} />
+      <Route path="dashboard-federacao-demo" element={<FederationDemoDashboard />} />
+      <Route
+        path="dashboard-federacao"
+        element={
+          <PrivateRoute>
+            <DashboardFederacao />
+          </PrivateRoute>
+        }
+      />
       <Route path="CadastroGamer" element={<CadastroGamer/>}/>
       <Route path="torneio" element={<TournamentsList/>}/>
       <Route path="LiveMatchPage"element={<RequireRole allowedRoles={["admin", "player"]}><LiveMatchPage /></RequireRole>}/>

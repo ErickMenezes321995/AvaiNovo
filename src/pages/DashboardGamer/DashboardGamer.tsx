@@ -36,6 +36,7 @@ import { Link as RouterLink } from "react-router-dom";
 import { api, isAxiosError } from "../../API";
 import { useAuth } from "../../Context/AuthContext";
 import SidebarGamer from "../../components/Sidebar/sidebarGamer";
+import FederationNameChip from "../../components/FederationNameChip";
 
 type EntityId = number | string;
 
@@ -81,6 +82,7 @@ interface TeamMembership {
 interface Tournament {
   id: EntityId;
   description: string;
+  federation?: { name?: string | null } | null;
   type?: string | null;
   status?: string | null;
   platform?: string | null;
@@ -685,6 +687,11 @@ const DashboardGamer = () => {
                           <Heading color="white" fontSize="md" lineHeight="1.35" noOfLines={2}>
                             {tournament.description}
                           </Heading>
+                          {tournament.federation?.name && (
+                            <Box mt={1}>
+                              <FederationNameChip name={tournament.federation.name} />
+                            </Box>
+                          )}
                           <HStack mt={2} spacing={2} flexWrap="wrap" color="#AAB8C5" fontSize="sm">
                             <Icon as={FiCrosshair} color="#EAC53E" />
                             <Text>{tournament.type || "Modalidade não informada"}</Text>

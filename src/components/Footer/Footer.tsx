@@ -32,7 +32,7 @@ const Footer = () => {
       >
         <Image
           src={ArenaLogo}
-          alt="Arena E-Sports"
+          alt="Real Deal Arena E-Sports"
           h={{ base: "3.5em", lg: "4em" }}
           objectFit="contain"
           filter="drop-shadow(0 3px 10px rgba(0, 0, 0, 0.18))"
@@ -70,7 +70,7 @@ const Footer = () => {
         textAlign={{ base: "center", md: "left" }}
       >
         <Text fontSize="xs" color="whiteAlpha.700">
-          Copyright © {new Date().getFullYear()} Arena E-Sports
+          Copyright © {new Date().getFullYear()} Real Deal Arena E-Sports
         </Text>
         <Text fontSize="xs" color="whiteAlpha.600">
           Todos os direitos reservados

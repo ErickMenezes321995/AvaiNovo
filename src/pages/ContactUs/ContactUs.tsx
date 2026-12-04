@@ -206,7 +206,7 @@ const ContactUs = () => {
                 letterSpacing="0.15em"
                 textTransform="uppercase"
               >
-                Arena E-Sports · Contato
+                Real Deal Arena E-Sports · Contato
               </Text>
             </Flex>
             <Heading
@@ -548,7 +548,7 @@ const ContactUs = () => {
                         fontSize="sm"
                         lineHeight="1.55"
                       >
-                        Sua mensagem será encaminhada à equipe da Arena E-Sports.
+                        Sua mensagem será encaminhada à equipe da Real Deal Arena E-Sports.
                       </Text>
                       <Button
                         type="submit"

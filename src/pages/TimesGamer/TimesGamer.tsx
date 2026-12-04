@@ -65,6 +65,7 @@ import {
 import { api, isAxiosError } from "../../API";
 import { useAuth } from "../../Context/AuthContext";
 import SidebarGamer from "../../components/Sidebar/sidebarGamer";
+import FederationNameChip from "../../components/FederationNameChip";
 import {
   TeamDirectoryCard,
   TeamJoinRequestCard,
@@ -157,6 +158,7 @@ interface TournamentRegistration {
 interface Tournament {
   id: EntityId;
   description: string;
+  federation?: { name?: string | null } | null;
   type?: string | null;
   platform?: string | null;
   status?: string | null;
@@ -2157,6 +2159,11 @@ const TimesGamer = () => {
                           <Text color="white" fontSize="sm" fontWeight="700" noOfLines={1}>
                             {tournament?.description || `Campeonato ${registration.tournament_id}`}
                           </Text>
+                          {tournament?.federation?.name && (
+                            <Box mt={1}>
+                              <FederationNameChip name={tournament.federation.name} />
+                            </Box>
+                          )}
                           <Text mt={1} color="#91A0AE" fontSize="xs" noOfLines={1}>
                             {[tournament?.type, tournament?.platform, tournament?.start_date ? formatDate(tournament.start_date) : null]
                               .filter(Boolean)
@@ -2326,7 +2333,7 @@ const TimesGamer = () => {
             </Flex>
             <Box minW={0} flex="1">
               <Text mb={0.5} color="#C3A83F" fontSize="9px" fontWeight="800" letterSpacing="0.16em">
-                ARENA E-SPORTS · EQUIPE
+                REAL DEAL ARENA E-SPORTS · EQUIPE
               </Text>
               <ModalHeader p={0} pr={10} color="white" fontSize={{ base: "lg", sm: "xl" }} lineHeight="1.2">
                 Convidar jogadores
