@@ -73,7 +73,7 @@ const ESports = () => {
             letterSpacing="0.2em"
             textTransform="uppercase"
           >
-            Arena E-Sports · Plataforma de competições
+            Real Deal Arena E-Sports · Plataforma de competições
           </Text>
           <Heading
             as="h1"
@@ -103,7 +103,7 @@ const ESports = () => {
             color="#D7E0E9"
           >
             E-Sports são competições de jogos eletrônicos disputadas
-            individualmente ou em equipe. A Arena E-Sports está sendo
+            individualmente ou em equipe. A Real Deal Arena E-Sports está sendo
             desenvolvida como uma plataforma para reunir{" "}
             <Text
               as="span"

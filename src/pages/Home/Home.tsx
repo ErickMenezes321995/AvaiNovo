@@ -296,12 +296,12 @@ const Home = () => {
               color=" #FEE460"
               textAlign="center"
             >
-              O que é o Arena E-Sports?
+              O que é o Real Deal Arena E-Sports?
             </Heading>
 
             <Box w="100%" maxW="64rem" mx="auto" minW={0}>
               <Text mt="1.5em" mb="2em" textAlign="center" color="#A8B4C1" fontSize={{ base: "sm", sm: "md" }} lineHeight="1.7">
-                O Arena E-Sports é a iniciativa do Avaí Futebol Clube 
+                O Real Deal Arena E-Sports é a iniciativa do Avaí Futebol Clube
                 no universo dos esportes eletrônicos. 
                 O projeto nasceu com o objetivo de montar uma equipe 
                 de alto nível, capaz de representar com excelência 
@@ -422,7 +422,7 @@ const Home = () => {
                   Seu jogo. Sua equipe. <Box color=" #EAC53E"><strong>Sua história.</strong> </Box>
                 </Heading>
                 <Text color="grey.100" margin="0.5em 0 1.5em 0" w="100%" maxW="60ch" lineHeight="1.6">
-                 Crie seu perfil, monte seu time e dispute torneios e duelos X1. Mostre seu talento na Arena E-Sports.
+                 Crie seu perfil, monte seu time e dispute torneios e duelos X1. Mostre seu talento na Real Deal Arena E-Sports.
                 </Text>
                 <Button
                   ref={triggerRef}

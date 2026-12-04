@@ -94,7 +94,7 @@ const OngoingChampionshipsSection = () => {
             letterSpacing="0.18em"
             textTransform="uppercase"
           >
-            Arena E-Sports · Competições
+            Real Deal Arena E-Sports · Competições
           </Text>
           <Heading
             id="ongoing-championships-title"

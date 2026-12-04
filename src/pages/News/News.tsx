@@ -30,7 +30,7 @@ const News = () => {
             letterSpacing="0.2em"
             textTransform="uppercase"
           >
-            Arena E-Sports · Competições de jogos
+            Real Deal Arena E-Sports · Competições de jogos
           </Text>
           <Heading
             as="h1"
@@ -55,7 +55,7 @@ const News = () => {
         >
           <Image
             src={`${process.env.PUBLIC_URL}/assets/images/Arena.png`}
-            alt="Identidade visual da plataforma Arena E-Sports"
+            alt="Identidade visual da plataforma Real Deal Arena E-Sports"
             display="block"
             w="100%"
             h="auto"
@@ -79,7 +79,7 @@ const News = () => {
               color="#FEE460"
               mt={3}
             >
-              Arena E-Sports: uma nova plataforma para competir
+              Real Deal Arena E-Sports: uma nova plataforma para competir
             </Heading>
             <Text
               mt={{ base: 4, md: 5 }}
@@ -88,7 +88,7 @@ const News = () => {
               lineHeight="1.8"
               color="#A8B4C1"
             >
-              A Arena E-Sports está sendo desenvolvida para aproximar jogadores,
+              A Real Deal Arena E-Sports está sendo desenvolvida para aproximar jogadores,
               equipes e competições em um só lugar. A proposta é permitir que
               cada pessoa crie seu perfil, monte um time e participe de torneios
               e desafios X1 em diferentes modalidades. Queremos fortalecer a

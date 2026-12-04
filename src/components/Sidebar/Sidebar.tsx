@@ -151,7 +151,7 @@ const Sidebar = ({ children, navItems = defaultNavItems }: SidebarProps) => {
         />
         <Image
           src={Logo}
-          alt="Arena E-Sports"
+          alt="Real Deal Arena E-Sports"
           marginLeft="20px"
           height={{ base: "28px", md: "55px" }}
           objectFit="contain"

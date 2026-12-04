@@ -80,8 +80,6 @@ import Sidebar from "../../components/Sidebar/Sidebar";
               try {
                 const token = localStorage.getItem("token");
 
-                console.log("TOKEN:", token);
-
                 const response = await api.get<Player[]>(
                   "/api/gamer",
                   {
@@ -145,8 +143,6 @@ import Sidebar from "../../components/Sidebar/Sidebar";
           try {
              const token = localStorage.getItem("token");
 
-                console.log("TOKEN:", token);
-      
             const response = await api.post<Player>("/api/gamer", cleanPayload, {
               headers: {
                 "Content-Type": "application/json",

@@ -267,7 +267,7 @@ try {
             <Box mb={{ base: 5, md: 6 }} textAlign="center">
               <Image
                 src={Logo}
-                alt="Arena E-Sports"
+                alt="Real Deal Arena E-Sports"
                 w={{ base: '11rem', sm: '12rem' }}
                 h="4rem"
                 maxW="75%"

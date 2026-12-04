@@ -37,6 +37,7 @@ import {
 import { useAuth } from "../../Context/AuthContext";
 import { api, isAxiosError } from "../../API";
 import SidebarGamer from "../../components/Sidebar/sidebarGamer";
+import FederationNameChip from "../../components/FederationNameChip";
 
 type EntityId = string | number;
 type MatchFilter = "all" | "upcoming" | "live" | "finished";
@@ -74,6 +75,7 @@ interface Player {
 interface Tournament {
   id: EntityId;
   description?: string | null;
+  federation?: { name?: string | null } | null;
   type?: string | null;
 }
 
@@ -374,6 +376,11 @@ const PartidasGamer = () => {
     return tournamentById.get(String(match.tournament_id))?.description?.trim() || "Campeonato não identificado";
   };
 
+  const getTournamentFederationName = (match: Match) => {
+    if (match.tournament_id === undefined || match.tournament_id === null) return null;
+    return tournamentById.get(String(match.tournament_id))?.federation?.name || null;
+  };
+
   const getRoundName = (match: Match) => {
     if (match.round_id === undefined || match.round_id === null) return "Fase não informada";
     const round = roundById.get(String(match.round_id));
@@ -541,6 +548,7 @@ const PartidasGamer = () => {
               const score2 = getScore(match.score_team2);
               const hasScore = score1 !== null || score2 !== null;
               const live = isLive(match.status);
+              const federationName = getTournamentFederationName(match);
 
               return (
                 <Box
@@ -566,6 +574,11 @@ const PartidasGamer = () => {
                           {getTournamentName(match)}
                         </Text>
                       </HStack>
+                      {federationName && (
+                        <Box mb={1}>
+                          <FederationNameChip name={federationName} />
+                        </Box>
+                      )}
                       <Text fontSize="xs" color="#8291A1" noOfLines={1}>{getRoundName(match)}</Text>
                     </Box>
                     <Badge

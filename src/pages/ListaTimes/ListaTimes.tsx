@@ -233,7 +233,6 @@ import { PlayerManagementModal } from "../../components_times/AddPlayerToTeamMod
 
       try {
         const token = localStorage.getItem("token");
-        console.log("TOKEN:", token);
         const headers = { "Authorization": `Bearer ${token}` };
         let response: AxiosResponse<Player>;
 

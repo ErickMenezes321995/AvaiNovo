@@ -108,7 +108,7 @@ const Header = () => {
         <Flex
           as={NavLink}
           to="/"
-          aria-label="Arena E-Sports — página inicial"
+          aria-label="Real Deal Arena E-Sports — página inicial"
           align="center"
           height={{ base: "3em", md: "4em" }}
           flexShrink={0}
@@ -120,7 +120,7 @@ const Header = () => {
           <Image
             height={{ base: "2.75em", sm: "3em", md: "3.5em", lg: "4em" }}
             src={LogoRealDeal}
-            alt="Arena E-Sports"
+            alt="Real Deal Arena E-Sports"
             objectFit="contain"
             borderRadius="sm"
             filter="drop-shadow(0 3px 10px rgba(0, 0, 0, 0.18))"

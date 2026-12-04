@@ -237,7 +237,7 @@ export default function CadastroTorcedorPage() {
               border="1px solid rgba(234, 197, 62, 0.18)"
               borderRadius="2xl"
             >
-              <Image src={Logo} alt="Arena E-Sports" boxSize="4.5rem" objectFit="contain" />
+              <Image src={Logo} alt="Real Deal Arena E-Sports" boxSize="4.5rem" objectFit="contain" />
             </Flex>
             <Text mt={4} color="#EAC53E" fontSize="xs" fontWeight="800" letterSpacing="0.2em">
               REAL DEAL ARENA

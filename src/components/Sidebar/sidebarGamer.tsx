@@ -236,9 +236,9 @@ const SidebarGamer = ({ children }: SidebarGamerProps) => {
           px={isCollapsed ? 0 : 2}
         >
           {isCollapsed ? (
-            <Icon as={FiAward} boxSize="2rem" color="#EAC53E" aria-label="Arena E-Sports" />
+            <Icon as={FiAward} boxSize="2rem" color="#EAC53E" aria-label="Real Deal Arena E-Sports" />
           ) : (
-            <Image src={LogoArena} alt="Arena E-Sports" w="176px" h="72px" objectFit="contain" />
+            <Image src={LogoArena} alt="Real Deal Arena E-Sports" w="176px" h="72px" objectFit="contain" />
           )}
           {isTablet && (
             <IconButton
@@ -295,7 +295,7 @@ const SidebarGamer = ({ children }: SidebarGamerProps) => {
         borderBottom="1px solid rgba(148, 163, 179, 0.18)"
         boxShadow="0 8px 24px rgba(0, 0, 0, 0.2)"
       >
-        <Image src={LogoArena} alt="Arena E-Sports" w="142px" h="54px" objectFit="contain" />
+        <Image src={LogoArena} alt="Real Deal Arena E-Sports" w="142px" h="54px" objectFit="contain" />
       </Flex>
 
       <Box
