@@ -7,17 +7,12 @@ import {
   Text,
 } from "@chakra-ui/react";
 import { Link as RouterLink } from "react-router-dom";
-import { useState } from "react";
 import {
-  BillingPeriod,
   formatPrice,
-  subscriptionRates,
-} from "../../services/federationDemoService";
+  HOMOLOGATION_PACKAGE,
+} from "../../services/federationPaymentService";
 
 const PlansSection = () => {
-  const [billingPeriod, setBillingPeriod] = useState<BillingPeriod>("monthly");
-  const pricing = subscriptionRates[billingPeriod];
-
   return (
     <Box
       as="section"
@@ -49,7 +44,7 @@ const PlansSection = () => {
             letterSpacing="0.18em"
             textTransform="uppercase"
           >
-            Assinatura Real Deal Arena E-Sports
+            Pacote Real Deal Arena E-Sports
           </Text>
           <Heading
             id="plans-title"
@@ -120,67 +115,23 @@ const PlansSection = () => {
               color="#C5D0DC"
               fontSize="sm"
             >
-              Valores por assinatura
+              Pacote de homologação
             </Text>
           </Flex>
 
-          <Box
+          <Flex
             mt={{ base: 6, md: 7 }}
-            p={1}
-            w="100%"
-            maxW="30rem"
-            mx="auto"
-            role="group"
-            aria-label="Selecione a periodicidade da assinatura"
+            align="center"
+            justify="space-between"
+            gap={3}
+            p={{ base: 4, sm: 5 }}
             bg="rgba(7, 17, 29, 0.72)"
             border="1px solid rgba(255, 255, 255, 0.12)"
             borderRadius="2xl"
           >
-            <Flex gap={1}>
-              <Button
-                type="button"
-                flex="1"
-                minW={0}
-                h="3.5rem"
-                aria-pressed={billingPeriod === "monthly"}
-                onClick={() => setBillingPeriod("monthly")}
-                bg={billingPeriod === "monthly" ? "#EAC53E" : "transparent"}
-                color={billingPeriod === "monthly" ? "#07111D" : "#D7E0E9"}
-                borderRadius="xl"
-                _hover={{
-                  bg: billingPeriod === "monthly" ? "#FEE460" : "whiteAlpha.100",
-                }}
-                _focusVisible={{ outline: "2px solid #FEE460", outlineOffset: "2px" }}
-              >
-                Mensal
-              </Button>
-              <Button
-                type="button"
-                flex="1"
-                minW={0}
-                h="3.5rem"
-                aria-pressed={billingPeriod === "quarterly"}
-                onClick={() => setBillingPeriod("quarterly")}
-                bg={billingPeriod === "quarterly" ? "#EAC53E" : "transparent"}
-                color={billingPeriod === "quarterly" ? "#07111D" : "#D7E0E9"}
-                borderRadius="xl"
-                _hover={{
-                  bg: billingPeriod === "quarterly" ? "#FEE460" : "whiteAlpha.100",
-                }}
-                _focusVisible={{ outline: "2px solid #FEE460", outlineOffset: "2px" }}
-              >
-                <Flex direction="column" align="center" gap={0} lineHeight="short">
-                  <Text>Trimestral</Text>
-                  <Text
-                    color={billingPeriod === "quarterly" ? "#07111D" : "#EAC53E"}
-                    fontSize="xs"
-                  >
-                    Mais economia
-                  </Text>
-                </Flex>
-              </Button>
-            </Flex>
-          </Box>
+            <Text color="#A8B4C1" fontSize="sm">Pacote habilitado durante a homologação</Text>
+            <Text color="#FEE460" fontSize="sm" fontWeight="bold">{HOMOLOGATION_PACKAGE.id}</Text>
+          </Flex>
 
           <Flex
             mt={6}
@@ -190,10 +141,10 @@ const PlansSection = () => {
             gap={2}
           >
             <Text color="#F4F7FA" fontSize="lg" fontWeight="semibold">
-              Assinatura {pricing.label}
+              Valores para teste
             </Text>
             <Text color="#A8B4C1" fontSize="sm">
-              {pricing.cycle}
+              As demais modalidades estão desabilitadas durante a homologação.
             </Text>
           </Flex>
 
@@ -226,10 +177,10 @@ const PlansSection = () => {
                 fontSize={{ base: "3xl", sm: "4xl" }}
                 lineHeight="1.1"
               >
-                {formatPrice(pricing.pix)}
+                {formatPrice(HOMOLOGATION_PACKAGE.amountCents)}
               </Heading>
               <Text mt={2} color="#8291A1" fontSize="sm">
-                Pagamento via Pix
+                Valor temporário de homologação
               </Text>
             </Box>
 
@@ -239,6 +190,8 @@ const PlansSection = () => {
               bg="rgba(7, 17, 29, 0.72)"
               border="1px solid rgba(255, 255, 255, 0.12)"
               borderRadius="2xl"
+              opacity={0.48}
+              aria-disabled="true"
             >
               <Text
                 color="#A8B4C1"
@@ -255,48 +208,17 @@ const PlansSection = () => {
                 fontSize={{ base: "3xl", sm: "4xl" }}
                 lineHeight="1.1"
               >
-                {formatPrice(pricing.credit)}
+                Indisponível
               </Heading>
               <Text mt={2} color="#8291A1" fontSize="sm">
-                Pagamento no cartão
+                Desabilitado durante a homologação
               </Text>
             </Box>
           </SimpleGrid>
 
-          {billingPeriod === "quarterly" && (
-            <Flex
-              align="flex-start"
-              gap={3}
-              mt={4}
-              p={{ base: 4, sm: 5 }}
-              bg="rgba(234, 197, 62, 0.09)"
-              border="1px solid rgba(234, 197, 62, 0.35)"
-              borderRadius="xl"
-            >
-              <Box
-                w="0.5rem"
-                h="0.5rem"
-                mt="0.4rem"
-                flexShrink={0}
-                borderRadius="full"
-                bg="#EAC53E"
-                boxShadow="0 0 12px rgba(234, 197, 62, 0.55)"
-              />
-              <Box>
-                <Text color="#FEE460" fontSize="sm" fontWeight="bold">
-                  Economia no plano trimestral
-                </Text>
-                <Text mt={1} color="#D7E0E9" fontSize="sm" lineHeight="1.6">
-                  Em comparação com três mensalidades, você economiza R$ 9,80 no
-                  Pix ou R$ 19,80 no cartão.
-                </Text>
-              </Box>
-            </Flex>
-          )}
-
           <Button
             as={RouterLink}
-            to={`/cadastro-federacao?period=${billingPeriod}`}
+            to={`/cadastro-federacao?packageId=${HOMOLOGATION_PACKAGE.id}`}
             mt={6}
             w="100%"
             minH="3.25rem"

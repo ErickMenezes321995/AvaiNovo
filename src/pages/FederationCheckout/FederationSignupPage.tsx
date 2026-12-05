@@ -20,12 +20,12 @@ import {
 import { ViewIcon, ViewOffIcon } from "@chakra-ui/icons";
 import { ChangeEvent, FormEvent, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { apiFetch } from "../../API";
 import {
-  BillingPeriod,
-  FederationDemoOrder,
-  federationDemoService,
-} from "../../services/federationDemoService";
+  FederationRegistrationPayload,
+  HOMOLOGATION_PACKAGE,
+  SavedFederationRegistration,
+  federationPaymentService,
+} from "../../services/federationPaymentService";
 import { FederationCheckoutLayout } from "./FederationCheckoutLayout";
 
 interface SignupForm {
@@ -36,28 +36,9 @@ interface SignupForm {
   confirmPassword: string;
   federationName: string;
   acronym: string;
-  cnpj: string;
   federationPhone: string;
   state: string;
   city: string;
-}
-
-interface FederationRegistrationRequest {
-  user: {
-    name: string;
-    email: string;
-    phone: string;
-    password: string;
-    role: "admin";
-  };
-  federation: {
-    name: string;
-    acronym: string;
-    cnpj: string | null;
-    phone: string;
-    state: string;
-    city: string;
-  };
 }
 
 const states = [
@@ -78,7 +59,6 @@ const initialForm: SignupForm = {
   confirmPassword: "",
   federationName: "",
   acronym: "",
-  cnpj: "",
   federationPhone: "",
   state: "",
   city: "",
@@ -89,13 +69,19 @@ const inputStyles = {
   w: "100%",
   mb: 0,
   px: 4,
-  bg: "rgba(255,255,255,0.045)",
-  color: "white",
+  bg: "#0B1927",
+  color: "#E2E8F0",
+  caretColor: "#FEE460",
   border: "1px solid rgba(180,197,213,0.22)",
   borderRadius: "xl",
-  _placeholder: { color: "rgba(184,197,209,0.52)" },
+  _placeholder: { color: "#8291A1" },
   _hover: { borderColor: "rgba(234,197,62,0.48)" },
-  _focus: { borderColor: "#EAC53E", boxShadow: "0 0 0 1px #EAC53E" },
+  _focus: { bg: "#0B1927", borderColor: "#EAC53E", boxShadow: "0 0 0 1px #EAC53E" },
+  _autofill: {
+    boxShadow: "0 0 0 1000px #0B1927 inset",
+    WebkitTextFillColor: "#E2E8F0",
+    caretColor: "#FEE460",
+  },
 };
 
 const labelStyles = {
@@ -111,16 +97,28 @@ const sectionTitleStyles = {
   color: "white",
 };
 
-const getResumePath = (order: FederationDemoOrder) =>
-  order.status === "pagamento_confirmado" || order.status === "federacao_ativa"
-    ? "/cadastro-federacao/confirmacao"
-    : "/cadastro-federacao/pagamento";
+const formatPhone = (value: string) => {
+  const rawDigits = value.replace(/\D/g, "");
+  if (!rawDigits) return "";
+  if (rawDigits.length <= 2) return `(${rawDigits}`;
+
+  const isMobile = rawDigits[2] === "9";
+  const digits = rawDigits.slice(0, isMobile ? 11 : 10);
+  const areaCode = digits.slice(0, 2);
+  const phoneNumber = digits.slice(2);
+  const splitAt = isMobile ? 5 : 4;
+  const formattedNumber = phoneNumber.length > splitAt
+    ? `${phoneNumber.slice(0, splitAt)}-${phoneNumber.slice(splitAt)}`
+    : phoneNumber;
+
+  return `(${areaCode}) ${formattedNumber}`;
+};
 
 const FederationSignupPage = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  const queryPeriod = new URLSearchParams(location.search).get("period");
-  const billingPeriod: BillingPeriod = queryPeriod === "quarterly" ? "quarterly" : "monthly";
+  const requestedPackageId = new URLSearchParams(location.search).get("packageId");
+  const packageIsEnabled = !requestedPackageId || requestedPackageId === HOMOLOGATION_PACKAGE.id;
   const [form, setForm] = useState<SignupForm>(initialForm);
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [passwordError, setPasswordError] = useState("");
@@ -128,13 +126,15 @@ const FederationSignupPage = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [logoPreview, setLogoPreview] = useState("");
   const [logoError, setLogoError] = useState("");
-  const [resumeOrder, setResumeOrder] = useState<FederationDemoOrder | null>(null);
+  const [resumeRegistration, setResumeRegistration] = useState<SavedFederationRegistration | null>(null);
+  const [cities, setCities] = useState<string[]>([]);
+  const [citiesLoading, setCitiesLoading] = useState(false);
+  const [citiesError, setCitiesError] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
-    const current = federationDemoService.getCurrentOrder();
-    setResumeOrder(current?.status === "federacao_ativa" ? null : current);
+    setResumeRegistration(federationPaymentService.getSavedRegistration());
   }, []);
 
   useEffect(() => {
@@ -144,9 +144,48 @@ const FederationSignupPage = () => {
     return undefined;
   }, [logoPreview]);
 
+  useEffect(() => {
+    if (!form.state) {
+      setCities([]);
+      setCitiesLoading(false);
+      setCitiesError(false);
+      return undefined;
+    }
+
+    let cancelled = false;
+    setCities([]);
+    setCitiesLoading(true);
+    setCitiesError(false);
+
+    const loadCities = async () => {
+      try {
+        const response = await fetch(
+          `https://servicodados.ibge.gov.br/api/v1/localidades/estados/${form.state}/municipios?orderBy=nome`
+        );
+        if (!response.ok) throw new Error("Falha ao carregar municípios");
+        const municipalities = await response.json() as Array<{ nome: string }>;
+        if (!cancelled) setCities(municipalities.map(({ nome }) => nome));
+      } catch {
+        if (!cancelled) setCitiesError(true);
+      } finally {
+        if (!cancelled) setCitiesLoading(false);
+      }
+    };
+
+    void loadCities();
+    return () => { cancelled = true; };
+  }, [form.state]);
+
   const handleFieldChange = (event: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = event.target;
-    setForm((current) => ({ ...current, [name]: value }));
+    const formattedValue = name === "administratorPhone" || name === "federationPhone"
+      ? formatPhone(value)
+      : value;
+    setForm((current) => ({
+      ...current,
+      [name]: formattedValue,
+      ...(name === "state" ? { city: "" } : {}),
+    }));
   };
 
   const handleLogo = (event: ChangeEvent<HTMLInputElement>) => {
@@ -179,48 +218,35 @@ const FederationSignupPage = () => {
 
     setPasswordError("");
     setSubmissionError("");
+    if (!packageIsEnabled) {
+      setSubmissionError("Este pacote não está habilitado durante a homologação.");
+      return;
+    }
+    if (resumeRegistration) {
+      navigate("/federation-registration/payment");
+      return;
+    }
     setIsSubmitting(true);
     try {
-      const payload: FederationRegistrationRequest = {
+      const payload: FederationRegistrationPayload = {
         user: {
           name: form.administratorName.trim(),
           email: form.email.trim(),
-          phone: form.administratorPhone.trim(),
+          phone: form.administratorPhone.replace(/\D/g, ""),
           password: form.password,
-          role: "admin",
         },
         federation: {
           name: form.federationName.trim(),
           acronym: form.acronym.trim().toUpperCase(),
-          cnpj: form.cnpj.trim() || null,
-          phone: form.federationPhone.trim(),
+          phone: form.federationPhone.replace(/\D/g, ""),
           state: form.state,
           city: form.city.trim(),
         },
+        packageId: HOMOLOGATION_PACKAGE.id,
       };
 
-      const response = await apiFetch("/api/federations/register", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      const responseBody = await response.json().catch(() => null) as { message?: unknown } | null;
-      if (!response.ok) {
-        throw new Error(
-          typeof responseBody?.message === "string"
-            ? responseBody.message
-            : "Não foi possível cadastrar a federação. Tente novamente."
-        );
-      }
-
-      const order = await federationDemoService.submitRegistration({
-        federationName: form.federationName.trim(),
-        acronym: form.acronym.trim().toUpperCase(),
-        administratorName: form.administratorName.trim(),
-        billingPeriod,
-        paymentMethod: "pix",
-      });
-      navigate(`/cadastro-federacao/pagamento?order=${encodeURIComponent(order.id)}`);
+      const registration = await federationPaymentService.createRegistration(payload);
+      window.location.assign(registration.checkoutUrl);
     } catch (error) {
       setSubmissionError(
         error instanceof Error
@@ -233,17 +259,16 @@ const FederationSignupPage = () => {
   };
 
   const resumeContract = () => {
-    if (resumeOrder) navigate(getResumePath(resumeOrder));
+    if (resumeRegistration) navigate("/federation-registration/payment");
   };
 
   return (
     <FederationCheckoutLayout
       step={1}
-      billingPeriod={billingPeriod}
-      paymentMethod="pix"
+      packageId={HOMOLOGATION_PACKAGE.id}
       onContinue={() => formRef.current?.requestSubmit()}
       isContinuing={isSubmitting}
-      continueDisabled={isSubmitting}
+      continueDisabled={isSubmitting || !packageIsEnabled || Boolean(resumeRegistration)}
     >
       <VStack align="stretch" spacing={6}>
         <Box>
@@ -258,7 +283,14 @@ const FederationSignupPage = () => {
           </Text>
         </Box>
 
-        {resumeOrder && (
+        {!packageIsEnabled && (
+          <Alert status="warning" borderRadius="xl">
+            <AlertIcon />
+            <Text fontSize="sm">Este pacote está desabilitado durante a homologação. Selecione o pacote disponível na página de contratação.</Text>
+          </Alert>
+        )}
+
+        {resumeRegistration && (
           <Alert
             status="info"
             alignItems="flex-start"
@@ -269,12 +301,12 @@ const FederationSignupPage = () => {
           >
             <AlertIcon color="#72C5F4" mt={1} />
             <Box flex="1">
-              <Text fontWeight="bold">Você tem uma contratação demonstrativa em andamento.</Text>
+              <Text fontWeight="bold">Você tem um cadastro federativo em andamento.</Text>
               <Text mt={1} color="#B9C8D6" fontSize="sm">
-                {resumeOrder.federationName} · pedido {resumeOrder.id}
+                Cadastro {resumeRegistration.registrationId}
               </Text>
               <Button mt={3} size="sm" color="#07111D" bg="#EAC53E" onClick={resumeContract}>
-                Retomar pagamento simulado
+                Acompanhar cadastro
               </Button>
             </Box>
           </Alert>
@@ -291,7 +323,7 @@ const FederationSignupPage = () => {
             <Box>
               <Heading {...sectionTitleStyles}>Administrador da federação</Heading>
               <Text mt={1} color="#8291A1" fontSize="sm">
-                O e-mail será usado como identificador de acesso quando o cadastro real estiver disponível.
+                Use este e-mail para entrar na plataforma após a ativação da federação.
               </Text>
               <Grid templateColumns={{ base: "1fr", md: "1fr 1fr" }} gap={4} mt={4}>
                 <FormControl isRequired gridColumn={{ base: "auto", md: "span 2" }}>
@@ -325,7 +357,7 @@ const FederationSignupPage = () => {
                 </FormControl>
               </Grid>
               <Text mt={3} color="#8291A1" fontSize="sm">
-                Esta demonstração não cria uma conta nem salva sua senha.
+                A senha é enviada ao backend no cadastro e não fica armazenada no navegador.
               </Text>
             </Box>
 
@@ -343,23 +375,21 @@ const FederationSignupPage = () => {
                   <FormLabel sx={labelStyles}>Sigla</FormLabel>
                   <Input required name="acronym" value={form.acronym} onChange={handleFieldChange} maxLength={10} placeholder="Ex.: FEE" {...inputStyles} />
                 </FormControl>
-                <FormControl>
-                  <FormLabel sx={labelStyles}>CNPJ <Text as="span" color="#8291A1" fontWeight="normal">(opcional)</Text></FormLabel>
-                  <Input name="cnpj" value={form.cnpj} onChange={handleFieldChange} inputMode="numeric" placeholder="00.000.000/0000-00" {...inputStyles} />
-                </FormControl>
                 <FormControl isRequired>
                   <FormLabel sx={labelStyles}>Telefone da federação</FormLabel>
-                  <Input required name="federationPhone" type="tel" value={form.federationPhone} onChange={handleFieldChange} placeholder="(00) 0000-0000" {...inputStyles} />
+                  <Input required name="federationPhone" type="tel" value={form.federationPhone} onChange={handleFieldChange} placeholder="(00) 00000-0000" {...inputStyles} />
                 </FormControl>
                 <FormControl isRequired>
                   <FormLabel sx={labelStyles}>Estado</FormLabel>
-                  <Select required name="state" value={form.state} onChange={handleFieldChange} placeholder="Selecione" bg="rgba(255,255,255,0.045)" color="white" borderColor="rgba(180,197,213,0.22)" borderRadius="xl" h="3rem" _focus={{ borderColor: "#EAC53E", boxShadow: "0 0 0 1px #EAC53E" }} sx={{ "option": { color: "#07111D" } }}>
+                  <Select required name="state" value={form.state} onChange={handleFieldChange} placeholder="Selecione" bg="#0B1927" color={form.state ? "#E2E8F0" : "#8291A1"} borderColor="rgba(180,197,213,0.22)" borderRadius="xl" h="3rem" _focus={{ bg: "#0B1927", borderColor: "#EAC53E", boxShadow: "0 0 0 1px #EAC53E" }} sx={{ "option": { color: "#07111D" } }}>
                     {states.map(([uf, name]) => <option key={uf} value={uf}>{name}</option>)}
                   </Select>
                 </FormControl>
                 <FormControl isRequired>
                   <FormLabel sx={labelStyles}>Cidade</FormLabel>
-                  <Input required name="city" value={form.city} onChange={handleFieldChange} placeholder="Nome da cidade" {...inputStyles} />
+                  <Select required name="city" value={form.city} onChange={handleFieldChange} placeholder={!form.state ? "Selecione o estado primeiro" : citiesLoading ? "Carregando cidades..." : citiesError ? "Não foi possível carregar cidades" : "Selecione a cidade"} isDisabled={!form.state || citiesLoading || citiesError} bg="#0B1927" color={form.city ? "#E2E8F0" : "#8291A1"} borderColor="rgba(180,197,213,0.22)" borderRadius="xl" h="3rem" _focus={{ bg: "#0B1927", borderColor: "#EAC53E", boxShadow: "0 0 0 1px #EAC53E" }} sx={{ "option": { color: "#07111D" } }}>
+                    {cities.map((city) => <option key={city} value={city}>{city}</option>)}
+                  </Select>
                 </FormControl>
                 <FormControl gridColumn={{ base: "auto", md: "span 2" }}>
                   <FormLabel sx={labelStyles}>Logo da federação <Text as="span" color="#8291A1" fontWeight="normal">(opcional)</Text></FormLabel>
@@ -379,7 +409,7 @@ const FederationSignupPage = () => {
             </Box>
 
             <Text color="#718096" fontSize="xs" lineHeight="1.6">
-              Os dados deste formulário são usados somente nesta demonstração. Senha, e-mail, telefones, CNPJ, endereço, logo e forma de pagamento não são gravados no armazenamento local.
+              O navegador guarda somente os identificadores necessários para retomar o cadastro. A senha e os demais dados pessoais não são gravados no armazenamento local.
             </Text>
           </VStack>
         </form>
