@@ -25,7 +25,7 @@ function App() {
     "/cadastro-federacao",
     "/cadastro-federacao/pagamento",
     "/cadastro-federacao/confirmacao",
-    "/dashboard-federacao-demo",
+    "/federation-registration/payment",
     "/dashboard-federacao",
     "/login",
     "/dashboard-gamer",

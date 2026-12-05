@@ -14,21 +14,18 @@ import {
 import { CheckIcon, LockIcon } from "@chakra-ui/icons";
 import { Link as RouterLink } from "react-router-dom";
 import {
-  BillingPeriod,
   federationPlan,
   formatPrice,
-  PaymentMethod,
-  priceFor,
-  subscriptionRates,
-} from "../../services/federationDemoService";
+  FederationPackageId,
+  getFederationPackage,
+} from "../../services/federationPaymentService";
 import ArenaLogo from "../../assets/LogoRealDeal.png";
 
 const steps = ["Cadastro", "Pagamento", "Confirmação"];
 
 interface FederationCheckoutLayoutProps {
   step: 1 | 2 | 3;
-  billingPeriod: BillingPeriod;
-  paymentMethod: PaymentMethod;
+  packageId: FederationPackageId | null;
   children: React.ReactNode;
   onContinue?: () => void;
   continueLabel?: string;
@@ -38,15 +35,14 @@ interface FederationCheckoutLayoutProps {
 
 export const FederationCheckoutLayout = ({
   step,
-  billingPeriod,
-  paymentMethod,
+  packageId,
   children,
   onContinue,
-  continueLabel = "Continuar para o pagamento",
+  continueLabel = "Ir para o checkout do Mercado Pago",
   isContinuing = false,
   continueDisabled = false,
 }: FederationCheckoutLayoutProps) => {
-  const planPrice = subscriptionRates[billingPeriod];
+  const packageConfig = packageId ? getFederationPackage(packageId) : null;
 
   return (
     <Box
@@ -75,13 +71,13 @@ export const FederationCheckoutLayout = ({
                   Real Deal Arena E-Sports
                 </Text>
                 <Text color="#91A0AE" fontSize="xs">
-                  Contratação federativa
+                  Checkout federativo em homologação
                 </Text>
               </Box>
             </Flex>
             <HStack spacing={2} color="#91A0AE" display={{ base: "none", sm: "flex" }}>
               <LockIcon boxSize={3} />
-              <Text fontSize="xs">Ambiente demonstrativo</Text>
+              <Text fontSize="xs">Ambiente de homologação</Text>
             </HStack>
           </Flex>
 
@@ -180,15 +176,15 @@ export const FederationCheckoutLayout = ({
               </Text>
 
               <Flex mt={5} justify="space-between" gap={4}>
-                <Text color="#91A0AE" fontSize="sm">Periodicidade</Text>
+                <Text color="#91A0AE" fontSize="sm">Pacote</Text>
                 <Text color="#F4F7FA" fontSize="sm" fontWeight="semibold" textAlign="right">
-                  {planPrice.cycle}
+                  {packageId ?? "Não configurado"}
                 </Text>
               </Flex>
               <Flex mt={3} justify="space-between" gap={4}>
-                <Text color="#91A0AE" fontSize="sm">Forma simulada</Text>
+                <Text color="#91A0AE" fontSize="sm">Pagamento</Text>
                 <Text color="#F4F7FA" fontSize="sm" fontWeight="semibold">
-                  {paymentMethod === "pix" ? "Pix" : "Cartão de crédito"}
+                  {packageId?.endsWith("_pix") ? "Pix" : packageId ? "Cartão de crédito" : "—"}
                 </Text>
               </Flex>
 
@@ -206,11 +202,11 @@ export const FederationCheckoutLayout = ({
 
               <Flex mt={5} pt={4} align="flex-end" justify="space-between" borderTop="1px solid rgba(255,255,255,0.1)" gap={3}>
                 <Box>
-                  <Text color="#A8B4C1" fontSize="sm">Valor total da contratação</Text>
-                  <Text color="#8291A1" fontSize="xs">{planPrice.cycle}</Text>
+                  <Text color="#A8B4C1" fontSize="sm">Valor de teste</Text>
+                  <Text color="#8291A1" fontSize="xs">Definido para homologação</Text>
                 </Box>
                 <Text color="#FEE460" fontSize="2xl" fontWeight="900" whiteSpace="nowrap">
-                  {formatPrice(priceFor(billingPeriod, paymentMethod))}
+                  {packageConfig ? formatPrice(packageConfig.amountCents) : "Indisponível"}
                 </Text>
               </Flex>
 

@@ -18,7 +18,6 @@ import CadastroGamer from "./pages/cadastrogamer/index";
 import FederationSignupPage from "./pages/FederationCheckout/FederationSignupPage";
 import FederationPaymentPage from "./pages/FederationCheckout/FederationPaymentPage";
 import FederationConfirmationPage from "./pages/FederationCheckout/FederationConfirmationPage";
-import FederationDemoDashboard from "./pages/FederationCheckout/FederationDemoDashboard";
 import DashboardFederacao from "./pages/dashboardFederacao";
 import LiveMatchPage from "./pages/LiveMatchPage/LiveMatchPage";
 import UserList from "./pages/ListaUser/ListaUser";
@@ -102,7 +101,7 @@ export const AppRoutes = () => {
       <Route path="cadastro-federacao" element={<FederationSignupPage />} />
       <Route path="cadastro-federacao/pagamento" element={<FederationPaymentPage />} />
       <Route path="cadastro-federacao/confirmacao" element={<FederationConfirmationPage />} />
-      <Route path="dashboard-federacao-demo" element={<FederationDemoDashboard />} />
+      <Route path="federation-registration/payment" element={<FederationPaymentPage />} />
       <Route
         path="dashboard-federacao"
         element={

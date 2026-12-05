@@ -13,70 +13,73 @@ import {
 } from "@chakra-ui/react";
 import { CheckCircleIcon, TimeIcon } from "@chakra-ui/icons";
 import { useEffect, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import {
-  demoStatusDetails,
-  FederationDemoOrder,
-  federationDemoService,
-  federationPlan,
-  formatPrice,
-  priceFor,
-  subscriptionRates,
-} from "../../services/federationDemoService";
+  FederationRegistrationStatus,
+  federationPaymentService,
+} from "../../services/federationPaymentService";
 import { FederationCheckoutLayout } from "./FederationCheckoutLayout";
 
 const FederationConfirmationPage = () => {
-  const location = useLocation();
   const navigate = useNavigate();
-  const requestedOrderId = new URLSearchParams(location.search).get("order");
-  const [order, setOrder] = useState<FederationDemoOrder | null>(() =>
-    federationDemoService.getCurrentOrder()
-  );
+  const [registration] = useState(() => federationPaymentService.getSavedRegistration());
+  const [status, setStatus] = useState<FederationRegistrationStatus | null>(null);
+  const [error, setError] = useState("");
   const [isChecking, setIsChecking] = useState(true);
+  const active = status?.status === "ACTIVE" && status.activated === true;
 
   useEffect(() => {
+    if (!registration) {
+      setIsChecking(false);
+      return undefined;
+    }
+
+    const controller = new AbortController();
     let cancelled = false;
-    const current = federationDemoService.getCurrentOrder();
-    if (!current || (requestedOrderId && current.id !== requestedOrderId)) {
-      navigate("/cadastro-federacao", { replace: true });
-      return () => { cancelled = true; };
-    }
-    if (current.status !== "pagamento_confirmado" && current.status !== "federacao_ativa") {
-      navigate(`/cadastro-federacao/pagamento?order=${encodeURIComponent(current.id)}`, { replace: true });
-      return () => { cancelled = true; };
-    }
+    setIsChecking(true);
+    federationPaymentService.getRegistrationStatus(registration.registrationId, controller.signal)
+      .then((result) => {
+        if (!cancelled) setStatus(result);
+      })
+      .catch((requestError: unknown) => {
+        if (controller.signal.aborted) return;
+        if (!cancelled) {
+          setError(
+            requestError instanceof Error
+              ? requestError.message
+              : "Não foi possível consultar a ativação da federação."
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setIsChecking(false);
+      });
 
-    setOrder(current);
-    if (current.status === "federacao_ativa") {
-      setIsChecking(false);
-      return () => { cancelled = true; };
-    }
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [registration]);
 
-    void federationDemoService.pollOrderStatus(current.id).then((updated) => {
-      if (cancelled) return;
-      if (updated) setOrder(updated);
-      setIsChecking(false);
-    });
-    return () => { cancelled = true; };
-  }, [navigate, requestedOrderId]);
+  const statusLabel = isChecking
+    ? "Consultando status"
+    : active
+      ? "Federação ativa"
+      : status?.status === "PENDING_PAYMENT"
+        ? "Aguardando pagamento"
+        : status?.status === "ACTIVE"
+          ? "Aguardando ativação"
+          : status?.status?.replace(/_/g, " ") ?? "Status indisponível";
 
-  if (!order) {
-    return (
-      <Box minH="100vh" bg="#07111D" color="white" display="grid" placeItems="center" px={6}>
-        <VStack spacing={4}><Spinner color="#EAC53E" size="lg" /><Text color="#C5D0DA">Consultando seu pedido...</Text></VStack>
-      </Box>
-    );
-  }
-
-  const active = order.status === "federacao_ativa" && !isChecking;
-  const status = demoStatusDetails[order.status];
-  const planPrice = subscriptionRates[order.billingPeriod];
+  const goToLogin = () => {
+    federationPaymentService.clearSavedRegistration();
+    navigate("/login");
+  };
 
   return (
     <FederationCheckoutLayout
       step={3}
-      billingPeriod={order.billingPeriod}
-      paymentMethod={order.paymentMethod}
+      packageId={registration?.packageId ?? null}
     >
       <VStack align="stretch" spacing={6}>
         <Box>
@@ -84,73 +87,94 @@ const FederationConfirmationPage = () => {
             Etapa 3 de 3
           </Text>
           <Heading as="h1" mt={2} fontSize={{ base: "2xl", md: "3xl" }} letterSpacing="-0.025em">
-            {active ? "Federação ativa" : "Acompanhamento do pedido"}
+            {active ? "Federação ativa" : "Confirmação de ativação"}
           </Heading>
           <Text mt={2} color="#A8B4C1" fontSize="sm" lineHeight="1.65">
-            Seu cadastro foi recebido. Assim que o pagamento for confirmado, sua federação será ativada e você poderá acessar a plataforma.
+            A ativação é confirmada somente após a resposta do backend indicar status ACTIVE e activated true.
           </Text>
         </Box>
 
-        <Alert status={active ? "success" : "info"} alignItems="flex-start" bg={active ? "rgba(56,161,105,0.12)" : "rgba(8,120,194,0.12)"} border="1px solid" borderColor={active ? "rgba(56,161,105,0.38)" : "rgba(8,120,194,0.35)"} borderRadius="xl" color="white">
-          <AlertIcon mt={1} />
-          <Box>
-            <Text fontWeight="bold">{active ? "Acesso demonstrativo liberado" : "Pagamento confirmado"}</Text>
-            <Text mt={1} color="#B9C8D6" fontSize="sm">
-              {active ? "Sua federação está ativa neste ambiente demonstrativo." : "Estamos consultando o status e preparando a liberação demonstrativa do acesso."}
-            </Text>
-          </Box>
-        </Alert>
+        {error && (
+          <Alert status="error" borderRadius="xl">
+            <AlertIcon />
+            <Text fontSize="sm">{error}</Text>
+          </Alert>
+        )}
 
-        <Box p={{ base: 5, sm: 6 }} bg="rgba(7,17,29,0.48)" border="1px solid rgba(255,255,255,0.1)" borderRadius="xl">
-          <Flex align="center" justify="space-between" gap={4} wrap="wrap">
-            <HStack spacing={3}>
-              <Box color={active ? "#68D391" : "#FEE460"}>
-                {active ? <CheckCircleIcon boxSize={5} /> : <TimeIcon boxSize={5} />}
-              </Box>
+        {!registration ? (
+          <Alert status="warning" borderRadius="xl">
+            <AlertIcon />
+            <Text fontSize="sm">Não encontramos um cadastro para confirmar neste navegador.</Text>
+          </Alert>
+        ) : (
+          <>
+            <Alert status={active ? "success" : "info"} alignItems="flex-start" bg={active ? "rgba(56,161,105,0.12)" : "rgba(8,120,194,0.12)"} border="1px solid" borderColor={active ? "rgba(56,161,105,0.38)" : "rgba(8,120,194,0.35)"} borderRadius="xl" color="white">
+              <AlertIcon mt={1} />
               <Box>
-                <Text color="#91A0AE" fontSize="xs" fontWeight="bold" letterSpacing="0.1em" textTransform="uppercase">Status do pagamento</Text>
-                <Text mt={1} color="white" fontWeight="bold">{status.label}</Text>
+                <Text fontWeight="bold">{active ? "Ativação confirmada" : "Ativação ainda não confirmada"}</Text>
+                <Text mt={1} color="#B9C8D6" fontSize="sm">
+                  {active
+                    ? "A federação está ativa no backend. Você já pode entrar na plataforma."
+                    : "O backend ainda não confirmou a ativação. Continue acompanhando o status do pagamento."}
+                </Text>
               </Box>
-            </HStack>
-            <Badge colorScheme={status.color} px={3} py={1.5} borderRadius="full">{status.label}</Badge>
-          </Flex>
-          <Text mt={4} color="#A8B4C1" fontSize="sm">{status.description}</Text>
-          {isChecking && (
-            <HStack mt={5} spacing={3} color="#C5D0DA" aria-live="polite">
-              <Spinner size="sm" color="#EAC53E" />
-              <Text fontSize="sm">Consultando o status do pedido...</Text>
-            </HStack>
-          )}
-        </Box>
+            </Alert>
 
-        <Box p={{ base: 5, sm: 6 }} bg="rgba(15,36,56,0.62)" border="1px solid rgba(255,255,255,0.1)" borderRadius="xl">
-          <Heading as="h2" fontSize="md" color="white">Resumo do pedido</Heading>
-          <VStack mt={4} align="stretch" spacing={3}>
-            <Flex justify="space-between" gap={4}><Text color="#91A0AE" fontSize="sm">Federação</Text><Text textAlign="right" color="white" fontSize="sm" fontWeight="semibold">{order.federationName} ({order.acronym})</Text></Flex>
-            <Flex justify="space-between" gap={4}><Text color="#91A0AE" fontSize="sm">Administrador</Text><Text textAlign="right" color="white" fontSize="sm" fontWeight="semibold">{order.administratorName}</Text></Flex>
-            <Flex justify="space-between" gap={4}><Text color="#91A0AE" fontSize="sm">Pacote contratado</Text><Text textAlign="right" color="white" fontSize="sm" fontWeight="semibold">{federationPlan.name} · {planPrice.label}</Text></Flex>
-            <Flex justify="space-between" gap={4}><Text color="#91A0AE" fontSize="sm">Código demonstrativo</Text><Text textAlign="right" color="white" fontSize="sm" fontWeight="semibold">{order.id}</Text></Flex>
-            <Flex justify="space-between" align="baseline" gap={4} pt={3} borderTop="1px solid rgba(255,255,255,0.1)"><Text color="#C5D0DA" fontSize="sm" fontWeight="bold">Valor da contratação</Text><Text textAlign="right" color="#FEE460" fontSize="xl" fontWeight="900">{formatPrice(priceFor(order.billingPeriod, order.paymentMethod))}</Text></Flex>
-          </VStack>
-        </Box>
+            <Box p={{ base: 4, sm: 5 }} bg="rgba(7,17,29,0.48)" border="1px solid rgba(255,255,255,0.1)" borderRadius="xl">
+              <Flex align="center" justify="space-between" gap={4} wrap="wrap">
+                <HStack spacing={3}>
+                  <Box color={active ? "#68D391" : "#FEE460"}>
+                    {active ? <CheckCircleIcon boxSize={5} /> : <TimeIcon boxSize={5} />}
+                  </Box>
+                  <Box>
+                    <Text color="#91A0AE" fontSize="xs" fontWeight="bold" letterSpacing="0.1em" textTransform="uppercase">Status do backend</Text>
+                    <Text mt={1} color="white" fontWeight="bold">{statusLabel}</Text>
+                  </Box>
+                </HStack>
+                <Badge colorScheme={active ? "green" : "blue"} px={3} py={1.5} borderRadius="full">{statusLabel}</Badge>
+              </Flex>
+              {isChecking && (
+                <HStack mt={4} spacing={3} color="#C5D0DA" aria-live="polite">
+                  <Spinner size="sm" color="#EAC53E" />
+                  <Text fontSize="sm">Consultando o status do cadastro...</Text>
+                </HStack>
+              )}
+            </Box>
+
+            <Box p={{ base: 4, sm: 5 }} bg="rgba(7,17,29,0.48)" border="1px solid rgba(255,255,255,0.1)" borderRadius="xl">
+              <Heading as="h2" fontSize="md" color="white">Identificadores do cadastro</Heading>
+              <VStack mt={4} align="stretch" spacing={3}>
+                <Flex justify="space-between" gap={4}><Text color="#91A0AE" fontSize="sm">Cadastro</Text><Text textAlign="right" color="white" fontSize="sm" fontWeight="semibold">{registration.registrationId}</Text></Flex>
+                <Flex justify="space-between" gap={4}><Text color="#91A0AE" fontSize="sm">Preferência</Text><Text textAlign="right" color="white" fontSize="sm" fontWeight="semibold">{registration.preferenceId}</Text></Flex>
+              </VStack>
+            </Box>
+          </>
+        )}
 
         {active ? (
           <Button
             type="button"
             minH="3.25rem"
-            onClick={() => navigate("/dashboard-federacao-demo")}
+            onClick={goToLogin}
             color="#07111D"
             bg="#EAC53E"
             borderRadius="xl"
             fontWeight="800"
             _hover={{ bg: "#FEE460", transform: "translateY(-1px)" }}
           >
-            Acessar dashboard
+            Ir para o login
           </Button>
         ) : (
-          <Text color="#718096" fontSize="xs" textAlign="center">
-            Pedido {order.id} · {formatPrice(priceFor(order.billingPeriod, order.paymentMethod))}
-          </Text>
+          <Button
+            type="button"
+            alignSelf="flex-start"
+            variant="ghost"
+            color="#C5D0DC"
+            onClick={() => navigate(registration ? "/federation-registration/payment" : "/cadastro-federacao")}
+            _hover={{ bg: "whiteAlpha.100", color: "white" }}
+          >
+            {registration ? "Acompanhar pagamento" : "Voltar ao cadastro"}
+          </Button>
         )}
       </VStack>
     </FederationCheckoutLayout>
