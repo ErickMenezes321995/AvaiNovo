@@ -37,6 +37,7 @@ import { api, isAxiosError } from "../../API";
 import { useAuth } from "../../Context/AuthContext";
 import SidebarGamer from "../../components/Sidebar/sidebarGamer";
 import FederationNameChip from "../../components/FederationNameChip";
+import { toUiTournamentStatus } from "../../utils/tournamentStatus";
 
 type EntityId = number | string;
 
@@ -715,7 +716,7 @@ const DashboardGamer = () => {
                             px={2.5}
                             py={1}
                           >
-                            {tournament.status || "Status não informado"}
+                            {toUiTournamentStatus(tournament.status) || "Status não informado"}
                           </Badge>
                           <Text color="#91A0AE" fontSize="xs">
                             {getRegistrationLabel(registration.approved)}
