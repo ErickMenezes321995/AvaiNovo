@@ -52,8 +52,8 @@ interface FederationMenuItem {
 
 const mainMenu: FederationMenuItem[] = [
   { icon: FiHome, label: "Visão geral", to: "/dashboard-federacao" },
-  { icon: FiAward, label: "Campeonatos" },
-  { icon: FiClipboard, label: "Inscrições" },
+  { icon: FiAward, label: "Torneios", to: "/dashboard-federacao/torneios" },
+  { icon: FiClipboard, label: "Inscrições", to: "/dashboard-federacao/inscricoes" },
   { icon: FiUsers, label: "Times e jogadores" },
   { icon: FiActivity, label: "Partidas e rodadas" },
 ];

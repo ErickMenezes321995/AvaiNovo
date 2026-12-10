@@ -61,7 +61,7 @@ const normalizeStatus = (status = "") =>
 
 export const getTournamentCategory = (status: string): "ativos" | "andamento" | null => {
   const normalized = normalizeStatus(status);
-  if (["ativo", "ativa", "active"].includes(normalized)) return "ativos";
+  if (["ativo", "ativa", "active", "open"].includes(normalized)) return "ativos";
   if (["em andamento", "andamento", "in progress"].includes(normalized)) return "andamento";
   return null;
 };

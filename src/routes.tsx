@@ -18,7 +18,9 @@ import CadastroGamer from "./pages/cadastrogamer/index";
 import FederationSignupPage from "./pages/FederationCheckout/FederationSignupPage";
 import FederationPaymentPage from "./pages/FederationCheckout/FederationPaymentPage";
 import FederationConfirmationPage from "./pages/FederationCheckout/FederationConfirmationPage";
-import DashboardFederacao from "./pages/dashboardFederacao";
+import DashboardFederacao from "./pages/DashFederacao/dashboardFederacao";
+import TorneiosFederacao from "./pages/DashFederacao/TorneiosFederacao";
+import InscricoesFederacao from "./pages/DashFederacao/InscricoesFederacao";
 import LiveMatchPage from "./pages/LiveMatchPage/LiveMatchPage";
 import UserList from "./pages/ListaUser/ListaUser";
 import GamerList from "./pages/ListaGamer/index";
@@ -107,6 +109,26 @@ export const AppRoutes = () => {
         element={
           <PrivateRoute>
             <DashboardFederacao />
+          </PrivateRoute>
+        }
+      />
+      <Route
+        path="dashboard-federacao/torneios"
+        element={
+          <PrivateRoute>
+            <RequireRole allowedRoles={["admin"]}>
+              <TorneiosFederacao />
+            </RequireRole>
+          </PrivateRoute>
+        }
+      />
+      <Route
+        path="dashboard-federacao/inscricoes"
+        element={
+          <PrivateRoute>
+            <RequireRole allowedRoles={["admin"]}>
+              <InscricoesFederacao />
+            </RequireRole>
           </PrivateRoute>
         }
       />

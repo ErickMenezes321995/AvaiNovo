@@ -37,6 +37,7 @@ import { useNavigate } from "react-router-dom";
 import { AddIcon, ViewIcon } from "@chakra-ui/icons";
 import Sidebar from "../../components/Sidebar/Sidebar";
 import {EditTournamentModal, AddTournamentModal, DeleteTournamentAlert } from "../../components_torneio/modalTorneio/index";
+import { toApiTournamentStatus, toUiTournamentStatus } from "../../utils/tournamentStatus";
 
 interface Tournament {
   id: number;
@@ -92,7 +93,10 @@ const TournamentsList: React.FC = () => {
           }
         }
       );
-      setTournaments(response.data);
+      setTournaments(response.data.map((tournament: Tournament) => ({
+        ...tournament,
+        status: toUiTournamentStatus(tournament.status),
+      })));
     } catch (error) {
       console.error("Erro ao buscar torneios:", error);
     } finally {
@@ -136,6 +140,7 @@ const TournamentsList: React.FC = () => {
     ...newTournament,
     start_date: formatToISODate(newTournament.start_date),
     end_date: formatToISODate(newTournament.end_date),
+    status: toApiTournamentStatus(newTournament.status),
   };
 
   try {
@@ -154,7 +159,10 @@ const TournamentsList: React.FC = () => {
       isClosable: true,
     });
 
-    setTournaments((prev) => [...prev, response.data]);
+    setTournaments((prev) => [...prev, {
+      ...response.data,
+      status: toUiTournamentStatus(response.data.status),
+    }]);
     setNewTournament({
       description: "",
       start_date: "",
@@ -198,7 +206,10 @@ const TournamentsList: React.FC = () => {
   const handleEdit = async (id: number, updatedData: Partial<Tournament>) => {
   try {
     const token = localStorage.getItem("token");
-    const response = await api.put(`/api/tournaments/${id}`, updatedData, {
+    const response = await api.put(`/api/tournaments/${id}`, {
+      ...updatedData,
+      ...(updatedData.status ? { status: toApiTournamentStatus(updatedData.status) } : {}),
+    }, {
       headers: {
         "Authorization": `Bearer ${token}`
       }
@@ -214,7 +225,10 @@ const TournamentsList: React.FC = () => {
 
     // Atualiza a lista local de torneios
     setTournaments((prev) =>
-      prev.map((t) => (t.id === id ? response.data : t))
+      prev.map((t) => (t.id === id ? {
+        ...response.data,
+        status: toUiTournamentStatus(response.data.status),
+      } : t))
     );
 
     onEditClose(); // fecha modal de edição

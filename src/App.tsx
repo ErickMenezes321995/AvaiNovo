@@ -27,6 +27,8 @@ function App() {
     "/cadastro-federacao/confirmacao",
     "/federation-registration/payment",
     "/dashboard-federacao",
+      "/dashboard-federacao/torneios",
+    "/dashboard-federacao/inscricoes",
     "/login",
     "/dashboard-gamer",
     "/torneios-gamer",
