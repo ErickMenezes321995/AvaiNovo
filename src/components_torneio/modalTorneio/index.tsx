@@ -19,6 +19,7 @@ import {
   AlertDialogFooter,
   Select
 } from "@chakra-ui/react";
+import { adminGlobalModalCloseButtonProps, adminGlobalModalContentProps, adminGlobalModalFooterProps, adminGlobalModalHeaderProps } from "../../styles/adminGlobalModalStyles";
 
 // Editar Torneio
 export function EditTournamentModal({
@@ -41,11 +42,11 @@ export function EditTournamentModal({
   return (
     <Modal isOpen={isOpen} onClose={onClose} isCentered>
       <ModalOverlay />
-      <ModalContent borderRadius="lg" p={4}>
-        <ModalHeader bg="rgba(7, 111, 214, 0.7)" color="white" borderTopRadius="lg">
+      <ModalContent p={4} {...adminGlobalModalContentProps}>
+        <ModalHeader borderTopRadius="lg" {...adminGlobalModalHeaderProps}>
           Editar Torneio
         </ModalHeader>
-        <ModalCloseButton color="white" />
+        <ModalCloseButton {...adminGlobalModalCloseButtonProps} />
         <ModalBody mt={4}>
           {[
             { name: "description", type: "text" },
@@ -95,8 +96,8 @@ export function EditTournamentModal({
           </FormControl>
         </ModalBody>
 
-        <ModalFooter gap={3}>
-          <Button colorScheme="yellow" onClick={handleSave}>
+        <ModalFooter gap={3} {...adminGlobalModalFooterProps}>
+          <Button bg="#EAC53E" color="#07111D" _hover={{ bg: "#F2D35D" }} onClick={handleSave}>
             Salvar
           </Button>
           <Button colorScheme="red" onClick={onDeleteAlertOpen}>
@@ -125,11 +126,11 @@ export function AddTournamentModal({
   return (
     <Modal isOpen={isOpen} onClose={onClose} isCentered>
       <ModalOverlay />
-      <ModalContent borderRadius="lg" p={4}>
-        <ModalHeader bg="rgba(7, 111, 214, 0.7)" color="white" borderTopRadius="lg">
+      <ModalContent p={4} {...adminGlobalModalContentProps}>
+        <ModalHeader borderTopRadius="lg" {...adminGlobalModalHeaderProps}>
           Adicionar Torneio
         </ModalHeader>
-        <ModalCloseButton color="white" />
+        <ModalCloseButton {...adminGlobalModalCloseButtonProps} />
         <ModalBody mt={4}>
           {[
             { name: "description", type: "text" },
@@ -175,8 +176,8 @@ export function AddTournamentModal({
           </FormControl>
         </ModalBody>
 
-        <ModalFooter>
-          <Button colorScheme="yellow" onClick={handleAddSave}>
+        <ModalFooter {...adminGlobalModalFooterProps}>
+          <Button bg="#EAC53E" color="#07111D" _hover={{ bg: "#F2D35D" }} onClick={handleAddSave}>
             Adicionar
           </Button>
         </ModalFooter>
@@ -200,15 +201,15 @@ export function DeleteTournamentAlert({
   return (
     <AlertDialog isOpen={isOpen} leastDestructiveRef={cancelRef} onClose={onClose} isCentered>
       <AlertDialogOverlay>
-        <AlertDialogContent>
-          <AlertDialogHeader fontSize="lg" fontWeight="bold">
+        <AlertDialogContent {...adminGlobalModalContentProps}>
+          <AlertDialogHeader fontSize="lg" fontWeight="bold" {...adminGlobalModalHeaderProps}>
             Confirmar Exclusão
           </AlertDialogHeader>
           <AlertDialogBody>
             Tem certeza que deseja excluir este Torneio? Essa ação não pode ser desfeita.
           </AlertDialogBody>
-          <AlertDialogFooter>
-            <Button colorScheme="yellow" ref={cancelRef} onClick={onClose}>
+          <AlertDialogFooter {...adminGlobalModalFooterProps}>
+            <Button variant="outline" color="#EAC53E" borderColor="#EAC53E" _hover={{ bg: "rgba(234, 197, 62, 0.1)" }} ref={cancelRef} onClick={onClose}>
               Cancelar
             </Button>
             <Button

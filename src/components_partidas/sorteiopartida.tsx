@@ -22,6 +22,7 @@ import {
   AlertIcon,
   useToast,
 } from "@chakra-ui/react";
+import { adminGlobalModalCloseButtonProps, adminGlobalModalContentProps, adminGlobalModalFooterProps, adminGlobalModalHeaderProps } from "../styles/adminGlobalModalStyles";
 import { api } from '../API';
 
 interface Match {
@@ -431,20 +432,18 @@ const SorteioPartida: React.FC<SorteioPartidaProps > = ({
   return (
     <Modal isOpen={isOpen} onClose={handleClose} isCentered size="lg">
       <ModalOverlay />
-      <ModalContent bg="white" color="blue.900" borderRadius="2xl" p={4} boxShadow="xl">
+      <ModalContent p={4} {...adminGlobalModalContentProps}>
         <ModalHeader
           fontSize="2xl"
           fontWeight="bold"
           textAlign="center"
-          color="white"
-          bg="blue"
-          borderBottom="1px solid #E2E8F0"
           pb={3}
           borderRadius="20px 20px 0 0"
+          {...adminGlobalModalHeaderProps}
         >
           Sorteio de Partidas
         </ModalHeader>
-        <ModalCloseButton color="blue.700" />
+        <ModalCloseButton {...adminGlobalModalCloseButtonProps} />
         <ModalBody>
           <VStack spacing={5} pt={2}>
             <FormControl>
@@ -509,7 +508,9 @@ const SorteioPartida: React.FC<SorteioPartidaProps > = ({
             </FormControl>
 
             <Button
-              colorScheme="green"
+              bg="#EAC53E"
+              color="#07111D"
+              _hover={{ bg: "#F2D35D" }}
               onClick={handleDrawMatches}
               isLoading={isDrawing}
               loadingText="Sorteando..."
@@ -524,8 +525,8 @@ const SorteioPartida: React.FC<SorteioPartidaProps > = ({
                   Jogos Sorteados ({drawnMatches.length})
                 </Text>
                 
-                <Alert status="info" mb={4} borderRadius="md">
-                  <AlertIcon />
+                <Alert status="info" mb={4} borderRadius="md" bg="#102B40" color="#B8C5D1" border="1px solid rgba(234, 197, 62, 0.2)">
+                  <AlertIcon color="#EAC53E" />
                   Todos os jogos serão criados com: Placar 0x0 | Status: AGENDADO
                 </Alert>
 
@@ -535,9 +536,9 @@ const SorteioPartida: React.FC<SorteioPartidaProps > = ({
                       key={index}
                       p={3}
                       border="1px solid"
-                      borderColor="gray.200"
+                      borderColor="rgba(148, 163, 179, 0.24)"
                       borderRadius="md"
-                      bg="gray.50"
+                      bg="#102B40"
                     >
                       <Text textAlign="center" fontWeight="medium" mb={2}>
                         Jogo {index + 1}
@@ -553,7 +554,9 @@ const SorteioPartida: React.FC<SorteioPartidaProps > = ({
                       </HStack>
                       <Button
                         size="sm"
-                        colorScheme="blue"
+                        bg="#EAC53E"
+                        color="#07111D"
+                        _hover={{ bg: "#F2D35D" }}
                         mt={2}
                         width="100%"
                         onClick={() => handleCreateSingleMatch(match)}
@@ -566,7 +569,9 @@ const SorteioPartida: React.FC<SorteioPartidaProps > = ({
                 </SimpleGrid>
 
                 <Button
-                  colorScheme="purple"
+                  bg="#EAC53E"
+                  color="#07111D"
+                  _hover={{ bg: "#F2D35D" }}
                   onClick={handleCreateAllMatches}
                   isLoading={loading}
                   loadingText="Criando..."
@@ -579,8 +584,8 @@ const SorteioPartida: React.FC<SorteioPartidaProps > = ({
             )}
           </VStack>
         </ModalBody>
-        <ModalFooter>
-          <Button variant="outline" mr={3} onClick={handleClose} color="blue.700" borderColor="blue.500">
+        <ModalFooter {...adminGlobalModalFooterProps}>
+          <Button variant="outline" mr={3} onClick={handleClose} color="#EAC53E" borderColor="#EAC53E" _hover={{ bg: "rgba(234, 197, 62, 0.1)" }}>
             Fechar
           </Button>
         </ModalFooter>

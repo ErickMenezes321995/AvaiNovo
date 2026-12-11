@@ -17,6 +17,7 @@ import {
   Textarea,
 } from "@chakra-ui/react";
 import { api } from '../API';
+import { adminGlobalModalCloseButtonProps, adminGlobalModalContentProps, adminGlobalModalFooterProps, adminGlobalModalHeaderProps } from "../styles/adminGlobalModalStyles";
 
 interface Match {
   id: number;
@@ -161,21 +162,19 @@ const EditarPartida: React.FC<EditarPartidaProps> = ({
   return (
     <Modal isOpen={isOpen} onClose={onClose} isCentered size="md">
       <ModalOverlay />
-      <ModalContent bg="white" color="blue.900" borderRadius="2xl" p={4} boxShadow="xl">
+      <ModalContent p={4} {...adminGlobalModalContentProps}>
         <ModalHeader
           fontSize="2xl"
           fontWeight="bold"
           textAlign="center"
-          color="white"
-          bg="blue"
-          borderBottom="1px solid #E2E8F0"
           pb={3}
           borderRadius="20px 20px 0 0"
+          {...adminGlobalModalHeaderProps}
         >
           Editar Partida {formData.id}
         </ModalHeader>
 
-        <ModalCloseButton color="blue.700" />
+        <ModalCloseButton {...adminGlobalModalCloseButtonProps} />
 
         <ModalBody>
           <VStack spacing={5} pt={2}>
@@ -297,8 +296,8 @@ const EditarPartida: React.FC<EditarPartidaProps> = ({
           </VStack>
         </ModalBody>
 
-        <ModalFooter mt={4}>
-          <Button onClick={onClose} mr={3} variant="outline" color="blue.700" borderColor="blue.500">
+        <ModalFooter mt={4} {...adminGlobalModalFooterProps}>
+          <Button onClick={onClose} mr={3} variant="outline" color="#EAC53E" borderColor="#EAC53E" _hover={{ bg: "rgba(234, 197, 62, 0.1)" }}>
             Cancelar
           </Button>
           <Button
@@ -310,7 +309,7 @@ const EditarPartida: React.FC<EditarPartidaProps> = ({
           >
             Excluir
           </Button>
-          <Button colorScheme="blue" onClick={handleSave} isLoading={loading} px={8}>
+          <Button bg="#EAC53E" color="#07111D" _hover={{ bg: "#F2D35D" }} onClick={handleSave} isLoading={loading} px={8}>
             Salvar
           </Button>
         </ModalFooter>

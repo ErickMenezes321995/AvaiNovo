@@ -16,6 +16,7 @@ import {
   GridItem,
   Select,
 } from "@chakra-ui/react";
+import { adminGlobalModalCloseButtonProps, adminGlobalModalContentProps, adminGlobalModalFooterProps, adminGlobalModalHeaderProps } from "../../styles/adminGlobalModalStyles";
 
 
   interface Player {
@@ -128,25 +129,22 @@ export function AddPlayerModal({
   return (
     <Modal isOpen={isOpen} onClose={handleClose} size="xl">
       <ModalOverlay />
-      <ModalContent p={0} borderRadius="4px" border="1px solid #a3bde3" boxShadow="0 2px 8px rgba(0,0,0,0.15)">
+      <ModalContent p={0} {...adminGlobalModalContentProps}>
         <ModalHeader
-          bg="rgba(7, 111, 214, 0.7)"
-          borderBottom="1px solid #a3bde3"
           py={2}
           px={3}
           fontSize="15px"
           fontWeight="600"
-          color="white"
           fontFamily="Arial, sans-serif"
+          {...adminGlobalModalHeaderProps}
         >
           Adicionar Jogador
         </ModalHeader>
         
         <ModalCloseButton
-          color="#666666"
-          _hover={{ color: "#15457b", bg: "#c5d5e6" }}
           borderRadius="3px"
           size="sm"
+          {...adminGlobalModalCloseButtonProps}
           mt={1}
           mr={1}
           onClick={handleClose}
@@ -265,11 +263,10 @@ export function AddPlayerModal({
         </ModalBody>
 
         <ModalFooter
-          bg="rgba(7, 111, 214, 0.7)"
-          borderTop="1px solid #e0e0e0"
           py={3}
           px={4}
           borderRadius="0 0 4px 4px"
+          {...adminGlobalModalFooterProps}
         >
           <Button
             bg="#f0f0f0"

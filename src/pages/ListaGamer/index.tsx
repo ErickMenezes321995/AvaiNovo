@@ -9,7 +9,6 @@ import {
   Th,
   Td,
   Flex,
-  useColorModeValue,
   Text,
   Box,
   Spinner,
@@ -67,12 +66,12 @@ import Sidebar from "../../components/Sidebar/Sidebar";
     team_id: null,
     });
 
-    const bg = useColorModeValue("#003366", "#001f4d");
-    const tableBg = useColorModeValue("#0055a4", "#003366");
+    const bg = "radial-gradient(ellipse at 75% 0%, rgba(17, 40, 59, 0.56), transparent 42%), #07111D";
+    const tableBg = "linear-gradient(145deg, rgba(17, 40, 59, 0.72), rgba(9, 25, 40, 0.92))";
     const accent = "#FFFFFF";
-    const buttonBg = "#FFD700";
-    const buttonHover = "#e6c200";
-    const borderColor = "#FFFFFF";
+    const buttonBg = "#EAC53E";
+    const buttonHover = "#F5D75E";
+    const borderColor = "rgba(148, 163, 179, 0.2)";
 
      
         useEffect(() => {
@@ -322,13 +321,13 @@ import Sidebar from "../../components/Sidebar/Sidebar";
           textTransform="uppercase"
           textShadow="2px 2px 4px rgba(0, 0, 0, 0.4)"
         >
-          Avaí Sports
+          Real Deal Arena E-Sports
         </Heading>
 
         <Button
           leftIcon={<AddIcon />}
           bg={buttonBg}
-          color="#003d99"
+          color="#07111D"
           _hover={{ bg: buttonHover }}
           size="md"
           fontWeight="bold"
@@ -345,7 +344,7 @@ import Sidebar from "../../components/Sidebar/Sidebar";
         overflow="hidden"
         bg={tableBg}
         borderColor={borderColor}
-        boxShadow={`0 0 20px ${accent}55`}
+        boxShadow="0 14px 36px rgba(0, 0, 0, 0.24)"
       >
         <Box overflowX="auto">
           {loading ? (
@@ -354,7 +353,7 @@ import Sidebar from "../../components/Sidebar/Sidebar";
             </Flex>
           ) : (
             <Table variant="simple" size="md" minWidth="800px">
-              <Thead bg={accent + "22"} borderBottom={`2px solid ${accent}`}>
+              <Thead bg="rgba(234, 197, 62, 0.08)" borderBottom="1px solid rgba(234, 197, 62, 0.3)">
                 <Tr>
                   <Th color={accent}>ID</Th>
                  <Th color={accent}>Apelido</Th>
@@ -370,8 +369,8 @@ import Sidebar from "../../components/Sidebar/Sidebar";
                 {players.map((player, idx) => (
                   <Tr
                     key={player.id}
-                    _hover={{ bg: accent + "22", cursor: "pointer" }}
-                    bg={idx % 2 === 0 ? "#004080" : "transparent"}
+                    _hover={{ bg: "rgba(234, 197, 62, 0.07)", cursor: "pointer" }}
+                    bg={idx % 2 === 0 ? "rgba(16, 43, 64, 0.62)" : "transparent"}
                     transition="background-color 0.3s"
                   >
                     <Td>{player.id}</Td>
@@ -390,9 +389,9 @@ import Sidebar from "../../components/Sidebar/Sidebar";
                     <Td>
                       <Button
                         size="sm"
-                        bg="#FFD700"
-                        color="#003d99"
-                        _hover={{ bg: "#e6c200" }}
+                        bg="#EAC53E"
+                        color="#07111D"
+                        _hover={{ bg: "#F5D75E" }}
                         onClick={() => {
                           setSelectedPlayer(player);
                          onEditOpen();
@@ -410,7 +409,7 @@ import Sidebar from "../../components/Sidebar/Sidebar";
       </Box>
 
       <Text mt={4} fontSize="sm" color={accent + "cc"} textAlign="center">
-        &copy; 2025 Campeonato Avaí Sports. Todos os direitos reservados.
+        &copy; 2025 Real Deal Arena E-Sports. Todos os direitos reservados.
       </Text>
 
        <AddPlayerModal

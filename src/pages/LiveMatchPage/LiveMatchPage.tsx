@@ -21,9 +21,9 @@ import { FaFutbol, FaRegIdCard, FaFlag } from "react-icons/fa";
 import { GiSoccerBall, GiWhistle } from "react-icons/gi";
 import Sidebar from "../../components/Sidebar/Sidebar";
 
-// Avaí SC theme colors
-const avaiColors = {
-  primary: "#0066CC", // Avaí blue
+// Real Deal Arena visual theme
+const brandColors = {
+  primary: "#0066CC",
   secondary: "#FFFFFF", // White
   accent: "#FFD700",   // Gold for highlights
   darkBlue: "#004A99"  // Darker blue for gradients
@@ -66,10 +66,10 @@ type Match = {
   competition: string;
 };
 
-// Mock data with Avaí as team1
+// Mock match data
 const mockData = {
   match: {
-    team1: "Avaí",
+    team1: "Time Azul",
     team2: "Figueirense",
     score1: 2,
     score2: 1,
@@ -98,7 +98,7 @@ const mockData = {
 };
 
 const teamLogos: Record<string, string> = {
-  Avaí: "https://logodetimes.com/times/avai/logo-avai-256.png",
+  "Time Azul": "https://via.placeholder.com/70?text=AZUL",
   Figueirense: "https://logodetimes.com/times/figueirense/logo-figueirense-256.png",
   "Atlético Mineiro": "https://logodetimes.com/times/atletico-mineiro/logo-atletico-mineiro-256.png",
   Grêmio: "https://logodetimes.com/times/gremio/logo-gremio-256.png"
@@ -136,8 +136,8 @@ const LiveMatchPage: React.FC = () => {
   ]);
   const [matchTime, setMatchTime] = useState<number>(67);
 
-  const bgColor = avaiColors.secondary;
-  const cardBg = avaiColors.secondary;
+  const bgColor = brandColors.secondary;
+  const cardBg = brandColors.secondary;
   const textColor = "gray.800";
   const secondaryText = "gray.600";
   const borderColor = "gray.200";
@@ -177,7 +177,7 @@ const LiveMatchPage: React.FC = () => {
               thickness="4px"
               speed="0.65s"
               emptyColor="gray.200"
-              color={avaiColors.primary}
+              color={brandColors.primary}
               size="xl"
             />
             <Text fontSize="xl" color={textColor}>
@@ -192,16 +192,16 @@ const LiveMatchPage: React.FC = () => {
   return (
     <Sidebar>
       <Box minH="100vh" bg={bgColor} color={textColor}>
-      {/* Match Header with Avaí theme */}
+      {/* Match header */}
       <Box 
-        bgGradient={`linear(to-r, ${avaiColors.darkBlue}, ${avaiColors.primary})`}
+        bgGradient={`linear(to-r, ${brandColors.darkBlue}, ${brandColors.primary})`}
         color="white"
         py={6}
         boxShadow="lg"
       >
         <Flex direction="column" align="center" maxW="1200px" mx="auto" px={4}>
           <Badge 
-            bg={avaiColors.accent}
+            bg={brandColors.accent}
             color="gray.800"
             mb={2} 
             fontSize="sm" 
@@ -221,7 +221,7 @@ const LiveMatchPage: React.FC = () => {
             maxW="800px" 
             mt={4}
           >
-            {/* Team 1 - Avaí */}
+            {/* Team 1 */}
             <Flex direction="column" align="center" flex={1}>
               <Image
                 src={getTeamLogo(team1)}
@@ -248,12 +248,12 @@ const LiveMatchPage: React.FC = () => {
                 </Text>
               </Flex>
               <Badge 
-                bg={avaiColors.primary} 
+                bg={brandColors.primary} 
                 color="white" 
                 mt={2} 
                 px={2} 
                 py={1}
-                border={`2px solid ${avaiColors.accent}`}
+                border={`2px solid ${brandColors.accent}`}
               >
                 {matchTime}'
               </Badge>
@@ -329,15 +329,15 @@ const LiveMatchPage: React.FC = () => {
             >
               <CardBody>
                 <Flex justify="space-between" align="center" mb={4}>
-                  <Text fontSize="xl" fontWeight="bold" color={avaiColors.primary}>
+                  <Text fontSize="xl" fontWeight="bold" color={brandColors.primary}>
                     Destaques da Partida
                   </Text>
                   <Badge 
-                    bg={avaiColors.primary} 
+                    bg={brandColors.primary} 
                     color="white" 
                     px={2} 
                     py={1}
-                    border={`1px solid ${avaiColors.accent}`}
+                    border={`1px solid ${brandColors.accent}`}
                   >
                     AO VIVO
                   </Badge>
@@ -352,7 +352,7 @@ const LiveMatchPage: React.FC = () => {
                       bg={event.team === "home" ? "blue.50" : "gray.100"}
                       borderRadius="md"
                       borderLeftWidth="4px"
-                      borderLeftColor={event.team === "home" ? avaiColors.primary : "gray.400"}
+                      borderLeftColor={event.team === "home" ? brandColors.primary : "gray.400"}
                     >
                       <Box mr={3}>
                         {getEventIcon(event.event)}
@@ -361,7 +361,7 @@ const LiveMatchPage: React.FC = () => {
                         {event.player} - {event.event}
                       </Text>
                       <Badge 
-                        bg={avaiColors.primary} 
+                        bg={brandColors.primary} 
                         color="white" 
                         px={2}
                       >
@@ -386,7 +386,7 @@ const LiveMatchPage: React.FC = () => {
                   fontWeight="bold" 
                   mb={6} 
                   textAlign="center"
-                  color={avaiColors.primary}
+                  color={brandColors.primary}
                 >
                   Estatísticas do Jogo
                 </Text>
@@ -394,12 +394,12 @@ const LiveMatchPage: React.FC = () => {
                 {/* Possession */}
                 <Box mb={8}>
                   <Flex justify="space-between" mb={2}>
-                    <Text fontWeight="medium" color={avaiColors.primary}>{team1}</Text>
+                    <Text fontWeight="medium" color={brandColors.primary}>{team1}</Text>
                     <Text fontWeight="medium">Posse de Bola</Text>
                     <Text fontWeight="medium">{team2}</Text>
                   </Flex>
                   <Flex align="center">
-                    <Text w="50px" textAlign="right" pr={2} fontWeight="bold" color={avaiColors.primary}>
+                    <Text w="50px" textAlign="right" pr={2} fontWeight="bold" color={brandColors.primary}>
                       {stats.possessionTeam1}%
                     </Text>
                     <Progress 
@@ -423,7 +423,7 @@ const LiveMatchPage: React.FC = () => {
                     value1={stats.shotsTeam1} 
                     value2={stats.shotsTeam2} 
                     icon={FaFutbol}
-                    teamColor={avaiColors.primary}
+                    teamColor={brandColors.primary}
                   />
                   <StatCard 
                     title="Chutes no Gol" 
@@ -431,14 +431,14 @@ const LiveMatchPage: React.FC = () => {
                     value2={Math.floor(stats.shotsTeam2 * 0.5)} 
                     icon={GiSoccerBall}
                     color="green"
-                    teamColor={avaiColors.primary}
+                    teamColor={brandColors.primary}
                   />
                   <StatCard 
                     title="Escanteios" 
                     value1={stats.cornersTeam1} 
                     value2={stats.cornersTeam2} 
                     icon={FaFutbol}
-                    teamColor={avaiColors.primary}
+                    teamColor={brandColors.primary}
                   />
                   <StatCard 
                     title="Faltas" 
@@ -446,14 +446,14 @@ const LiveMatchPage: React.FC = () => {
                     value2={stats.foulsTeam2} 
                     icon={GiWhistle}
                     color="orange"
-                    teamColor={avaiColors.primary}
+                    teamColor={brandColors.primary}
                   />
                   <StatCard 
                     title="Impedimentos" 
                     value1={stats.offsidesTeam1} 
                     value2={stats.offsidesTeam2} 
                     icon={FaFutbol}
-                    teamColor={avaiColors.primary}
+                    teamColor={brandColors.primary}
                   />
                   <StatCard 
                     title="Cartões Amarelos" 
@@ -461,7 +461,7 @@ const LiveMatchPage: React.FC = () => {
                     value2={stats.yellowCardsTeam2} 
                     icon={FaFlag}
                     color="yellow"
-                    teamColor={avaiColors.primary}
+                    teamColor={brandColors.primary}
                   />
                   <StatCard 
                     title="Cartões Vermelhos" 
@@ -469,7 +469,7 @@ const LiveMatchPage: React.FC = () => {
                     value2={stats.redCardsTeam2} 
                     icon={FaRegIdCard}
                     color="red"
-                    teamColor={avaiColors.primary}
+                    teamColor={brandColors.primary}
                   />
                 </Grid>
               </CardBody>
@@ -487,7 +487,7 @@ const LiveMatchPage: React.FC = () => {
               boxShadow="sm"
             >
               <CardBody>
-                <Text fontSize="xl" fontWeight="bold" mb={4} color={avaiColors.primary}>
+                <Text fontSize="xl" fontWeight="bold" mb={4} color={brandColors.primary}>
                   Linha do Tempo
                 </Text>
                 
@@ -499,7 +499,7 @@ const LiveMatchPage: React.FC = () => {
                     top="0" 
                     bottom="0" 
                     w="2px" 
-                    bg={avaiColors.primary}
+                    bg={brandColors.primary}
                     opacity="0.5"
                   />
                   
@@ -516,10 +516,10 @@ const LiveMatchPage: React.FC = () => {
                             w="12px" 
                             h="12px" 
                             borderRadius="full" 
-                            bg={avaiColors.primary}
-                            border={`2px solid ${avaiColors.secondary}`}
+                            bg={brandColors.primary}
+                            border={`2px solid ${brandColors.secondary}`}
                           />
-                          <Text fontWeight="bold" color={avaiColors.primary}>
+                          <Text fontWeight="bold" color={brandColors.primary}>
                             {minute}'
                           </Text>
                         </Flex>
@@ -530,7 +530,7 @@ const LiveMatchPage: React.FC = () => {
                             borderRadius="md" 
                             p={3} 
                             borderLeft="3px solid" 
-                            borderLeftColor={avaiColors.primary}
+                            borderLeftColor={brandColors.primary}
                           >
                             {events.map((event, idx) => (
                               <Flex key={idx} align="center" mb={idx < events.length - 1 ? 2 : 0}>
@@ -563,7 +563,7 @@ const LiveMatchPage: React.FC = () => {
               boxShadow="sm"
             >
               <CardBody>
-                <Text fontSize="xl" fontWeight="bold" mb={4} color={avaiColors.primary}>
+                <Text fontSize="xl" fontWeight="bold" mb={4} color={brandColors.primary}>
                   Comparação das Equipes
                 </Text>
                 
@@ -572,25 +572,25 @@ const LiveMatchPage: React.FC = () => {
                     label="Posse de Bola" 
                     value1={stats.possessionTeam1} 
                     value2={stats.possessionTeam2} 
-                    teamColor={avaiColors.primary}
+                    teamColor={brandColors.primary}
                   />
                   <ComparisonStat 
                     label="Chutes" 
                     value1={stats.shotsTeam1} 
                     value2={stats.shotsTeam2} 
-                    teamColor={avaiColors.primary}
+                    teamColor={brandColors.primary}
                   />
                   <ComparisonStat 
                     label="Chutes no Gol" 
                     value1={Math.floor(stats.shotsTeam1 * 0.6)} 
                     value2={Math.floor(stats.shotsTeam2 * 0.5)} 
-                    teamColor={avaiColors.primary}
+                    teamColor={brandColors.primary}
                   />
                   <ComparisonStat 
                     label="Faltas" 
                     value1={stats.foulsTeam1} 
                     value2={stats.foulsTeam2} 
-                    teamColor={avaiColors.primary}
+                    teamColor={brandColors.primary}
                   />
                 </Stack>
               </CardBody>

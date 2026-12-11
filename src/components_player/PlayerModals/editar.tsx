@@ -23,6 +23,7 @@ import {
   AlertDialogBody,
   AlertDialogFooter,
 } from "@chakra-ui/react";
+import { adminGlobalModalCloseButtonProps, adminGlobalModalContentProps, adminGlobalModalFooterProps, adminGlobalModalHeaderProps } from "../../styles/adminGlobalModalStyles";
 
   interface Player {
     id: string | number;
@@ -120,25 +121,22 @@ export function EditPlayerModal({
   return (
     <Modal isOpen={isOpen} onClose={handleClose} size="xl">
       <ModalOverlay />
-      <ModalContent p={0} borderRadius="4px" border="1px solid #a3bde3" boxShadow="0 2px 8px rgba(0,0,0,0.15)">
+      <ModalContent p={0} {...adminGlobalModalContentProps}>
         <ModalHeader
-          bg="rgba(7, 111, 214, 0.7)"
-          borderBottom="1px solid #a3bde3"
           py={2}
           px={3}
           fontSize="15px"
           fontWeight="600"
-          color="white"
           fontFamily="Arial, sans-serif"
+          {...adminGlobalModalHeaderProps}
         >
           Editar Jogador
         </ModalHeader>
         
         <ModalCloseButton
-          color="#666666"
-          _hover={{ color: "#15457b", bg: "#c5d5e6" }}
           borderRadius="3px"
           size="sm"
+          {...adminGlobalModalCloseButtonProps}
           mt={1}
           mr={1}
           onClick={handleClose}
@@ -283,11 +281,10 @@ export function EditPlayerModal({
         </ModalBody>
 
         <ModalFooter
-          bg="rgba(7, 111, 214, 0.7)"
-          borderTop="1px solid #e0e0e0"
           py={3}
           px={4}
           borderRadius="0 0 4px 4px"
+          {...adminGlobalModalFooterProps}
         >
           <Button
             bg="#f0f0f0"
@@ -394,20 +391,16 @@ export function DeletePlayerAlert({
     maxWidth="calc(100% - 32px)"
     margin="0"
     padding="0"
-    borderRadius="4px"
-    border="1px solid #a3bde3"
-    boxShadow="0 4px 12px rgba(0, 0, 0, 0.18)"
     overflow="hidden"
+    {...adminGlobalModalContentProps}
   >
     <AlertDialogHeader
       margin="0"
       padding="8px 12px"
-      bg="rgba(7, 111, 214, 0.7)"
-      borderBottom="1px solid #a3bde3"
       fontSize="15px"
       fontWeight="600"
-      color="white"
       fontFamily="Arial, sans-serif"
+      {...adminGlobalModalHeaderProps}
     >
       Confirmar Exclusão
     </AlertDialogHeader>

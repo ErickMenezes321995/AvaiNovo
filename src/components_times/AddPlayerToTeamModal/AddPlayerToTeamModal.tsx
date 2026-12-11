@@ -18,6 +18,7 @@ import {
 } from "@chakra-ui/react";
 import { useEffect, useState } from "react";
 import { CloseIcon, EditIcon, AddIcon } from "@chakra-ui/icons"; // Importa AddIcon
+import { adminGlobalModalCloseButtonProps, adminGlobalModalContentProps, adminGlobalModalFooterProps } from "../../styles/adminGlobalModalStyles";
 import AddPlayerToTeamModal from "../AddPlayerToTeamModal/AssignPlayerToTeamModal";
 
 interface Player {
@@ -141,16 +142,13 @@ const AssignPlayerToTeamModal: React.FC<AssignPlayerModalProps> = ({
     <Modal isOpen={isOpen} onClose={onClose} size="md" isCentered>
       <ModalOverlay bg="blackAlpha.600" backdropFilter="blur(6px)" />
       <ModalContent
-        bg="white"
-        color="black"
-        borderRadius="xl"
-        boxShadow="xl"
         p={0}
         overflow="hidden"
+        {...adminGlobalModalContentProps}
       >
-        <Box bgGradient="linear(to-r, blue.600, blue.400)" py={3} px={6}>
+        <Box bgGradient="linear(to-r, #07111D, #11283B)" py={3} px={6}>
           <Flex align="center" justify="center" gap={2}>
-            <AddIcon color="white" boxSize={4} />
+            <AddIcon color="#EAC53E" boxSize={4} />
             <Text
               fontWeight="bold"
               fontSize="lg"
@@ -164,9 +162,9 @@ const AssignPlayerToTeamModal: React.FC<AssignPlayerModalProps> = ({
         </Box>
 
         <ModalHeader
-          bg="gray.50"
+          bg="#102B40"
           borderBottom="1px solid"
-          borderColor="gray.200"
+          borderColor="rgba(234, 197, 62, 0.24)"
           py={4}
           px={6}
         >
@@ -176,8 +174,8 @@ const AssignPlayerToTeamModal: React.FC<AssignPlayerModalProps> = ({
                 boxSize="40px"
                 borderRadius="full"
                 overflow="hidden"
-                border="2px solid #3182CE"
-                bg="white"
+                border="2px solid #EAC53E"
+                bg="#07111D"
                 flexShrink={0}
               >
                 <img
@@ -187,19 +185,19 @@ const AssignPlayerToTeamModal: React.FC<AssignPlayerModalProps> = ({
                 />
               </Box>
             )}
-            <Text fontWeight="bold" fontSize="lg" color="gray.700">
+            <Text fontWeight="bold" fontSize="lg" color="#F5F7FA">
               {teamInfo?.name || "Jogadores do Time"}
             </Text>
           </Flex>
         </ModalHeader>
 
-        <ModalCloseButton top="12px" right="12px" color="gray.600" />
+        <ModalCloseButton top="12px" right="12px" {...adminGlobalModalCloseButtonProps} />
 
         <ModalBody px={6} py={4}>
           {assignedPlayers.length === 0 ? (
             <Text
               textAlign="center"
-              color="gray.500"
+              color="#B8C5D1"
               fontSize="md"
               fontStyle="italic"
               mt={4}
@@ -211,10 +209,10 @@ const AssignPlayerToTeamModal: React.FC<AssignPlayerModalProps> = ({
               maxH="300px"
               overflowY="auto"
               border="1px solid"
-              borderColor="gray.100"
+              borderColor="rgba(148, 163, 179, 0.24)"
               borderRadius="lg"
               p={3}
-              bg="gray.50"
+              bg="#07111D"
               boxShadow="sm"
             >
               <Stack spacing={3}>
@@ -223,20 +221,20 @@ const AssignPlayerToTeamModal: React.FC<AssignPlayerModalProps> = ({
                     key={player.id}
                     justify="space-between"
                     align="center"
-                    bg="white"
+                    bg="#102B40"
                     p={3}
                     borderRadius="md"
                     boxShadow="xs"
                     transition="all 0.2s"
-                    _hover={{ boxShadow: "md", bg: "gray.100" }}
+                    _hover={{ boxShadow: "md", bg: "#173851" }}
                   >
                     <Box>
-                      <Text fontWeight="medium" fontSize="md" color="gray.800">
+                      <Text fontWeight="medium" fontSize="md" color="#F5F7FA">
                         {player.nickname}
                       </Text>
                       <Text
                         fontSize="sm"
-                        color="gray.500"
+                        color="#B8C5D1"
                         fontStyle="italic"
                         mt={0.5}
                       >
@@ -249,7 +247,9 @@ const AssignPlayerToTeamModal: React.FC<AssignPlayerModalProps> = ({
                           aria-label="Editar jogador"
                           icon={<EditIcon />}
                           size="sm"
-                          colorScheme="yellow"
+                          bg="#EAC53E"
+                          color="#07111D"
+                          _hover={{ bg: "#F2D35D" }}
                           variant="ghost"
                         />
                       </Tooltip>
@@ -271,20 +271,23 @@ const AssignPlayerToTeamModal: React.FC<AssignPlayerModalProps> = ({
           )}
         </ModalBody>
 
-        <ModalFooter justifyContent="center" gap={4} py={4}>
+        <ModalFooter justifyContent="center" gap={4} py={4} {...adminGlobalModalFooterProps}>
           <Button
-            colorScheme="blue"
+            bg="#EAC53E"
+            color="#07111D"
             size="md"
             fontWeight="semibold"
             onClick={() => setIsAddModalOpen(true)}
             boxShadow="md"
-            _hover={{ bg: "blue.600" }}
+            _hover={{ bg: "#F2D35D" }}
           >
             Adicionar Jogadores
           </Button>
           <Button
             variant="outline"
-            colorScheme="gray"
+            color="#B8C5D1"
+            borderColor="rgba(148, 163, 179, 0.35)"
+            _hover={{ bg: "rgba(148, 163, 179, 0.1)" }}
             size="md"
             fontWeight="medium"
             onClick={onClose}

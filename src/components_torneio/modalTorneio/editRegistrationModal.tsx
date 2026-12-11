@@ -17,6 +17,7 @@ import {
 } from "@chakra-ui/react";
 import { FC, useEffect, useState } from "react";
 import { api } from '../../API';
+import { adminGlobalModalCloseButtonProps, adminGlobalModalContentProps, adminGlobalModalFooterProps, adminGlobalModalHeaderProps } from "../../styles/adminGlobalModalStyles";
 
 interface EditRegistrationModalProps {
   isOpen: boolean;
@@ -150,16 +151,16 @@ const handleUpdate = async () => {
   return (
     <Modal isOpen={isOpen} onClose={onClose} isCentered size="xl">
       <ModalOverlay />
-      <ModalContent bg="white" color="blue.900" borderRadius="2xl" p={4}>
+      <ModalContent p={4} {...adminGlobalModalContentProps}>
         <ModalHeader
           fontSize="2xl"
           fontWeight="bold"
           textAlign="center"
-          color="blue.700"
+          {...adminGlobalModalHeaderProps}
         >
           Editar Inscrição
         </ModalHeader>
-        <ModalCloseButton color="blue.700" />
+        <ModalCloseButton {...adminGlobalModalCloseButtonProps} />
         <ModalBody>
           <VStack spacing={5} pt={2}>
             <FormControl isRequired>
@@ -211,7 +212,9 @@ const handleUpdate = async () => {
               <Flex mt={3} justify="flex-end" gap={3}>
                 <Button
                   size="sm"
-                  colorScheme="blue"
+                  bg="#EAC53E"
+                  color="#07111D"
+                  _hover={{ bg: "#F5D75E" }}
                   onClick={handleDelete}
                   isLoading={loading}
                 >
@@ -231,13 +234,13 @@ const handleUpdate = async () => {
           )}
         </ModalBody>
 
-        <ModalFooter>
+        <ModalFooter {...adminGlobalModalFooterProps}>
           <Button 
           onClick={onClose} 
           mr={3}  
-          bg="yellow.500"
-         color="black"
-         _hover={{ bg: "yellow.600" }}>
+          bg="#102B40"
+         color="#F5F7FA"
+         _hover={{ bg: "#193A54" }}>
             Cancelar
           </Button>
          <Button 
@@ -252,11 +255,12 @@ const handleUpdate = async () => {
         </Button>
 
           <Button
-           bg="yellow.500"
+           bg="#EAC53E"
+           color="#07111D"
             onClick={handleUpdate}
             isLoading={loading}
             px={8}
-            _hover={{ bg: "yellow.600" }}
+            _hover={{ bg: "#F5D75E" }}
           >
             Salvar Alterações
           </Button>

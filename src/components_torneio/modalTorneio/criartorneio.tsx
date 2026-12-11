@@ -16,6 +16,7 @@ import {
 } from "@chakra-ui/react";
 import { FC, useEffect, useState } from "react";
 import { api } from '../../API';
+import { adminGlobalModalCloseButtonProps, adminGlobalModalContentProps, adminGlobalModalFooterProps, adminGlobalModalHeaderProps } from "../../styles/adminGlobalModalStyles";
 
 interface RegisterTeamModalProps {
   isOpen: boolean;
@@ -153,19 +154,18 @@ export const RegisterTeamModal: FC<RegisterTeamModalProps> = ({
   return (
     <Modal isOpen={isOpen} onClose={onClose} isCentered size="md">
       <ModalOverlay />
-      <ModalContent bg="white" color="blue.900" borderRadius="2xl" p={4} boxShadow="xl">
+      <ModalContent p={4} {...adminGlobalModalContentProps}>
         <ModalHeader
           fontSize="2xl"
           fontWeight="bold"
           textAlign="center"
-          color="blue.700"
-          borderBottom="1px solid #E2E8F0"
           pb={2}
+          {...adminGlobalModalHeaderProps}
         >
           Inscrever Time no Torneio
         </ModalHeader>
 
-        <ModalCloseButton color="blue.700" />
+        <ModalCloseButton {...adminGlobalModalCloseButtonProps} />
 
         <ModalBody>
           <VStack spacing={5} pt={2}>
@@ -216,11 +216,11 @@ export const RegisterTeamModal: FC<RegisterTeamModalProps> = ({
           </VStack>
         </ModalBody>
 
-        <ModalFooter mt={4}>
-          <Button onClick={onClose} mr={3} variant="outline" color="blue.700" borderColor="blue.500">
+        <ModalFooter mt={4} {...adminGlobalModalFooterProps}>
+          <Button onClick={onClose} mr={3} variant="outline" color="#EAC53E" borderColor="rgba(234, 197, 62, 0.5)">
             Cancelar
           </Button>
-          <Button colorScheme="blue" onClick={handleRegister} isLoading={loading} px={8}>
+          <Button bg="#EAC53E" color="#07111D" _hover={{ bg: "#F5D75E" }} onClick={handleRegister} isLoading={loading} px={8}>
             Inscrever
           </Button>
         </ModalFooter>

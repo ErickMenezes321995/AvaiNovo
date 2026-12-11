@@ -495,7 +495,7 @@ const Rodadas: React.FC = () => {
         )}
 
         <Text mt={12} fontSize="sm" color="#00BFFFcc" textAlign="center">
-          &copy; 2025 Campeonato Avaí Sports. Todos os direitos reservados.
+          &copy; 2025 Real Deal Arena E-Sports. Todos os direitos reservados.
         </Text>
         <ModalNovaRodada
           isOpen={isModalOpen}
