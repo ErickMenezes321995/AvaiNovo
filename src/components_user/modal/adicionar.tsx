@@ -21,6 +21,7 @@ import {
 } from "@chakra-ui/react";
 import { HiEye, HiEyeOff } from "react-icons/hi";
 import { api } from '../../API';
+import { adminGlobalModalCloseButtonProps, adminGlobalModalContentProps, adminGlobalModalFooterProps, adminGlobalModalHeaderProps } from "../../styles/adminGlobalModalStyles";
 
 interface AddPlayerModalProps {
   isOpen: boolean;
@@ -36,6 +37,11 @@ interface PlayerFormData {
   phone: string;
   password: string;
   role: string;
+  federationName: string;
+  federationAcronym: string;
+  federationPhone: string;
+  federationState: string;
+  federationCity: string;
 }
 
 const AddPlayerModal: React.FC<AddPlayerModalProps> = ({
@@ -51,6 +57,11 @@ const AddPlayerModal: React.FC<AddPlayerModalProps> = ({
     phone: "",
     password: "",
     role: "",
+    federationName: "",
+    federationAcronym: "",
+    federationPhone: "",
+    federationState: "",
+    federationCity: "",
   });
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -75,10 +86,27 @@ const AddPlayerModal: React.FC<AddPlayerModalProps> = ({
 
   const handleAddSave = async () => {
 
-    if (!newPlayer.name || !newPlayer.mail || !newPlayer.birthday || !newPlayer.phone || !newPlayer.password) {
+    if (!newPlayer.name || !newPlayer.mail || !newPlayer.birthday || !newPlayer.phone || !newPlayer.password || !newPlayer.role) {
       toast({
         title: "Campos obrigatórios",
         description: "Preencha todos os campos antes de adicionar.",
+        status: "warning",
+        duration: 4000,
+        isClosable: true,
+      });
+      return;
+    }
+
+    if (newPlayer.role === "admin_federation" && (
+      !newPlayer.federationName.trim() ||
+      !newPlayer.federationAcronym.trim() ||
+      !newPlayer.federationPhone.trim() ||
+      !newPlayer.federationState.trim() ||
+      !newPlayer.federationCity.trim()
+    )) {
+      toast({
+        title: "Dados da federação obrigatórios",
+        description: "Preencha todos os dados da federação.",
         status: "warning",
         duration: 4000,
         isClosable: true,
@@ -101,14 +129,32 @@ const AddPlayerModal: React.FC<AddPlayerModalProps> = ({
     const phoneNumbersOnly = newPlayer.phone.replace(/\D/g, "");
 
     try {
-      const response = await api.post("/users", {
-        name: newPlayer.name,
-        mail: newPlayer.mail,
-        birthday: newPlayer.birthday,
-        phone: phoneNumbersOnly,
-        password: newPlayer.password,
-        role: newPlayer.role,
-      });
+      const isFederationAdmin = newPlayer.role === "admin_federation";
+      const response = isFederationAdmin
+        ? await api.post("/users/federation-admin", {
+            user: {
+              name: newPlayer.name,
+              mail: newPlayer.mail,
+              birthday: newPlayer.birthday,
+              phone: phoneNumbersOnly,
+              password: newPlayer.password,
+            },
+            federation: {
+              name: newPlayer.federationName.trim(),
+              acronym: newPlayer.federationAcronym.trim().toUpperCase(),
+              phone: newPlayer.federationPhone.replace(/\D/g, ""),
+              state: newPlayer.federationState.trim().toUpperCase(),
+              city: newPlayer.federationCity.trim(),
+            },
+          })
+        : await api.post("/users", {
+            name: newPlayer.name,
+            mail: newPlayer.mail,
+            birthday: newPlayer.birthday,
+            phone: phoneNumbersOnly,
+            password: newPlayer.password,
+            role: newPlayer.role,
+          });
 
       toast({
         title: "Usuário adicionado com sucesso!",
@@ -118,7 +164,12 @@ const AddPlayerModal: React.FC<AddPlayerModalProps> = ({
         isClosable: true,
       });
 
-      onPlayerAdded(response.data);
+      onPlayerAdded(isFederationAdmin
+        ? {
+            ...(response.data.user || response.data),
+            federationName: response.data.federationName,
+          }
+        : response.data);
       resetForm();
       onClose();
     } catch (error) {
@@ -143,6 +194,11 @@ const AddPlayerModal: React.FC<AddPlayerModalProps> = ({
       phone: "",
       password: "",
       role: "",
+      federationName: "",
+      federationAcronym: "",
+      federationPhone: "",
+      federationState: "",
+      federationCity: "",
     });
   };
 
@@ -159,25 +215,22 @@ const AddPlayerModal: React.FC<AddPlayerModalProps> = ({
   return (
     <Modal isOpen={isOpen} onClose={handleClose} size="xl">
       <ModalOverlay />
-      <ModalContent p={0} borderRadius="4px" border="1px solid #a3bde3" boxShadow="0 2px 8px rgba(0,0,0,0.15)">
+      <ModalContent p={0} {...adminGlobalModalContentProps}>
         <ModalHeader
-          bg="rgba(7, 111, 214, 0.7)"
-          borderBottom="1px solid #a3bde3"
           py={2}
           px={3}
           fontSize="15px"
           fontWeight="600"
-          color="white  "
           fontFamily="Arial, sans-serif"
+          {...adminGlobalModalHeaderProps}
         >
           Novo Usuário
         </ModalHeader>
         
         <ModalCloseButton
-          color="#666666"
-          _hover={{ color: "#15457b", bg: "#c5d5e6" }}
           borderRadius="3px"
           size="sm"
+          {...adminGlobalModalCloseButtonProps}
           mt={1}
           mr={1}
           onClick={handleClose} 
@@ -195,10 +248,10 @@ const AddPlayerModal: React.FC<AddPlayerModalProps> = ({
                   onChange={(e) => handleInputChange("name", e.target.value)}
                   placeholder="Digite o nome completo"
                   fontSize="13px"
-                  border="1px solid #d0d0d0"
+                  border="1px solid rgba(148, 163, 179, 0.28)"
                   borderRadius="3px"
                   height="32px"
-                  _focus={{ borderColor: "#a3bde3", boxShadow: "0 0 0 1px #a3bde3" }}
+                  _focus={{ borderColor: "#EAC53E", boxShadow: "0 0 0 1px #EAC53E" }}
                 />
               </FormControl>
             </GridItem>
@@ -301,27 +354,64 @@ const AddPlayerModal: React.FC<AddPlayerModalProps> = ({
                 <Select
                   value={newPlayer.role}
                   onChange={(e) => handleInputChange("role", e.target.value)}
+                  bg="#07111D"
+                  color="#F5F7FA"
                   fontSize="13px"
                   border="1px solid #d0d0d0"
                   borderRadius="3px"
                   height="32px"
                   _focus={{ borderColor: "#a3bde3", boxShadow: "0 0 0 1px #a3bde3" }}
                 >
-                  <option value="">Selecione o nível de acesso</option>
-                  <option value="admin">Admin</option>
-                  <option value="player">Player</option>
+                  <option value="" style={{ backgroundColor: "#0B1D2D", color: "#F5F7FA" }}>Selecione o nível de acesso</option>
+                  <option value="admin" style={{ backgroundColor: "#0B1D2D", color: "#F5F7FA" }}>Admin</option>
+                  <option value="admin_federation" style={{ backgroundColor: "#0B1D2D", color: "#F5F7FA" }}>Admin da Federação</option>
+                  <option value="player" style={{ backgroundColor: "#0B1D2D", color: "#F5F7FA" }}>Player</option>
                 </Select>
               </FormControl>
             </GridItem>
+
+            {newPlayer.role === "admin_federation" && (
+              <>
+                <GridItem colSpan={2}>
+                  <FormControl isRequired mb={2}>
+                    <FormLabel fontSize="12px" fontWeight="600" color="#666666" mb={1}>Nome da Federação</FormLabel>
+                    <Input value={newPlayer.federationName} onChange={(e) => handleInputChange("federationName", e.target.value)} placeholder="Nome da federação" fontSize="13px" border="1px solid #d0d0d0" borderRadius="3px" height="32px" />
+                  </FormControl>
+                </GridItem>
+                <GridItem colSpan={1}>
+                  <FormControl isRequired mb={2}>
+                    <FormLabel fontSize="12px" fontWeight="600" color="#666666" mb={1}>Sigla</FormLabel>
+                    <Input value={newPlayer.federationAcronym} onChange={(e) => handleInputChange("federationAcronym", e.target.value)} placeholder="Ex.: FES" fontSize="13px" border="1px solid #d0d0d0" borderRadius="3px" height="32px" />
+                  </FormControl>
+                </GridItem>
+                <GridItem colSpan={1}>
+                  <FormControl isRequired mb={2}>
+                    <FormLabel fontSize="12px" fontWeight="600" color="#666666" mb={1}>Telefone da Federação</FormLabel>
+                    <Input value={newPlayer.federationPhone} onChange={(e) => handleInputChange("federationPhone", formatPhone(e.target.value))} placeholder="(00) 00000-0000" maxLength={15} fontSize="13px" border="1px solid #d0d0d0" borderRadius="3px" height="32px" />
+                  </FormControl>
+                </GridItem>
+                <GridItem colSpan={1}>
+                  <FormControl isRequired mb={2}>
+                    <FormLabel fontSize="12px" fontWeight="600" color="#666666" mb={1}>Estado (UF)</FormLabel>
+                    <Input value={newPlayer.federationState} onChange={(e) => handleInputChange("federationState", e.target.value)} placeholder="Ex.: SC" maxLength={2} fontSize="13px" border="1px solid #d0d0d0" borderRadius="3px" height="32px" />
+                  </FormControl>
+                </GridItem>
+                <GridItem colSpan={1}>
+                  <FormControl isRequired mb={2}>
+                    <FormLabel fontSize="12px" fontWeight="600" color="#666666" mb={1}>Cidade</FormLabel>
+                    <Input value={newPlayer.federationCity} onChange={(e) => handleInputChange("federationCity", e.target.value)} placeholder="Cidade" fontSize="13px" border="1px solid #d0d0d0" borderRadius="3px" height="32px" />
+                  </FormControl>
+                </GridItem>
+              </>
+            )}
           </Grid>
         </ModalBody>
 
         <ModalFooter
-          bg="rgba(7, 111, 214, 0.7)"
-          borderTop="1px solid #e0e0e0"
           py={3}
           px={4}
           borderRadius="0 0 4px 4px"
+          {...adminGlobalModalFooterProps}
         >
           <Button
             bg="#f0f0f0"

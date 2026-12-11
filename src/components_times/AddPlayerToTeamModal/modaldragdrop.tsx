@@ -13,6 +13,7 @@ import {
   Button,
   Heading
 } from "@chakra-ui/react";
+import { adminGlobalModalContentProps } from "../../styles/adminGlobalModalStyles";
 import { FC, useEffect, useRef, useState } from "react";
 import { api, isAxiosError } from '../../API';
 
@@ -461,10 +462,10 @@ export const PlayerManagementModal: FC<PlayerManagementModalProps> = ({
   return (
     <Modal isOpen={isOpen} onClose={onClose} size="6xl" isCentered>
       <ModalOverlay bg="blackAlpha.700" />
-      <ModalContent bg="blackAlpha.700" color="white" p={6} borderRadius="2xl">
+      <ModalContent p={6} {...adminGlobalModalContentProps}>
         <Box
           height="100%"
-          bg="blue.700"
+          bg="linear-gradient(110deg, #07111D, #11283B)"
           color="white"
           textAlign="center"
           borderRadius="10px"
@@ -477,9 +478,9 @@ export const PlayerManagementModal: FC<PlayerManagementModalProps> = ({
         </Box>
         <Flex gap={4}>
           {/* Left side: Times e membros */}
-          <Box flex="2" pr={6} borderRight="1px solid #444">
+          <Box flex="2" pr={6} borderRight="1px solid rgba(148, 163, 179, 0.24)">
             <Box
-              bg="blue.700"
+              bg="#102B40"
               borderRadius="lg"
               mb={2}
               p={4}
@@ -495,8 +496,9 @@ export const PlayerManagementModal: FC<PlayerManagementModalProps> = ({
             >
               <Input
                 type="text"
-                bg="rgba(255, 255, 255, 0.8)"
-                color="black"
+                bg="#07111D"
+                color="#F5F7FA"
+                borderColor="rgba(148, 163, 179, 0.28)"
                 placeholder="Buscar Times"
                 value={searchTeams}
                 onChange={(e) => setSearchTeams(e.target.value)}
@@ -510,7 +512,7 @@ export const PlayerManagementModal: FC<PlayerManagementModalProps> = ({
                   maxH="350px"
                   overflowY="auto"
                   align="start"
-                  color="black"
+                  color="#F5F7FA"
                 >
                   {filteredTeams.map((team) => (
                     <Box key={team.id} w="100%">
@@ -533,10 +535,10 @@ export const PlayerManagementModal: FC<PlayerManagementModalProps> = ({
                         }}
                         align="center"
                         p={2}
-                        bg="gray.200"
+                        bg="#173851"
                         borderRadius="md"
                         gap={3}
-                        _hover={{ bg: "gray.300", cursor: "pointer" }}
+                        _hover={{ bg: "#204A67", cursor: "pointer" }}
                       >
                         <Image
                           src={team.logo}
@@ -558,7 +560,7 @@ export const PlayerManagementModal: FC<PlayerManagementModalProps> = ({
                                 ({ membershipId, player, joined_at, left_at }) => (
                                   <Box
                                     key={player.id}
-                                    bg="gray.100"
+                                    bg="#07111D"
                                     p={2}
                                     borderRadius="md"
                                     w="100%"
@@ -578,17 +580,17 @@ export const PlayerManagementModal: FC<PlayerManagementModalProps> = ({
                                       );
                                     }}
                                   >
-                                    <Text color="black" fontWeight="medium">
+                                    <Text color="#F5F7FA" fontWeight="medium">
                                       {player.nickname}
                                     </Text>
-                                    <Text color="gray.700" fontSize="sm">
+                                    <Text color="#B8C5D1" fontSize="sm">
                                       Função: {player.role} | Posição: {player.position}
                                     </Text>
-                                    <Text color="gray.600" fontSize="xs">
+                                    <Text color="#9DB0C2" fontSize="xs">
                                       Entrou: {new Date(joined_at).toLocaleString("pt-BR")}
                                     </Text>
                                     {left_at && (
-                                      <Text color="gray.500" fontSize="xs">
+                                      <Text color="#8298B2" fontSize="xs">
                                         Saiu: {new Date(left_at).toLocaleString("pt-BR")}
                                       </Text>
                                     )}
@@ -597,7 +599,7 @@ export const PlayerManagementModal: FC<PlayerManagementModalProps> = ({
                               )}
                             </VStack>
                           ) : (
-                            <Text fontSize="sm" color="gray.600">
+                            <Text fontSize="sm" color="#B8C5D1">
                               Sem jogadores associados.
                             </Text>
                           )}
@@ -632,7 +634,9 @@ export const PlayerManagementModal: FC<PlayerManagementModalProps> = ({
           >
             <Input
               type="text"
-              bg="rgba(255, 255, 255, 0.8)"
+              bg="#07111D"
+              color="#F5F7FA"
+              borderColor="rgba(148, 163, 179, 0.28)"
               placeholder="Buscar jogadores"
               value={searchPlayers}
               onChange={(e) => setSearchPlayers(e.target.value)}
@@ -648,11 +652,11 @@ export const PlayerManagementModal: FC<PlayerManagementModalProps> = ({
                       key={player.id}
                       p={3}
                       w="100%"
-                      bg="gray.700"
+                      bg="#102B40"
                       borderRadius="md"
                       align="center"
                       justify="space-between"
-                      _hover={{ bg: "gray.600" }}
+                      _hover={{ bg: "#173851" }}
                       draggable={true}
                       onDragStart={(e) => {
                         e.dataTransfer.setData("application/player-id", player.id.toString());
@@ -660,16 +664,18 @@ export const PlayerManagementModal: FC<PlayerManagementModalProps> = ({
                     >
                       <Box textAlign="left">
                         <Text fontWeight="bold">{player.nickname}</Text>
-                        <Text fontSize="sm" color="gray.300">
+                        <Text fontSize="sm" color="#B8C5D1">
                           Função: {player.role} | Posição: {player.position}
                         </Text>
-                        <Text fontSize="xs" color="gray.400">
+                        <Text fontSize="xs" color="#9DB0C2">
                           Team ID: {player.team_id} | User ID: {player.user_id}
                         </Text>
                       </Box>
                       <Button
                         size="sm"
-                        colorScheme="yellow"
+                        bg="#EAC53E"
+                        color="#07111D"
+                        _hover={{ bg: "#F2D35D" }}
                         ml={3}
                         isDisabled={!selectedTeamId}
                         onClick={() => handleAddPlayerToTeam(player)}
@@ -681,7 +687,9 @@ export const PlayerManagementModal: FC<PlayerManagementModalProps> = ({
                 </VStack>
                 <Button
                   mt={4}
-                  colorScheme="yellow"
+                  bg="#EAC53E"
+                  color="#07111D"
+                  _hover={{ bg: "#F2D35D" }}
                   onClick={handleAddAllPlayersToTeam}
                   isDisabled={!selectedTeamId || filteredPlayers.length === 0}
                 >

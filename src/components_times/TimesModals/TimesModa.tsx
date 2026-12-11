@@ -26,6 +26,7 @@ import {
 } from "@chakra-ui/react";
 import { DeleteIcon } from "@chakra-ui/icons";
 import { FiUpload } from "react-icons/fi";
+import { adminGlobalModalCloseButtonProps, adminGlobalModalContentProps, adminGlobalModalFooterProps, adminGlobalModalHeaderProps } from "../../styles/adminGlobalModalStyles";
 
 export function EditTimerModal({
   isOpen,
@@ -81,11 +82,11 @@ export function EditTimerModal({
   return (
     <Modal isOpen={isOpen} onClose={onClose} isCentered>
       <ModalOverlay />
-      <ModalContent borderRadius="lg" p={4}>
-        <ModalHeader bg="rgba(7, 111, 214, 0.7)" color="white" borderTopRadius="lg">
+      <ModalContent p={4} {...adminGlobalModalContentProps}>
+        <ModalHeader borderTopRadius="lg" {...adminGlobalModalHeaderProps}>
           Editar Time
         </ModalHeader>
-        <ModalCloseButton color="white" />
+        <ModalCloseButton {...adminGlobalModalCloseButtonProps} />
         <ModalBody mt={4}>
           <FormControl mb={4}>
             <FormLabel>NOME</FormLabel>
@@ -167,8 +168,8 @@ export function EditTimerModal({
             </Checkbox>
           </FormControl>
         </ModalBody>
-        <ModalFooter gap={3}>
-          <Button colorScheme="yellow" onClick={() => handleSave(logoFile, removeLogo)}>
+        <ModalFooter gap={3} {...adminGlobalModalFooterProps}>
+          <Button bg="#EAC53E" color="#07111D" _hover={{ bg: "#F2D35D" }} onClick={() => handleSave(logoFile, removeLogo)}>
             Salvar
           </Button>
           <Button colorScheme="red" onClick={onDeleteAlertOpen}>
@@ -214,11 +215,11 @@ export function AddTimerModal({
   return (
     <Modal isOpen={isOpen} onClose={onClose} isCentered>
       <ModalOverlay />
-      <ModalContent borderRadius="lg" p={4}>
-        <ModalHeader bg="rgba(7, 111, 214, 0.7)" color="white" borderTopRadius="lg">
+      <ModalContent p={4} {...adminGlobalModalContentProps}>
+        <ModalHeader borderTopRadius="lg" {...adminGlobalModalHeaderProps}>
           Adicionar Time
         </ModalHeader>
-        <ModalCloseButton color="white" />
+        <ModalCloseButton {...adminGlobalModalCloseButtonProps} />
         <ModalBody mt={4}>
           <FormControl mb={4}>
             <FormLabel>NOME</FormLabel>
@@ -300,8 +301,8 @@ export function AddTimerModal({
             </Checkbox>
           </FormControl>
         </ModalBody>
-        <ModalFooter>
-          <Button colorScheme="yellow" onClick={() => handleAddSave(logoFile)}>
+        <ModalFooter {...adminGlobalModalFooterProps}>
+          <Button bg="#EAC53E" color="#07111D" _hover={{ bg: "#F2D35D" }} onClick={() => handleAddSave(logoFile)}>
             Adicionar
           </Button>
         </ModalFooter>
@@ -324,15 +325,15 @@ export function DeleteTimerAlert({
   return (
     <AlertDialog isOpen={isOpen} leastDestructiveRef={cancelRef} onClose={onClose} isCentered>
       <AlertDialogOverlay>
-        <AlertDialogContent>
-          <AlertDialogHeader fontSize="lg" fontWeight="bold">
+        <AlertDialogContent {...adminGlobalModalContentProps}>
+          <AlertDialogHeader fontSize="lg" fontWeight="bold" {...adminGlobalModalHeaderProps}>
             Confirmar Exclusão
           </AlertDialogHeader>
           <AlertDialogBody>
             Tem certeza que deseja excluir este Time? Essa ação não pode ser desfeita.
           </AlertDialogBody>
-          <AlertDialogFooter>
-            <Button colorScheme="yellow" ref={cancelRef} onClick={onClose}>
+          <AlertDialogFooter {...adminGlobalModalFooterProps}>
+            <Button variant="outline" color="#EAC53E" borderColor="#EAC53E" _hover={{ bg: "rgba(234, 197, 62, 0.1)" }} ref={cancelRef} onClick={onClose}>
               Cancelar
             </Button>
             <Button

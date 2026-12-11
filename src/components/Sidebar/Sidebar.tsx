@@ -27,6 +27,7 @@ import {
 import Logo from "../../assets/LogoRealDeal.png";
 import AvatarLogin from "../../components/Header/AvatarLogin";
 import { MdPerson } from "react-icons/md";
+import { useLocation } from "react-router-dom";
 
 export interface SidebarNavItem {
   icon: ElementType;
@@ -50,21 +51,21 @@ const defaultNavItems: SidebarNavItem[] = [
 const Sidebar = ({ children, navItems = defaultNavItems }: SidebarProps) => {
   const { isOpen, onOpen, onClose } = useDisclosure();
   const [collapsed, setCollapsed] = useState(false);
+  const location = useLocation();
 
   const toggleCollapse = () => setCollapsed(!collapsed);
 
   const SidebarContent = ({ isMobile = false }: { isMobile?: boolean }) => (
     <Box
-      bg="rgba(7, 111, 214, 0.7)"
-      backdropFilter="blur(8px)"
+      bg="linear-gradient(180deg, #07111D 0%, #0B1D2D 56%, #07111D 100%)"
       color="white"
       w={isMobile ? "full" : collapsed ? 20 : 60}
       h="full"
       p={4}
       fontFamily="'Orbitron', sans-serif"
-      borderRight="1px solid #ffffff22"
-      boxShadow="0 0 20px #00000055"
-      transition="width 0.3s"
+      borderRight="1px solid rgba(148, 163, 179, 0.18)"
+      boxShadow="8px 0 30px rgba(0, 0, 0, 0.18)"
+      transition="width 180ms ease"
     >
       <Flex
         align="center"
@@ -76,44 +77,71 @@ const Sidebar = ({ children, navItems = defaultNavItems }: SidebarProps) => {
             icon={collapsed ? <ChevronRightIcon /> : <ChevronLeftIcon />}
             aria-label="Toggle collapse"
             size="sm"
-            bg="transparent"
-            color="white"
-            _hover={{ bg: "yellow.400", color: "black" }}
+            variant="ghost"
+            color="#B8C5D1"
+            _hover={{ bg: "rgba(234, 197, 62, 0.1)", color: "#EAC53E" }}
             onClick={toggleCollapse}
           />
         )}
       </Flex>
 
-      <VStack align="start" spacing={4}>
+      <VStack align="start" spacing={2}>
         {navItems
           .filter((item) => item.href)
-          .map((item) => (
+          .map((item) => {
+            const isActive = location.pathname === item.href || location.pathname.startsWith(`${item.href}/`);
+
+            return (
             <Link
               href={item.href}
               key={item.label}
               w="full"
+              minH="46px"
               display="flex"
               alignItems="center"
+              position="relative"
               gap={collapsed && !isMobile ? 0 : 3}
               px={3}
               py={2}
-              borderRadius="md"
-              transition="all 0.2s"
-              _hover={{ bg: "yellow.400", color: "black" }}
+              border="1px solid"
+              borderColor={isActive ? "rgba(234, 197, 62, 0.72)" : "transparent"}
+              borderRadius="xl"
+              bg={isActive ? "linear-gradient(100deg, rgba(234, 197, 62, 0.15), rgba(234, 197, 62, 0.04))" : "transparent"}
+              color={isActive ? "#FEE460" : "#B8C5D1"}
+              boxShadow={isActive ? "0 0 18px rgba(234, 197, 62, 0.12), inset 0 0 14px rgba(234, 197, 62, 0.04)" : "none"}
+              transition="background-color 160ms ease, border-color 160ms ease, color 160ms ease"
+              _hover={{
+                bg: "rgba(234, 197, 62, 0.09)",
+                borderColor: "rgba(234, 197, 62, 0.42)",
+                color: "white",
+              }}
               justifyContent={collapsed && !isMobile ? "center" : "flex-start"}
             >
+              {isActive && (
+                <Box
+                  position="absolute"
+                  left={0}
+                  top="20%"
+                  bottom="20%"
+                  w="3px"
+                  bg="#EAC53E"
+                  borderRadius="full"
+                  boxShadow="0 0 10px rgba(234, 197, 62, 0.55)"
+                />
+              )}
               <Tooltip
                 label={item.label}
                 placement="right"
                 isDisabled={!collapsed || isMobile}
               >
-                <Box as={item.icon} fontSize="lg" />
+                <Box as={item.icon} fontSize="lg" color={isActive ? "#EAC53E" : "#91A8C2"} />
               </Tooltip>
               {(!collapsed || isMobile) && (
-                <Text fontSize="md">{item.label}</Text>
+                <Text fontSize="sm" fontWeight={isActive ? "semibold" : "medium"}>{item.label}</Text>
               )}
             </Link>
-          ))}
+            );
+          })}
       </VStack>
     </Box>
   );
@@ -127,15 +155,15 @@ const Sidebar = ({ children, navItems = defaultNavItems }: SidebarProps) => {
       right={0}
       height="60px"
       maxWidth="100vw"
-      bg="rgba(7, 111, 214, 0.7)"
-      backdropFilter="blur(8px)"
+      bg="linear-gradient(110deg, #07111D, #11283B)"
       color="white"
       zIndex={15}
       px={{ base: 3, md: 4 }}
       display="flex"
       alignItems="center"
       justifyContent="space-between"
-      boxShadow="0 0 10px #00000055"
+      borderBottom="1px solid rgba(148, 163, 179, 0.18)"
+      boxShadow="0 8px 24px rgba(0, 0, 0, 0.2)"
       fontFamily="'Orbitron', sans-serif"
     >
       <Flex align="center" gap={{ base: 2, md: 4 }}>
@@ -146,8 +174,8 @@ const Sidebar = ({ children, navItems = defaultNavItems }: SidebarProps) => {
           aria-label="Abrir menu"
           size="sm"
           bg="transparent"
-          color="#cc0033"
-          _hover={{ bg: "#cc0033", color: "white" }}
+          color="#EAC53E"
+          _hover={{ bg: "rgba(234, 197, 62, 0.12)", color: "#F5D75E" }}
         />
         <Image
           src={Logo}
@@ -159,7 +187,7 @@ const Sidebar = ({ children, navItems = defaultNavItems }: SidebarProps) => {
       </Flex>
 
       <Flex align="center" gap={{ base: 2, md: 4 }}>
-        <AvatarLogin />
+        <AvatarLogin adminGlobal />
       </Flex>
     </Box>
   );
@@ -167,7 +195,7 @@ const Sidebar = ({ children, navItems = defaultNavItems }: SidebarProps) => {
   return (
     <Box
       minH="100vh"
-      bg="#003366"
+      bg="radial-gradient(ellipse at 75% 0%, rgba(17, 40, 59, 0.56), transparent 42%), #07111D"
       sx={{
         "@supports (min-height: 100dvh)": {
           minHeight: "100dvh",

@@ -19,6 +19,7 @@ import {
 import { useDisclosure } from "@chakra-ui/react";
 import { api } from '../API';
 import SorteioPartida from "./sorteiopartida";
+import { adminGlobalModalCloseButtonProps, adminGlobalModalContentProps, adminGlobalModalFooterProps, adminGlobalModalHeaderProps } from "../styles/adminGlobalModalStyles";
 
 interface Match {
   id: number;
@@ -179,20 +180,18 @@ const CriarPartida: React.FC<CriarPartidaProps> = ({
     <>
     <Modal isOpen={isOpen} onClose={onClose} isCentered size="md">
       <ModalOverlay />
-      <ModalContent bg="white" color="blue.900" borderRadius="2xl" p={4} boxShadow="xl">
+      <ModalContent p={4} {...adminGlobalModalContentProps}>
         <ModalHeader
           fontSize="2xl"
           fontWeight="bold"
           textAlign="center"
-          color="white"
-          bg="blue"
-          borderBottom="1px solid #E2E8F0"
           pb={3}
           borderRadius="20px 20px 0 0"
+          {...adminGlobalModalHeaderProps}
         >
           Criar Nova Partida
         </ModalHeader>
-        <ModalCloseButton color="blue.700" />
+        <ModalCloseButton {...adminGlobalModalCloseButtonProps} />
         <ModalBody>
           <VStack spacing={5} pt={2}>
             <FormControl>
@@ -322,19 +321,19 @@ const CriarPartida: React.FC<CriarPartidaProps> = ({
         </ModalBody>
         <ModalFooter
         sx={{
-          bg:"transparent",
           display:"flex",
           alignItems:"center",
           justifyContent:"space-between"
         }}
+        {...adminGlobalModalFooterProps}
         >
-          <Button variant="outline" onClick={onClose} color="blue.700" borderColor="blue.500">
+          <Button variant="outline" onClick={onClose} color="#EAC53E" borderColor="#EAC53E" _hover={{ bg: "rgba(234, 197, 62, 0.1)" }}>
             Cancelar
           </Button>
-          <Button onClick={handleOpenSorteio}>
+          <Button onClick={handleOpenSorteio} bg="#102B40" color="#F5F7FA" border="1px solid rgba(234, 197, 62, 0.32)" _hover={{ bg: "#173851" }}>
             Sortear 
           </Button>
-          <Button colorScheme="blue" onClick={handleCreate} isLoading={loading}>
+          <Button bg="#EAC53E" color="#07111D" _hover={{ bg: "#F2D35D" }} onClick={handleCreate} isLoading={loading}>
             Criar
           </Button>
         </ModalFooter>

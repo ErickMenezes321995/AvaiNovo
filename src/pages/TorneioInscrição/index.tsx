@@ -371,7 +371,7 @@ useEffect(() => {
         )}
 
         <Text mt={6} fontSize="sm" color={accent + "cc"} textAlign="center">
-          &copy; 2025 Campeonato Avaí Sports. Todos os direitos reservados.
+          &copy; 2025 Real Deal Arena E-Sports. Todos os direitos reservados.
         </Text>
       </Box>
     </Sidebar>

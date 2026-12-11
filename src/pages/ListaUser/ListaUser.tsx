@@ -9,7 +9,7 @@ import {
   Th,
   Td,
   Flex,
-  useColorModeValue,
+  HStack,
   Text,
   Box,
   Spinner,
@@ -29,6 +29,9 @@ interface Player {
   phone?: string;
   password?: string;
   role?: 'admin' | 'player';
+  federationName?: string | null;
+  federation_name?: string | null;
+  federation?: { name?: string | null } | null;
   createdAt?: string;
 }
 
@@ -44,12 +47,12 @@ const PlayersList: React.FC = () => {
   
   const cancelRef = useRef(null);
   
-  const bg = useColorModeValue("#003366", "#001f4d");
-  const tableBg = useColorModeValue("#0055a4", "#003366");
+  const bg = "radial-gradient(ellipse at 75% 0%, rgba(17, 40, 59, 0.56), transparent 42%), #07111D";
+  const tableBg = "linear-gradient(145deg, rgba(17, 40, 59, 0.72), rgba(9, 25, 40, 0.92))";
   const accent = "#FFFFFF";
-  const buttonBg = "#FFD700";
-  const buttonHover = "#e6c200";
-  const borderColor = "#FFFFFF";
+  const buttonBg = "#EAC53E";
+  const buttonHover = "#F5D75E";
+  const borderColor = "rgba(148, 163, 179, 0.2)";
 
   const formatPhone = (value: string): string => {
     let numbers = value.replace(/\D/g, "").substring(0, 11);
@@ -62,6 +65,18 @@ const PlayersList: React.FC = () => {
     }
     return "";
   };
+
+  const getWhatsAppUrl = (phone: string): string => {
+    const digits = phone.replace(/\D/g, "");
+    const internationalPhone = digits.length > 11 ? digits : `55${digits}`;
+    return `https://wa.me/${internationalPhone}`;
+  };
+
+  const getFederationName = (player: Player): string =>
+    player.federationName?.trim() ||
+    player.federation_name?.trim() ||
+    player.federation?.name?.trim() ||
+    "-";
 
   const validateEmail = (email: string): boolean => {
     const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -143,13 +158,13 @@ const fetchUsers = async () => {
             textTransform="uppercase"
             textShadow="2px 2px 4px rgba(0, 0, 0, 0.4)"
           >
-            Avaí Sports
+            Real Deal Arena E-Sports
           </Heading>
 
           <Button
             leftIcon={<AddIcon />}
             bg={buttonBg}
-            color="#003d99"
+            color="#07111D"
             _hover={{ bg: buttonHover }}
             size="md"
             fontWeight="bold"
@@ -166,7 +181,7 @@ const fetchUsers = async () => {
           overflow="hidden"
           bg={tableBg}
           borderColor={borderColor}
-          boxShadow={`0 0 20px ${accent}55`}
+          boxShadow="0 14px 36px rgba(0, 0, 0, 0.24)"
         >
           <Box overflowX="auto">
             {loading ? (
@@ -175,14 +190,16 @@ const fetchUsers = async () => {
               </Flex>
             ) : (
               <Table variant="simple" size="md" minWidth="800px">
-                <Thead bg={accent + "22"} borderBottom={`2px solid ${accent}`}>
+                <Thead bg="rgba(234, 197, 62, 0.08)" borderBottom="1px solid rgba(234, 197, 62, 0.3)">
                   <Tr>
-                    <Th color={accent}>ID</Th>
+                    {/* <Th color={accent}>ID</Th> */}
                     <Th color={accent}>Nome</Th>
                     <Th color={accent}>Email</Th>
-                    <Th color={accent}>Data de Nascimento</Th>
+                    <Th color={accent}>Role</Th>
+                    <Th color={accent}>Federação</Th>
+                    {/* <Th color={accent}>Data de Nascimento</Th> */}
                     <Th color={accent}>Telefone</Th>
-                    <Th color={accent}>Criado em</Th>
+                    {/* <Th color={accent}>Criado em</Th> */}
                     <Th color={accent}>Ações</Th>
                   </Tr>
                 </Thead>
@@ -190,28 +207,51 @@ const fetchUsers = async () => {
                   {players.map((player, idx) => (
                     <Tr
                       key={player.id}
-                      _hover={{ bg: accent + "22", cursor: "pointer" }}
-                      bg={idx % 2 === 0 ? "#004080" : "transparent"}
+                      _hover={{ bg: "rgba(234, 197, 62, 0.07)", cursor: "pointer" }}
+                      bg={idx % 2 === 0 ? "rgba(16, 43, 64, 0.62)" : "transparent"}
                       transition="background-color 0.3s"
                     >
-                      <Td>{player.id}</Td>
+                      {/* <Td>{player.id}</Td> */}
                       <Td fontWeight="semibold" color={accent}>
                         {player.name}
                       </Td>
                       <Td>{player.mail || "-"}</Td>
-                      <Td>{player.birthday || "-"}</Td>
-                      <Td>{player.phone || "-"}</Td>
+                      <Td>{player.role || "-"}</Td>
                       <Td>
+                        {player.role?.toLowerCase() === "admin"
+                          ? getFederationName(player)
+                          : "-"}
+                      </Td>
+                      {/* <Td>{player.birthday || "-"}</Td> */}
+                      <Td>
+                        <HStack spacing={2}>
+                          {player.phone && (
+                            <Button
+                              as="a"
+                              href={getWhatsAppUrl(player.phone)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              size="sm"
+                          bg="#25D366"
+                              color="white"
+                              _hover={{ bg: "#1DA851" }}
+                            >
+                              WhatsApp
+                            </Button>
+                          )}
+                        </HStack>
+                      </Td>
+                      {/* <Td>
                         {player.createdAt
                           ? player.createdAt.slice(0, 16).replace("T", " ")
                           : "-"}
-                      </Td>
+                      </Td> */}
                       <Td>
                         <Button
                           size="sm"
-                          bg="#FFD700"
-                          color="#003d99"
-                          _hover={{ bg: "#e6c200" }}
+                          bg="#EAC53E"
+                          color="#07111D"
+                          _hover={{ bg: "#F5D75E" }}
                           onClick={() => handleEditPlayer(player)}
                         >
                           Editar
@@ -226,7 +266,7 @@ const fetchUsers = async () => {
         </Box>
 
         <Text mt={4} fontSize="sm" color={accent + "cc"} textAlign="center">
-          &copy; 2025 Campeonato Avaí Sports. Todos os direitos reservados.
+          &copy; 2025 Real Deal Arena E-Sports. Todos os direitos reservados.
         </Text>
 
         {/* Modal de Adição */}

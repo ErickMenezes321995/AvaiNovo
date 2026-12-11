@@ -27,6 +27,7 @@ import {
 } from "@chakra-ui/react";
 import { HiEye, HiEyeOff } from "react-icons/hi";
 import { api } from '../../API';
+import { adminGlobalModalCloseButtonProps, adminGlobalModalContentProps, adminGlobalModalFooterProps, adminGlobalModalHeaderProps } from "../../styles/adminGlobalModalStyles";
 
 interface Player {
   id: number;
@@ -36,6 +37,22 @@ interface Player {
   phone?: string;
   password?: string;
    role?: 'admin' | 'player';
+  access_scope?: string | null;
+  federation_id?: number | string | null;
+  federationName?: string | null;
+  federation_name?: string | null;
+  federationAcronym?: string | null;
+  federationPhone?: string | null;
+  federationState?: string | null;
+  federationCity?: string | null;
+  federation?: {
+    id?: number | string | null;
+    name?: string | null;
+    acronym?: string | null;
+    phone?: string | null;
+    state?: string | null;
+    city?: string | null;
+  } | null;
   created_at?: string;
 }
 
@@ -70,18 +87,77 @@ const EditPlayerModal: React.FC<EditPlayerModalProps> = ({
   const [showPassword, setShowPassword] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isLoadingFederation, setIsLoadingFederation] = useState(false);
   const toast = useToast();
 
  useEffect(() => {
-  if (player && isOpen) {
-    setEditedPlayer({
-      ...player,
-      password: "",
-    });
+  if (!player || !isOpen) return;
 
-    setShowPassword(false);
-  }
-}, [player, isOpen]);
+  const initialFederationName = player.federationName || player.federation_name || player.federation?.name || "";
+  const isFederationAdmin = (player.role as string) === "admin_federation" || (
+    player.role === "admin" && (
+      player.access_scope?.toUpperCase() === "FEDERATION" ||
+      Boolean(initialFederationName) ||
+      player.federation_id !== undefined && player.federation_id !== null
+    )
+  );
+
+  setEditedPlayer({
+    ...player,
+    password: "",
+    federationName: initialFederationName,
+    federationAcronym: player.federationAcronym || player.federation?.acronym || "",
+    federationPhone: player.federationPhone || player.federation?.phone || "",
+    federationState: player.federationState || player.federation?.state || "",
+    federationCity: player.federationCity || player.federation?.city || "",
+  });
+  setShowPassword(false);
+
+  if (!isFederationAdmin) return;
+
+  let cancelled = false;
+  setIsLoadingFederation(true);
+  const token = localStorage.getItem("token");
+
+  api.get<unknown>(`/users/${player.id}/federation-admin`, {
+    headers: { Authorization: `Bearer ${token}` },
+  }).then(({ data }) => {
+    const result = ((data as any)?.data || data || {}) as Record<string, any>;
+    const user = result.user || {};
+    const federation = result.federation || user.federation || {};
+
+    if (cancelled) return;
+    setEditedPlayer((current) => current?.id === player.id ? {
+      ...current,
+      federation_id: result.federation_id ?? federation.id ?? current.federation_id,
+      federationName: result.federationName ?? result.federation_name ?? federation.name ?? user.federationName ?? current.federationName,
+      federationAcronym: result.federationAcronym ?? result.federation_acronym ?? federation.acronym ?? current.federationAcronym,
+      federationPhone: result.federationPhone ?? result.federation_phone ?? federation.phone ?? current.federationPhone,
+      federationState: result.federationState ?? result.federation_state ?? federation.state ?? current.federationState,
+      federationCity: result.federationCity ?? result.federation_city ?? federation.city ?? current.federationCity,
+      federation: Object.keys(federation).length
+        ? { ...current.federation, ...federation }
+        : current.federation,
+    } : current);
+  }).catch((error) => {
+    console.error("Erro ao buscar dados da federação:", error);
+    if (!cancelled) {
+      toast({
+        title: "Erro ao carregar federação",
+        description: "Não foi possível buscar os dados completos da federação.",
+        status: "error",
+        duration: 4000,
+        isClosable: true,
+      });
+    }
+  }).finally(() => {
+    if (!cancelled) setIsLoadingFederation(false);
+  });
+
+  return () => {
+    cancelled = true;
+  };
+}, [player, isOpen, toast]);
 
   const toggleShowPassword = () => setShowPassword((show) => !show);
 
@@ -98,6 +174,32 @@ const EditPlayerModal: React.FC<EditPlayerModalProps> = ({
       toast({
         title: "Campos obrigatórios",
         description: "Preencha todos os campos obrigatórios.",
+        status: "warning",
+        duration: 4000,
+        isClosable: true,
+      });
+      return;
+    }
+
+    const federationName = editedPlayer.federationName || editedPlayer.federation_name || editedPlayer.federation?.name;
+    const isFederationAdmin = (editedPlayer.role as string) === "admin_federation" || (
+      editedPlayer.role === "admin" && (
+        editedPlayer.access_scope?.toUpperCase() === "FEDERATION" ||
+        Boolean(federationName) ||
+        editedPlayer.federation_id !== undefined && editedPlayer.federation_id !== null
+      )
+    );
+
+    if (isFederationAdmin && (
+      !editedPlayer.federationName?.trim() ||
+      !editedPlayer.federationAcronym?.trim() ||
+      !editedPlayer.federationPhone?.trim() ||
+      !editedPlayer.federationState?.trim() ||
+      !editedPlayer.federationCity?.trim()
+    )) {
+      toast({
+        title: "Dados da federação obrigatórios",
+        description: "Preencha todos os dados da federação.",
         status: "warning",
         duration: 4000,
         isClosable: true,
@@ -124,30 +226,69 @@ const EditPlayerModal: React.FC<EditPlayerModalProps> = ({
      try {
   const token = localStorage.getItem("token");
 
-  const response = await api.patch(
-    `/users/${editedPlayer.id}`,
-    {
-      name: editedPlayer.name,
-      mail: editedPlayer.mail,
-      birthday: editedPlayer.birthday,
-      phone: phoneNumbersOnly,
-      role: editedPlayer.role,
-      ...(editedPlayer.password && {
-        password: editedPlayer.password,
-      }),
+  const requestConfig = {
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
     },
-    {
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-      },
-    }
-  );
+  };
+  const response = isFederationAdmin
+    ? await api.put(
+        `/users/${editedPlayer.id}/federation-admin`,
+        {
+          user: {
+            name: editedPlayer.name,
+            mail: editedPlayer.mail,
+            birthday: editedPlayer.birthday,
+            phone: phoneNumbersOnly,
+            ...(editedPlayer.password && { password: editedPlayer.password }),
+          },
+          federation: {
+            name: editedPlayer.federationName?.trim(),
+            acronym: editedPlayer.federationAcronym?.trim().toUpperCase(),
+            phone: editedPlayer.federationPhone?.replace(/\D/g, ""),
+            state: editedPlayer.federationState?.trim().toUpperCase(),
+            city: editedPlayer.federationCity?.trim(),
+          },
+        },
+        requestConfig
+      )
+    : await api.patch(
+        `/users/${editedPlayer.id}`,
+        {
+          name: editedPlayer.name,
+          mail: editedPlayer.mail,
+          birthday: editedPlayer.birthday,
+          phone: phoneNumbersOnly,
+          role: editedPlayer.role,
+          ...(editedPlayer.password && { password: editedPlayer.password }),
+        },
+        requestConfig
+      );
 
-      const updatedPlayer = {
-        ...editedPlayer,
-        ...response.data,
-      };
+      const responseUser = response.data.user || response.data;
+      const updatedPlayer = isFederationAdmin
+        ? {
+            ...editedPlayer,
+            ...responseUser,
+            federationName: response.data.federationName || editedPlayer.federationName,
+            federationAcronym: editedPlayer.federationAcronym,
+            federationPhone: editedPlayer.federationPhone,
+            federationState: editedPlayer.federationState,
+            federationCity: editedPlayer.federationCity,
+            federation: response.data.federation || {
+              ...editedPlayer.federation,
+              name: response.data.federationName || editedPlayer.federationName,
+              acronym: editedPlayer.federationAcronym,
+              phone: editedPlayer.federationPhone,
+              state: editedPlayer.federationState,
+              city: editedPlayer.federationCity,
+            },
+          }
+        : {
+            ...editedPlayer,
+            ...response.data,
+          };
 
       onPlayerUpdated(updatedPlayer);
       
@@ -237,32 +378,38 @@ const EditPlayerModal: React.FC<EditPlayerModalProps> = ({
 
   if (!editedPlayer) return null;
 
+  const federationName = editedPlayer.federationName || editedPlayer.federation_name || editedPlayer.federation?.name;
+  const isFederationAdmin = (editedPlayer.role as string) === "admin_federation" || (
+    editedPlayer.role === "admin" && (
+      editedPlayer.access_scope?.toUpperCase() === "FEDERATION" ||
+      Boolean(federationName) ||
+      editedPlayer.federation_id !== undefined && editedPlayer.federation_id !== null
+    )
+  );
+
   return (
     <>
       <Modal isOpen={isOpen} onClose={handleClose} size="xl">
         <ModalOverlay />
-        <ModalContent p={0} borderRadius="4px" border="1px solid #a3bde3" boxShadow="0 2px 8px rgba(0,0,0,0.15)">
+        <ModalContent p={0} {...adminGlobalModalContentProps}>
           <ModalHeader
-            bg="rgba(7, 111, 214, 0.7)"
-            borderBottom="1px solid #a3bde3"
             py={2}
             px={3}
             fontSize="15px"
             fontWeight="600"
-            color="white"
             fontFamily="Arial, sans-serif"
+            {...adminGlobalModalHeaderProps}
           >
             Editar Usuário
           </ModalHeader>
           
           <ModalCloseButton
-            color="#666666"
-            _hover={{ color: "#15457b", bg: "#c5d5e6" }}
             borderRadius="3px"
             size="sm"
             mt={1}
             mr={1}
             onClick={handleClose}
+          {...adminGlobalModalCloseButtonProps}
           />
           
           <ModalBody pb={4} px={4} pt={4} maxH="70vh" overflowY="auto">
@@ -400,7 +547,7 @@ const EditPlayerModal: React.FC<EditPlayerModalProps> = ({
                     Tipo de Usuário
                   </FormLabel>
                   <Select
-                    value={editedPlayer.role || ""}
+                    value={isFederationAdmin ? "admin_federation" : editedPlayer.role || ""}
                     onChange={(e) => handleInputChange("role", e.target.value)}
                     fontSize="13px"
                     border="1px solid #d0d0d0"
@@ -410,10 +557,57 @@ const EditPlayerModal: React.FC<EditPlayerModalProps> = ({
                   >
                     <option value="">Selecione o nível de acesso</option>
                     <option value="admin">Admin</option>
+                    <option value="admin_federation">Admin da Federação</option>
                     <option value="player">Player</option>
                   </Select>
                 </FormControl>
               </GridItem>
+
+              {isFederationAdmin && (
+                <>
+                  <GridItem colSpan={2}>
+                    <FormControl mb={2}>
+                      <FormLabel fontSize="12px" fontWeight="600" color="#666666" mb={1}>
+                        Federação
+                      </FormLabel>
+                      <Input
+                        value={editedPlayer.federationName || ""}
+                        onChange={(e) => handleInputChange("federationName", e.target.value)}
+                        isDisabled={isLoadingFederation}
+                        placeholder="Nome da federação"
+                        fontSize="13px"
+                        border="1px solid #d0d0d0"
+                        borderRadius="3px"
+                        height="32px"
+                      />
+                    </FormControl>
+                  </GridItem>
+                  <GridItem colSpan={1}>
+                    <FormControl mb={2}>
+                      <FormLabel fontSize="12px" fontWeight="600" color="#666666" mb={1}>Sigla</FormLabel>
+                      <Input value={editedPlayer.federationAcronym || ""} onChange={(e) => handleInputChange("federationAcronym", e.target.value)} placeholder="Ex.: FES" isDisabled={isLoadingFederation} fontSize="13px" border="1px solid #d0d0d0" borderRadius="3px" height="32px" />
+                    </FormControl>
+                  </GridItem>
+                  <GridItem colSpan={1}>
+                    <FormControl mb={2}>
+                      <FormLabel fontSize="12px" fontWeight="600" color="#666666" mb={1}>Telefone da Federação</FormLabel>
+                      <Input value={editedPlayer.federationPhone || ""} onChange={(e) => handleInputChange("federationPhone", formatPhone(e.target.value))} placeholder="(00) 00000-0000" maxLength={15} isDisabled={isLoadingFederation} fontSize="13px" border="1px solid #d0d0d0" borderRadius="3px" height="32px" />
+                    </FormControl>
+                  </GridItem>
+                  <GridItem colSpan={1}>
+                    <FormControl mb={2}>
+                      <FormLabel fontSize="12px" fontWeight="600" color="#666666" mb={1}>Estado (UF)</FormLabel>
+                      <Input value={editedPlayer.federationState || ""} onChange={(e) => handleInputChange("federationState", e.target.value)} placeholder="Ex.: SC" maxLength={2} isDisabled={isLoadingFederation} fontSize="13px" border="1px solid #d0d0d0" borderRadius="3px" height="32px" />
+                    </FormControl>
+                  </GridItem>
+                  <GridItem colSpan={1}>
+                    <FormControl mb={2}>
+                      <FormLabel fontSize="12px" fontWeight="600" color="#666666" mb={1}>Cidade</FormLabel>
+                      <Input value={editedPlayer.federationCity || ""} onChange={(e) => handleInputChange("federationCity", e.target.value)} placeholder="Cidade" isDisabled={isLoadingFederation} fontSize="13px" border="1px solid #d0d0d0" borderRadius="3px" height="32px" />
+                    </FormControl>
+                  </GridItem>
+                </>
+              )}
 
               <GridItem colSpan={2}>
                 <FormControl mb={2}>
@@ -436,11 +630,10 @@ const EditPlayerModal: React.FC<EditPlayerModalProps> = ({
           </ModalBody>
 
           <ModalFooter
-            bg="rgba(7, 111, 214, 0.7)"
-            borderTop="1px solid #e0e0e0"
             py={3}
             px={4}
             borderRadius="0 0 4px 4px"
+            {...adminGlobalModalFooterProps}
           >
             <Button
               bg="#f0f0f0"
@@ -493,7 +686,7 @@ const EditPlayerModal: React.FC<EditPlayerModalProps> = ({
                 cursor: "not-allowed",
               }}
               onClick={handleSave}
-              isLoading={isSaving}
+              isLoading={isSaving || isLoadingFederation}
               loadingText="Salvando..."
             >
               Salvar
@@ -509,16 +702,14 @@ const EditPlayerModal: React.FC<EditPlayerModalProps> = ({
         onClose={onDeleteAlertClose}
       >
         <AlertDialogOverlay />
-        <AlertDialogContent p={0} borderRadius="4px" border="1px solid #a3bde3" boxShadow="0 2px 8px rgba(0,0,0,0.15)">
+        <AlertDialogContent p={0} {...adminGlobalModalContentProps}>
           <AlertDialogHeader
-            bg="rgba(7, 111, 214, 0.7)"
-            borderBottom="1px solid #a3bde3"
             py={2}
             px={3}
             fontSize="15px"
             fontWeight="600"
-            color="white"
             fontFamily="Arial, sans-serif"
+            {...adminGlobalModalHeaderProps}
             borderTopRadius="4px"
           >
             Confirmar Exclusão
@@ -530,11 +721,10 @@ const EditPlayerModal: React.FC<EditPlayerModalProps> = ({
           </AlertDialogBody>
           
           <AlertDialogFooter
-            bg="rgba(7, 111, 214, 0.7)"
-            borderTop="1px solid #e0e0e0"
             py={3}
             px={4}
             borderBottomRadius="4px"
+            {...adminGlobalModalFooterProps}
           >
             <Button
               bg="#f0f0f0"
