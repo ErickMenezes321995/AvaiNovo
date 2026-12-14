@@ -33,7 +33,6 @@ import {
   FiMenu,
   FiShield,
   FiUser,
-  FiUsers,
 } from "react-icons/fi";
 import type { IconType } from "react-icons";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
@@ -53,8 +52,7 @@ interface FederationMenuItem {
 const mainMenu: FederationMenuItem[] = [
   { icon: FiHome, label: "Visão geral", to: "/dashboard-federacao" },
   { icon: FiAward, label: "Torneios", to: "/dashboard-federacao/torneios" },
-  { icon: FiClipboard, label: "Inscrições", to: "/dashboard-federacao/inscricoes" },
-  { icon: FiUsers, label: "Times e jogadores" },
+  { icon: FiClipboard, label: "Inscrições e participantes", to: "/dashboard-federacao/inscricoes" },
   { icon: FiActivity, label: "Partidas e rodadas" },
 ];
 
