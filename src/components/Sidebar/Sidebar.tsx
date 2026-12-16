@@ -187,7 +187,7 @@ const Sidebar = ({ children, navItems = defaultNavItems }: SidebarProps) => {
       </Flex>
 
       <Flex align="center" gap={{ base: 2, md: 4 }}>
-        <AvatarLogin adminGlobal />
+        <AvatarLogin />
       </Flex>
     </Box>
   );

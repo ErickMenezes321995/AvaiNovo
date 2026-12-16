@@ -15,6 +15,7 @@ import {
 } from "@chakra-ui/react";
 import { useParams } from "react-router-dom";
 import { FiAward, FiClock, FiRadio } from "react-icons/fi";
+import { calculateBracketGeometry, getPhaseNames } from "./bracketLayout";
 
 const colors = {
   blue: "#0878C2",
@@ -562,37 +563,6 @@ const X1Duel = ({
   </Box>
 );
 
-const phaseNameForRoundCount = (roundsUntilFinal: number) => {
-  const names: Record<number, string> = {
-    1: "Final",
-    2: "Semifinal",
-    3: "Quartas de final",
-    4: "Oitavas de final",
-    5: "16 avos de final",
-    6: "32 avos de final",
-    7: "64 avos de final",
-  };
-  return names[roundsUntilFinal] || "Fase eliminatória";
-};
-
-const getPhaseNames = (participantCount: number, stageCount: number) => {
-  const isPowerOfTwo =
-    participantCount > 0 && Number.isInteger(Math.log2(participantCount));
-  const hasPreliminaryStage = participantCount > 2 && !isPowerOfTwo;
-  const names: string[] = [];
-
-  if (hasPreliminaryStage && stageCount > 0) {
-    names.push("Fase inicial");
-  }
-
-  const eliminatoryStages = stageCount - names.length;
-  for (let index = 0; index < eliminatoryStages; index += 1) {
-    names.push(phaseNameForRoundCount(eliminatoryStages - index));
-  }
-
-  return names;
-};
-
 const BracketBoard = ({
   rounds,
   participantCount,
@@ -607,60 +577,15 @@ const BracketBoard = ({
   const expectedStages =
     participantCount > 1 ? Math.ceil(Math.log2(participantCount)) : rounds.length;
   const phaseNames = getPhaseNames(participantCount, Math.max(expectedStages, rounds.length));
-  const cardWidth = 264;
-  const cardHeight = 142;
-  const columnGap = 64;
-  const boardPadding = 20;
-  const contentTop = 68;
-  const rowGap = 30;
-  const rowStride = cardHeight + rowGap;
-  const stageCount = Math.max(1, rounds.length);
-
-  const boardSlots = Math.max(
-    Math.pow(2, stageCount - 1),
-    ...rounds.map((round, roundIndex) => round.matches.length * Math.pow(2, roundIndex)),
-    1
-  );
-  const boardHeight = contentTop + cardHeight + (boardSlots - 1) * rowStride + 28;
-  const boardWidth =
-    boardPadding * 2 + rounds.length * cardWidth + Math.max(0, rounds.length - 1) * columnGap;
-
-  const columnLeft = (index: number) => boardPadding + index * (cardWidth + columnGap);
-  const matchCenter = (roundIndex: number, matchIndex: number) =>
-    contentTop +
-    cardHeight / 2 +
-    ((Math.pow(2, roundIndex) - 1) * rowStride) / 2 +
-    matchIndex * rowStride * Math.pow(2, roundIndex);
-
-  const connectorPaths: string[] = [];
-  rounds.slice(1).forEach((round, nextRoundOffset) => {
-    const nextRoundIndex = nextRoundOffset + 1;
-    const previousRound = rounds[nextRoundIndex - 1];
-
-    round.matches.forEach((_match, nextMatchIndex) => {
-      const firstSourceIndex = nextMatchIndex * 2;
-      const sourceIndexes = [firstSourceIndex, firstSourceIndex + 1].filter(
-        (sourceIndex) => sourceIndex < previousRound.matches.length
-      );
-      if (sourceIndexes.length === 0) return;
-
-      const startX = columnLeft(nextRoundIndex - 1) + cardWidth;
-      const branchX = startX + columnGap / 2;
-      const endX = columnLeft(nextRoundIndex);
-      const targetY = matchCenter(nextRoundIndex, nextMatchIndex);
-      const sourceCenters = sourceIndexes.map((sourceIndex) =>
-        matchCenter(nextRoundIndex - 1, sourceIndex)
-      );
-      const pathParts = sourceCenters.map(
-        (sourceY) => "M " + startX + " " + sourceY + " H " + branchX
-      );
-      if (sourceCenters.length === 2) {
-        pathParts.push("M " + branchX + " " + sourceCenters[0] + " V " + sourceCenters[1]);
-      }
-      pathParts.push("M " + branchX + " " + targetY + " H " + endX);
-      connectorPaths.push(pathParts.join(" "));
-    });
-  });
+  const {
+    cardWidth,
+    cardHeight,
+    boardHeight,
+    boardWidth,
+    columnLeft,
+    matchCenter,
+    connectorPaths,
+  } = calculateBracketGeometry(rounds.map((round) => round.matches.length));
 
   if (rounds.length === 0) {
     return (

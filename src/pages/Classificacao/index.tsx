@@ -15,6 +15,7 @@ import { FaClipboardList, FaCalendarAlt, FaFutbol, FaTrophy } from "react-icons/
 import Sidebar from "../../components/Sidebar/Sidebar";
 import { useParams, Link as RouterLink } from "react-router-dom";
 import { api } from '../../API';
+import { calculateTournamentStandings } from "../../utils/tournamentStandings";
 
 interface Tournament {
   id: number;
@@ -38,18 +39,6 @@ interface Team {
   id: number;
   name: string;
   logo: string;
-}
-
-interface TeamStats {
-  id: number;
-  name: string;
-  logo: string;
-  wins: number;
-  draws: number;
-  losses: number;
-  goals_for: number;
-  goals_against: number;
-  points: number;
 }
 
 const Classificacao: React.FC = () => {
@@ -92,48 +81,6 @@ const Classificacao: React.FC = () => {
 }, [tournamentId]);
 
 
-  const calculateStats = (): TeamStats[] => {
-    return teams.map((team) => {
-      const teamId = Number(team.id);
-      const jogos = matches.filter(
-        (m) => Number(m.team1_id) === teamId || Number(m.team2_id) === teamId
-      );
-
-      let wins = 0,
-        draws = 0,
-        losses = 0,
-        goals_for = 0,
-        goals_against = 0;
-
-      jogos.forEach((j) => {
-        const isTeam1 = Number(j.team1_id) === teamId;
-        const gf = Number(isTeam1 ? j.score_team1 : j.score_team2) || 0;
-        const ga = Number(isTeam1 ? j.score_team2 : j.score_team1) || 0;
-
-        goals_for += gf;
-        goals_against += ga;
-
-        if (j.status === "FINALIZADO") {
-          if (gf > ga) wins++;
-          else if (gf === ga) draws++;
-          else losses++;
-        }
-      });
-
-      return {
-        id: team.id,
-        name: team.name,
-        logo: team.logo,
-        wins,
-        draws,
-        losses,
-        goals_for,
-        goals_against,
-        points: wins * 3 + draws,
-      };
-    });
-  };
-
    const isDateInRange = (start: string, end: string) => {
     const today = new Date();
     const s = new Date(start);
@@ -146,7 +93,7 @@ const Classificacao: React.FC = () => {
       ? isDateInRange(tournament.start_date, tournament.end_date)
       : false;
 
-  const stats = calculateStats().sort((a, b) => b.points - a.points);
+  const stats = calculateTournamentStandings(teams, matches).sort((a, b) => b.points - a.points);
 
   const navLinks = [
     { label: "Inscrições", href: `/inscricao/${tournamentId}`, icon: FaClipboardList },

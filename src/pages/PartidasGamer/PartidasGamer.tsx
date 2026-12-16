@@ -11,6 +11,7 @@ import {
   Heading,
   HStack,
   Icon,
+  Grid,
   Modal,
   ModalBody,
   ModalCloseButton,
@@ -38,6 +39,7 @@ import { useAuth } from "../../Context/AuthContext";
 import { api, isAxiosError } from "../../API";
 import SidebarGamer from "../../components/Sidebar/sidebarGamer";
 import FederationNameChip from "../../components/FederationNameChip";
+import { findMatchTeamById } from "../../utils/matchTeams";
 
 type EntityId = string | number;
 type MatchFilter = "all" | "upcoming" | "live" | "finished";
@@ -209,6 +211,7 @@ const PartidasGamer = () => {
   const [profile, setProfile] = useState<OwnProfileResponse | null>(null);
   const [matches, setMatches] = useState<Match[]>([]);
   const [teams, setTeams] = useState<Team[]>([]);
+  const [matchTeams, setMatchTeams] = useState<Team[]>([]);
   const [players, setPlayers] = useState<Player[]>([]);
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
   const [rounds, setRounds] = useState<Round[]>([]);
@@ -228,6 +231,7 @@ const PartidasGamer = () => {
       setProfile(null);
       setMatches([]);
       setTeams([]);
+      setMatchTeams([]);
       setPlayers([]);
       setTournaments([]);
       setRounds([]);
@@ -263,8 +267,40 @@ const PartidasGamer = () => {
         );
         setMatches(relatedMatches);
         setTeams(teamData);
+        setMatchTeams([]);
         setTournaments(tournamentData);
         setRounds(roundData);
+
+        const teamByIdFromList = new Set(teamData.map((team) => String(team.id)));
+        const missingMatchTeamIds = Array.from(new Set(relatedMatches
+          .flatMap((match) => [match.team1_id, match.team2_id])
+          .filter((teamId): teamId is EntityId => teamId !== undefined && teamId !== null)
+          .map(String)
+          .filter((teamId) => !teamByIdFromList.has(teamId))));
+        if (missingMatchTeamIds.length) {
+          void Promise.allSettled(missingMatchTeamIds.map((teamId) =>
+            api.get<Team>(`/api/team/${encodeURIComponent(teamId)}`, {
+              headers: { Authorization: `Bearer ${token}` },
+            })
+          )).then((results) => {
+            if (cancelled) return;
+            const foundTeams: Team[] = [];
+            results.forEach((result, index) => {
+              if (result.status !== "fulfilled") {
+                console.warn(`NÃ£o foi possÃ­vel consultar o time ${missingMatchTeamIds[index]} pela API:`, result.reason);
+                return;
+              }
+              const team = result.value.data;
+              if (team && String(team.id) === missingMatchTeamIds[index]) {
+                foundTeams.push(team);
+                if (!team.name?.trim()) console.warn(`A API /api/team/${missingMatchTeamIds[index]} retornou o time sem nome:`, team);
+              } else {
+                console.warn(`A API /api/team/${missingMatchTeamIds[index]} não retornou um time com o ID solicitado:`, team);
+              }
+            });
+            setMatchTeams(foundTeams);
+          });
+        }
 
         const relatedTournamentIds = new Set(relatedMatches.map((match) => String(match.tournament_id)));
         const hasX1Matches = tournamentData.some(
@@ -296,10 +332,6 @@ const PartidasGamer = () => {
   }, [isPlayer, reloadKey, token]);
 
   const ownTeamId = profile?.gamer?.team_id ?? null;
-  const teamById = useMemo(
-    () => new Map(teams.map((team) => [String(team.id), team])),
-    [teams]
-  );
   const playerByTeamId = useMemo(() => {
     const map = new Map<string, Player>();
     players.forEach((player) => {
@@ -357,7 +389,7 @@ const PartidasGamer = () => {
 
   const getSide = (teamId?: EntityId | null, match?: Match): MatchSide => {
     if (teamId === undefined || teamId === null) return { name: "Participante não informado" };
-    const team = teamById.get(String(teamId));
+    const team = findMatchTeamById(teamId, teams);
     const tournament = match?.tournament_id == null
       ? undefined
       : tournamentById.get(String(match.tournament_id));
@@ -368,6 +400,17 @@ const PartidasGamer = () => {
     return {
       name: (isIndividual ? player?.nickname?.trim() : null) || team?.name?.trim() || "Participante não identificado",
       image: (isIndividual ? player?.avatar : null) || team?.logo || undefined,
+    };
+  };
+
+  const getCardSide = (teamId?: EntityId | null, match?: Match): MatchSide => {
+    const side = getSide(teamId, match);
+    if (side.name !== "Participante não identificado" || teamId === undefined || teamId === null) return side;
+
+    const matchTeam = findMatchTeamById(teamId, matchTeams);
+    return {
+      name: matchTeam?.name?.trim() || side.name,
+      image: matchTeam?.logo || side.image,
     };
   };
 
@@ -542,8 +585,8 @@ const PartidasGamer = () => {
         ) : (
           <SimpleGrid columns={{ base: 1, md: 2, xl: 3 }} spacing={{ base: 3, md: 4 }}>
             {filteredMatches.map((match) => {
-              const side1 = getSide(match.team1_id, match);
-              const side2 = getSide(match.team2_id, match);
+              const side1 = getCardSide(match.team1_id, match);
+              const side2 = getCardSide(match.team2_id, match);
               const score1 = getScore(match.score_team1);
               const score2 = getScore(match.score_team2);
               const hasScore = score1 !== null || score2 !== null;
@@ -597,13 +640,13 @@ const PartidasGamer = () => {
                     </Badge>
                   </Flex>
 
-                  <SimpleGrid columns={3} alignItems="center" gap={2} minW={0}>
+                  <Grid templateColumns="minmax(0, 1fr) auto minmax(0, 1fr)" alignItems="center" gap={{ base: 2, sm: 4 }} minW={0}>
                     {[side1, side2].map((side, index) => (
                       <VStack key={index} minW={0} spacing={2} gridColumn={index === 0 ? "1" : "3"}>
                         <Avatar
                           name={side.name}
                           src={side.image}
-                          size="md"
+                          boxSize="64px"
                           bg="#132A3E"
                           color="#EAC53E"
                           border="1px solid rgba(234, 197, 62, 0.28)"
@@ -623,7 +666,7 @@ const PartidasGamer = () => {
                         </Text>
                       </VStack>
                     ))}
-                    <VStack spacing={1} minW={0}>
+                    <VStack gridColumn="2" alignSelf="center" spacing={1} minW={0}>
                       <HStack
                         justify="center"
                         minW={0}
@@ -635,16 +678,16 @@ const PartidasGamer = () => {
                       >
                         {hasScore ? (
                           <>
-                            <Text color="white" fontSize="xl" fontWeight="800">{score1 ?? "–"}</Text>
+                            <Text color="white" fontSize="26px" fontWeight="bold" lineHeight="1">{score1 ?? "–"}</Text>
                             <Text color="#8291A1" fontSize="sm">×</Text>
-                            <Text color="white" fontSize="xl" fontWeight="800">{score2 ?? "–"}</Text>
+                            <Text color="white" fontSize="26px" fontWeight="bold" lineHeight="1">{score2 ?? "–"}</Text>
                           </>
                         ) : (
-                          <Text color="#EAC53E" fontSize="sm" fontWeight="800">VS</Text>
+                          <Text color="#EAC53E" fontSize="26px" fontWeight="bold" lineHeight="1">VS</Text>
                         )}
                       </HStack>
                     </VStack>
-                  </SimpleGrid>
+                  </Grid>
 
                   <Stack spacing={2} mt={4} pt={3} borderTop="1px solid rgba(148, 163, 179, 0.13)">
                     <HStack align="flex-start" spacing={2} color="#AAB8C5">

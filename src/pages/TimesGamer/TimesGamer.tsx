@@ -641,6 +641,8 @@ const TimesGamer = () => {
   const [teamJoinRequestsError, setTeamJoinRequestsError] = useState<string | null>(null);
   const [invitePlayers, setInvitePlayers] = useState<GamerDirectoryPlayer[]>([]);
   const [teamInvitations, setTeamInvitations] = useState<TeamParticipationRequestResponse[]>([]);
+  const [loadingTeamInvitations, setLoadingTeamInvitations] = useState(true);
+  const [teamInvitationsError, setTeamInvitationsError] = useState<string | null>(null);
   const [invitedPlayerDetails, setInvitedPlayerDetails] = useState<Record<string, GamerDirectoryPlayer>>({});
   const [loadingInviteData, setLoadingInviteData] = useState(false);
   const [inviteDataError, setInviteDataError] = useState<string | null>(null);
@@ -790,6 +792,10 @@ const TimesGamer = () => {
         ]);
         if (cancelled) return;
         setCurrentGamerId(playersResult.data?.[0]?.id ?? null);
+        setInvitedPlayerDetails((playersResult.data ?? []).reduce<Record<string, GamerDirectoryPlayer>>((details, player) => {
+          details[String(player.id)] = { id: player.id, nickname: player.nickname, avatar: player.avatar };
+          return details;
+        }, {}));
 
         const memberships = membershipsResult.status === 404 ? [] : membershipsResult.data;
         if (!memberships) {
@@ -1182,6 +1188,41 @@ const TimesGamer = () => {
   }, [isCaptain, reloadKey, team, token]);
 
   useEffect(() => {
+    if (!team || !isCaptain || !token) {
+      setTeamInvitations([]);
+      setTeamInvitationsError(null);
+      setLoadingTeamInvitations(false);
+      return;
+    }
+
+    let cancelled = false;
+    const loadTeamInvitations = async () => {
+      setLoadingTeamInvitations(true);
+      setTeamInvitationsError(null);
+      try {
+        const { data } = await api.get<TeamParticipationRequestResponse[]>(
+          `/api/team-participation/teams/${encodeURIComponent(String(team.id))}/invitations`,
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+        if (!Array.isArray(data)) throw new Error("A API retornou um formato inesperado para os convites enviados.");
+        if (!cancelled) setTeamInvitations(data.filter((request) => request.request_type === "INVITATION"));
+      } catch (error) {
+        if (!cancelled) {
+          setTeamInvitations([]);
+          setTeamInvitationsError(getApiErrorMessage(error));
+        }
+      } finally {
+        if (!cancelled) setLoadingTeamInvitations(false);
+      }
+    };
+
+    void loadTeamInvitations();
+    return () => {
+      cancelled = true;
+    };
+  }, [inviteRefreshKey, isCaptain, team, token]);
+
+  useEffect(() => {
     if (!isInvitePlayersOpen || !team || !isCaptain || !token) return;
 
     let cancelled = false;
@@ -1190,44 +1231,25 @@ const TimesGamer = () => {
       setInviteDataError(null);
       const headers = { Authorization: `Bearer ${token}` };
       try {
-        const [playersResponse, invitationsResponse] = await Promise.all([
-          api.get<GamerDirectoryPlayer[]>(
-            `/api/gamer/available?team_id=${encodeURIComponent(String(team.id))}`,
-            { headers }
-          ),
-          api.get<TeamParticipationRequestResponse[]>(
-            `/api/team-participation/teams/${encodeURIComponent(String(team.id))}/invitations`,
-            { headers }
-          ),
-        ]);
-        if (!Array.isArray(playersResponse.data) || !Array.isArray(invitationsResponse.data)) {
-          throw new Error("A API retornou um formato inesperado para os jogadores ou convites.");
+        const playersResponse = await api.get<GamerDirectoryPlayer[]>(
+          `/api/gamer/available?team_id=${encodeURIComponent(String(team.id))}`,
+          { headers }
+        );
+        if (!Array.isArray(playersResponse.data)) {
+          throw new Error("A API retornou um formato inesperado para a lista de jogadores.");
         }
-
-        const invitations = invitationsResponse.data.filter((request) => request.request_type === "INVITATION");
-        const availablePlayerIds = new Set(playersResponse.data.map((player) => String(player.id)));
-        const acceptedPlayerIds = Array.from(new Set(invitations
-          .filter((request) => request.status === "ACCEPTED" && !availablePlayerIds.has(String(request.player_id)))
-          .map((request) => String(request.player_id))));
-        const acceptedPlayerResults = await Promise.allSettled(acceptedPlayerIds.map((playerId) =>
-          api.get<GamerDirectoryPlayer>(`/api/gamer/${encodeURIComponent(playerId)}`, { headers })
-        ));
-
         if (cancelled) return;
-        const acceptedPlayerDetails: Record<string, GamerDirectoryPlayer> = {};
-        acceptedPlayerResults.forEach((result, index) => {
-          if (result.status === "fulfilled" && result.value.data?.nickname) {
-            acceptedPlayerDetails[acceptedPlayerIds[index]] = result.value.data;
-          }
-        });
         setInvitePlayers(playersResponse.data);
-        setTeamInvitations(invitations);
-        setInvitedPlayerDetails(acceptedPlayerDetails);
+        setInvitedPlayerDetails((current) => ({
+          ...current,
+          ...playersResponse.data.reduce<Record<string, GamerDirectoryPlayer>>((details, player) => {
+            details[String(player.id)] = player;
+            return details;
+          }, {}),
+        }));
       } catch (error) {
         if (!cancelled) {
           setInvitePlayers([]);
-          setTeamInvitations([]);
-          setInvitedPlayerDetails({});
           setInviteDataError(getApiErrorMessage(error));
         }
       } finally {
@@ -1383,6 +1405,7 @@ const TimesGamer = () => {
         data,
         ...current.filter((invitation) => !sameId(invitation.player_id, player.id)),
       ]);
+      setTeamInvitationsError(null);
       setInvitedPlayerDetails((current) => ({ ...current, [String(player.id)]: player }));
       toast({
         title: "Convite enviado",
@@ -1726,6 +1749,87 @@ const TimesGamer = () => {
     </Box>
   );
 
+  const sentTeamInvitationsContent = (
+    <Box p={{ base: 3, sm: 4 }} bg="rgba(255,255,255,0.025)" border="1px solid rgba(148,163,179,0.13)" borderRadius="2xl">
+      <Flex align="center" justify="space-between" gap={3} mb={3}>
+        <Flex align="center" gap={2.5} minW={0}>
+          <Flex boxSize="2rem" flexShrink={0} align="center" justify="center" color="#EAC53E" bg="rgba(234,197,62,0.09)" border="1px solid rgba(234,197,62,0.16)" borderRadius="lg">
+            <Icon as={FiMail} boxSize="0.95rem" />
+          </Flex>
+          <Text color="white" fontSize="sm" fontWeight="700" noOfLines={1}>Convites enviados</Text>
+        </Flex>
+        <Badge color="#AAB8C5" bg="rgba(148,163,179,0.08)" border="1px solid rgba(148,163,179,0.14)" borderRadius="full" px={2}>
+          {teamInvitations.length}
+        </Badge>
+      </Flex>
+
+      {loadingTeamInvitations ? (
+        <Flex minH="3.5rem" align="center" gap={3} color="#AAB8C5">
+          <Spinner size="sm" color="#EAC53E" />
+          <Text fontSize="sm">Carregando convites enviados...</Text>
+        </Flex>
+      ) : teamInvitationsError ? (
+        <Stack spacing={3}>
+          <Alert status="error" bg="rgba(180,52,52,0.12)" color="#F2C5C5" borderRadius="lg">
+            <AlertIcon color="#F87171" />
+            <AlertDescription fontSize="sm">{teamInvitationsError}</AlertDescription>
+          </Alert>
+          <Button alignSelf="flex-start" size="sm" variant="outline" color="#EAC53E" borderColor="rgba(234,197,62,0.38)" onClick={() => setInviteRefreshKey((key) => key + 1)}>
+            Tentar novamente
+          </Button>
+        </Stack>
+      ) : teamInvitations.length === 0 ? (
+        <Flex align="center" gap={3} p={{ base: 3, sm: 3.5 }} bg="rgba(7,17,29,0.55)" border="1px dashed rgba(148,163,179,0.18)" borderRadius="xl">
+          <Flex boxSize="2.375rem" flexShrink={0} align="center" justify="center" color="#8291A1" bg="rgba(148,163,179,0.08)" borderRadius="lg">
+            <Icon as={FiMail} />
+          </Flex>
+          <Box minW={0}>
+            <Text color="#D8E0E7" fontSize="sm" fontWeight="600">Nenhum convite enviado</Text>
+            <Text mt={0.5} color="#8291A1" fontSize="xs" lineHeight="1.45">Os convites e seus status aparecerão aqui.</Text>
+          </Box>
+        </Flex>
+      ) : (
+        <Stack spacing={2}>
+          {teamInvitations.map((invitation) => {
+            const playerId = String(invitation.player_id);
+            const player = invitedPlayerDetails[playerId]
+              ?? invitePlayers.find((item) => sameId(item.id, invitation.player_id));
+            const playerName = player?.nickname?.trim() || `Jogador #${playerId}`;
+            const statusColors = invitationStatusColors[invitation.status];
+            return (
+              <Flex
+                key={String(invitation.id)}
+                align="center"
+                gap={3}
+                minW={0}
+                p={{ base: 2.5, sm: 3 }}
+                bg="rgba(7,17,29,0.55)"
+                border="1px solid rgba(148,163,179,0.11)"
+                borderRadius="lg"
+              >
+                <Avatar size="sm" name={playerName} src={player?.avatar || undefined} bg="rgba(234,197,62,0.12)" color="#EAC53E" />
+                <Text minW={0} flex="1" color="#D8E0E7" fontSize="sm" noOfLines={1}>{playerName}</Text>
+                <Badge
+                  flexShrink={0}
+                  color={statusColors.color}
+                  bg={statusColors.bg}
+                  border="1px solid"
+                  borderColor={statusColors.border}
+                  borderRadius="full"
+                  px={{ base: 2, sm: 2.5 }}
+                  py={0.5}
+                  fontSize="xs"
+                >
+                  {invitationStatusLabels[invitation.status]}
+                </Badge>
+              </Flex>
+            );
+          })}
+        </Stack>
+      )}
+    </Box>
+  );
+
   const sentRequestsContent = (
     <Stack spacing={3}>
       {sentRequestsError ? (
@@ -1755,9 +1859,10 @@ const TimesGamer = () => {
             />
           ))}
         </Stack>
-      ) : sentRequestsLoaded && !sentRequestsError ? (
+      ) : sentRequestsLoaded && !sentRequestsError && !loadingTeamInvitations && !teamInvitationsError && teamInvitations.length === 0 ? (
         <EmptyMessage message="Você ainda não enviou solicitações de entrada." />
       ) : null}
+      {isCaptain && sentTeamInvitationsContent}
     </Stack>
   );
 
@@ -1829,7 +1934,7 @@ const TimesGamer = () => {
         >
           {[
             { label: "Recebidos", count: receivedInvitations.length },
-            { label: "Enviados", count: outgoingRequests.length },
+            { label: "Enviados", count: outgoingRequests.length + teamInvitations.length },
             { label: "Meu Time", count: isCaptain ? teamJoinRequests.length : null },
           ].map((tab) => (
             <Tab
@@ -2197,6 +2302,8 @@ const TimesGamer = () => {
       <Modal isOpen={isTeamFinderOpen} onClose={onTeamFinderClose} isCentered scrollBehavior="inside">
         <ModalOverlay bg="rgba(2, 8, 15, 0.82)" backdropFilter="blur(7px)" />
         <ModalContent
+          p={0}
+          sx={{ padding: "0 !important" }}
           display="flex"
           flexDirection="column"
           w={{ base: "calc(100% - 24px)", sm: "calc(100% - 32px)" }}
@@ -2283,12 +2390,6 @@ const TimesGamer = () => {
                   })}
                 </Stack>
               )}
-              {sentRequestsError && (
-                <Alert status="warning" bg="rgba(234,197,62,0.06)" color="#D7C77B" borderRadius="lg">
-                  <AlertIcon color="#EAC53E" />
-                  <AlertDescription fontSize="xs">Não foi possível sincronizar pedidos anteriores. O servidor ainda valida novos envios.</AlertDescription>
-                </Alert>
-              )}
             </Stack>
           </ModalBody>
         </ModalContent>
@@ -2297,6 +2398,8 @@ const TimesGamer = () => {
       <Modal isOpen={isInvitePlayersOpen} onClose={onInvitePlayersClose} isCentered scrollBehavior="inside">
         <ModalOverlay bg="rgba(2, 8, 15, 0.82)" backdropFilter="blur(7px)" />
         <ModalContent
+          p={0}
+          sx={{ padding: "0 !important" }}
           display="flex"
           flexDirection="column"
           w={{ base: "calc(100% - 24px)", sm: "calc(100% - 32px)" }}
@@ -2382,16 +2485,16 @@ const TimesGamer = () => {
                 Jogadores que já pertencem ao time não aparecem na lista.
               </Text>
 
-              {loadingInviteData ? (
+              {loadingInviteData || loadingTeamInvitations ? (
                 <Flex minH="5rem" align="center" justify="center" gap={3} color="#AAB8C5">
                   <Spinner size="sm" color="#EAC53E" />
                   <Text fontSize="sm">Carregando jogadores e convites...</Text>
                 </Flex>
-              ) : inviteDataError ? (
+              ) : inviteDataError || teamInvitationsError ? (
                 <Stack spacing={3}>
                   <Alert status="error" bg="rgba(180,52,52,0.12)" color="#F2C5C5" borderRadius="lg">
                     <AlertIcon color="#F87171" />
-                    <AlertDescription fontSize="sm">{inviteDataError}</AlertDescription>
+                    <AlertDescription fontSize="sm">{inviteDataError || teamInvitationsError}</AlertDescription>
                   </Alert>
                   <Button alignSelf="flex-start" size="sm" variant="outline" color="#EAC53E" borderColor="rgba(234,197,62,0.38)" onClick={() => setInviteRefreshKey((key) => key + 1)}>
                     Tentar novamente
@@ -2496,74 +2599,6 @@ const TimesGamer = () => {
                 </Stack>
               )}
 
-              <Box
-                mt={1}
-                p={{ base: 3, sm: 4 }}
-                bg="rgba(255,255,255,0.025)"
-                border="1px solid rgba(148,163,179,0.13)"
-                borderRadius="2xl"
-              >
-                <Flex align="center" justify="space-between" gap={3} mb={3}>
-                  <Flex align="center" gap={2.5} minW={0}>
-                    <Flex boxSize="2rem" flexShrink={0} align="center" justify="center" color="#EAC53E" bg="rgba(234,197,62,0.09)" border="1px solid rgba(234,197,62,0.16)" borderRadius="lg">
-                      <Icon as={FiMail} boxSize="0.95rem" />
-                    </Flex>
-                    <Text color="white" fontSize="sm" fontWeight="700" noOfLines={1}>Convites enviados</Text>
-                  </Flex>
-                  <Badge color="#AAB8C5" bg="rgba(148,163,179,0.08)" border="1px solid rgba(148,163,179,0.14)" borderRadius="full" px={2}>
-                    {teamInvitations.length}
-                  </Badge>
-                </Flex>
-                {teamInvitations.length === 0 ? (
-                  <Flex align="center" gap={3} p={{ base: 3, sm: 3.5 }} bg="rgba(7,17,29,0.55)" border="1px dashed rgba(148,163,179,0.18)" borderRadius="xl">
-                    <Flex boxSize="2.375rem" flexShrink={0} align="center" justify="center" color="#8291A1" bg="rgba(148,163,179,0.08)" borderRadius="lg">
-                      <Icon as={FiMail} />
-                    </Flex>
-                    <Box minW={0}>
-                      <Text color="#D8E0E7" fontSize="sm" fontWeight="600">Nenhum convite enviado</Text>
-                      <Text mt={0.5} color="#8291A1" fontSize="xs" lineHeight="1.45">Os convites e seus status aparecerão aqui.</Text>
-                    </Box>
-                  </Flex>
-                ) : (
-                  <Stack spacing={2}>
-                    {teamInvitations.map((invitation) => {
-                      const playerId = String(invitation.player_id);
-                      const player = invitedPlayerDetails[playerId]
-                        ?? invitePlayers.find((item) => sameId(item.id, invitation.player_id));
-                      const playerName = player?.nickname?.trim() || `Jogador #${playerId}`;
-                      const statusColors = invitationStatusColors[invitation.status];
-                      return (
-                        <Flex
-                          key={String(invitation.id)}
-                          align="center"
-                          gap={3}
-                          minW={0}
-                          p={{ base: 2.5, sm: 3 }}
-                          bg="rgba(7,17,29,0.55)"
-                          border="1px solid rgba(148,163,179,0.11)"
-                          borderRadius="lg"
-                        >
-                          <Avatar size="sm" name={playerName} src={player?.avatar || undefined} bg="rgba(234,197,62,0.12)" color="#EAC53E" />
-                          <Text minW={0} flex="1" color="#D8E0E7" fontSize="sm" noOfLines={1}>{playerName}</Text>
-                          <Badge
-                            flexShrink={0}
-                            color={statusColors.color}
-                            bg={statusColors.bg}
-                            border="1px solid"
-                            borderColor={statusColors.border}
-                            borderRadius="full"
-                            px={{ base: 2, sm: 2.5 }}
-                            py={0.5}
-                            fontSize="xs"
-                          >
-                            {invitationStatusLabels[invitation.status]}
-                          </Badge>
-                        </Flex>
-                      );
-                    })}
-                  </Stack>
-                )}
-              </Box>
             </Stack>
           </ModalBody>
         </ModalContent>
@@ -2578,6 +2613,8 @@ const TimesGamer = () => {
       >
         <ModalOverlay bg="blackAlpha.800" backdropFilter="blur(7px)" />
         <ModalContent
+          p={0}
+          sx={{ padding: "0 !important" }}
           mx={{ base: 3, md: 6 }}
           maxW="74rem"
           maxH="90dvh"
@@ -2758,7 +2795,7 @@ const TimesGamer = () => {
 
       <Modal isOpen={isTeamModalOpen} onClose={onTeamModalClose} isCentered size="md">
         <ModalOverlay bg="blackAlpha.700" backdropFilter="blur(6px)" />
-        <ModalContent mx={4} overflow="hidden" bg="#0B1D2D" color="white" border="1px solid rgba(234,197,62,0.22)" borderRadius="2xl">
+        <ModalContent p={0} sx={{ padding: "0 !important" }} mx={4} overflow="hidden" bg="#0B1D2D" color="white" border="1px solid rgba(234,197,62,0.22)" borderRadius="2xl">
           <ModalHeader borderBottom="1px solid rgba(148,163,179,0.14)">
             {teamModalMode === "create" ? "Criar time" : "Editar time"}
           </ModalHeader>
