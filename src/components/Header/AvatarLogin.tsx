@@ -28,11 +28,7 @@ import { useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { useAuth } from "../../Context/AuthContext"
 
-type AvatarLoginProps = {
-  adminGlobal?: boolean;
-};
-
-const StoreAndAuthButton = ({ adminGlobal = false }: AvatarLoginProps) => {
+const StoreAndAuthButton = () => {
   const navigate = useNavigate();
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [nome, setNome] = useState("");
@@ -197,11 +193,11 @@ const StoreAndAuthButton = ({ adminGlobal = false }: AvatarLoginProps) => {
           >
             <Box
               cursor="pointer"
-              boxShadow={adminGlobal ? "0 0 12px rgba(234, 197, 62, 0.2)" : "0 0 5px rgba(174, 176, 43, 0.6)"}
-              border={adminGlobal ? "2px solid rgba(234, 197, 62, 0.82)" : "2px solid white"}
+              boxShadow="0 0 12px rgba(234, 197, 62, 0.2)"
+              border="2px solid rgba(234, 197, 62, 0.82)"
               borderRadius="full"
               _hover={{
-                boxShadow: adminGlobal ? "0 0 14px rgba(234, 197, 62, 0.46)" : "0 0 10px rgba(235, 238, 47, 0.9)"
+                boxShadow: "0 0 14px rgba(234, 197, 62, 0.46)"
               }}
               display="inline-flex"
               position="relative"
@@ -211,12 +207,12 @@ const StoreAndAuthButton = ({ adminGlobal = false }: AvatarLoginProps) => {
                 name={getDisplayName()}
                 src={
                   getDisplayName() && getDisplayName() !== "Carregando..."
-                    ? `https://ui-avatars.com/api/?name=${encodeURIComponent(getDisplayName())}&background=${adminGlobal ? "102B40" : "2B6CB0"}&color=${adminGlobal ? "EAC53E" : "fff"}`
+                    ? `https://ui-avatars.com/api/?name=${encodeURIComponent(getDisplayName())}&background=102B40&color=EAC53E`
                     : undefined
                 }
                 icon={<FiUser size={24} />}
-                bg={adminGlobal ? "#102B40" : "yellow.500"}
-                color={adminGlobal ? "#EAC53E" : "black"}
+                bg="#102B40"
+                color="#EAC53E"
               />
               {isFetchingName && (
                 <Box
@@ -225,9 +221,9 @@ const StoreAndAuthButton = ({ adminGlobal = false }: AvatarLoginProps) => {
                   right="-2px"
                   w="12px"
                   h="12px"
-                  bg={adminGlobal ? "#EAC53E" : "blue.500"}
+                  bg="#EAC53E"
                   borderRadius="full"
-                  border={adminGlobal ? "2px solid #07111D" : "2px solid white"}
+                  border="2px solid #07111D"
                   animation="pulse 1.5s infinite"
                 />
               )}
@@ -235,26 +231,26 @@ const StoreAndAuthButton = ({ adminGlobal = false }: AvatarLoginProps) => {
           </MenuButton>
 
           <MenuList
-            bg={adminGlobal ? "#0B1D2D" : "blue.500"}
-            color={adminGlobal ? "#F5F7FA" : "white"}
-            border={adminGlobal ? "1px solid rgba(234, 197, 62, 0.24)" : "none"}
-            borderRadius={adminGlobal ? "xl" : "md"}
-            boxShadow={adminGlobal ? "0 20px 48px rgba(0, 0, 0, 0.42)" : "0 4px 12px rgba(0,0,0,0.15)"}
+            bg="#0B1D2D"
+            color="#F5F7FA"
+            border="1px solid rgba(234, 197, 62, 0.24)"
+            borderRadius="xl"
+            boxShadow="0 20px 48px rgba(0, 0, 0, 0.42)"
             minW="220px"
             p={0}
           >
             <Box
               px={4}
               py={3}
-              borderBottom={adminGlobal ? "1px solid rgba(234, 197, 62, 0.2)" : "1px solid rgba(255,255,255,0.2)"}
-              bg={adminGlobal ? "linear-gradient(110deg, #07111D, #11283B)" : "blue.600"}
+              borderBottom="1px solid rgba(234, 197, 62, 0.2)"
+              bg="linear-gradient(110deg, #07111D, #11283B)"
             >
               <Text fontWeight="bold" fontSize="md" noOfLines={1}>
                 {getDisplayName()}
               </Text>
               <Text
                 fontSize="sm"
-                color={adminGlobal ? "#EAC53E" : "yellow.300"}
+                color="#EAC53E"
                 fontWeight="medium"
                 noOfLines={1}
               >
@@ -283,7 +279,7 @@ const StoreAndAuthButton = ({ adminGlobal = false }: AvatarLoginProps) => {
                 </HStack>
               )}
               {isFetchingName && (
-                <Text fontSize="xs" color={adminGlobal ? "#F2D35D" : "yellow.200"} mt={1}>
+                <Text fontSize="xs" color="#F2D35D" mt={1}>
                   Buscando dados...
                 </Text>
               )}
@@ -291,9 +287,9 @@ const StoreAndAuthButton = ({ adminGlobal = false }: AvatarLoginProps) => {
 
             <MenuItem
               icon={<FiUser />}
-              bg={adminGlobal ? "#0B1D2D" : "blue.500"}
-              _hover={adminGlobal ? { bg: "rgba(234, 197, 62, 0.12)", color: "#EAC53E" } : { bg: "yellow.400", color: "black" }}
-              _focus={adminGlobal ? { bg: "#173851", color: "#EAC53E" } : undefined}
+              bg="#0B1D2D"
+              _hover={{ bg: "rgba(234, 197, 62, 0.12)", color: "#EAC53E" }}
+              _focus={{ bg: "#173851", color: "#EAC53E" }}
               onClick={() => navigate("/perfil")}
             >
               Meu Perfil
@@ -301,9 +297,9 @@ const StoreAndAuthButton = ({ adminGlobal = false }: AvatarLoginProps) => {
 
             <MenuItem
               icon={<FiHome />}
-              bg={adminGlobal ? "#0B1D2D" : "blue.500"}
-              _hover={adminGlobal ? { bg: "rgba(234, 197, 62, 0.12)", color: "#EAC53E" } : { bg: "yellow.400", color: "black" }}
-              _focus={adminGlobal ? { bg: "#173851", color: "#EAC53E" } : undefined}
+              bg="#0B1D2D"
+              _hover={{ bg: "rgba(234, 197, 62, 0.12)", color: "#EAC53E" }}
+              _focus={{ bg: "#173851", color: "#EAC53E" }}
               onClick={() => navigate("/")}
             >
               Inicio
@@ -314,8 +310,8 @@ const StoreAndAuthButton = ({ adminGlobal = false }: AvatarLoginProps) => {
                 position="relative"
                 onMouseEnter={() => role === "admin" && setIsAdminOpen(true)}
                 onMouseLeave={() => role === "admin" && setIsAdminOpen(false)}
-                bg={adminGlobal ? "#0B1D2D" : "blue.500"}
-                _hover={adminGlobal ? { bg: "rgba(234, 197, 62, 0.12)", color: "#EAC53E", cursor: "pointer" } : { bg: "yellow.400", color: "black", cursor: "pointer" }}
+                bg="#0B1D2D"
+                _hover={{ bg: "rgba(234, 197, 62, 0.12)", color: "#EAC53E", cursor: "pointer" }}
                 px={4}
                 py={2}
                 display="flex"
@@ -336,39 +332,39 @@ const StoreAndAuthButton = ({ adminGlobal = false }: AvatarLoginProps) => {
                     position="absolute"
                     top={0}
                     right="100%"
-                    bg={adminGlobal ? "#102B40" : "blue.600"}
-                    border={adminGlobal ? "1px solid rgba(234, 197, 62, 0.2)" : "none"}
+                    bg="#102B40"
+                    border="1px solid rgba(234, 197, 62, 0.2)"
                     minW="180px"
-                    borderRadius={adminGlobal ? "lg" : "md"}
-                    boxShadow={adminGlobal ? "0 16px 36px rgba(0, 0, 0, 0.38)" : "0 4px 12px rgba(0,0,0,0.15)"}
+                    borderRadius="lg"
+                    boxShadow="0 16px 36px rgba(0, 0, 0, 0.38)"
                     zIndex={999}
                   >
                     <MenuItem
                       icon={<FiUser />}
-                      bg={adminGlobal ? "#102B40" : "blue.600"}
-                      color={adminGlobal ? "#B8C5D1" : "white"}
-                      _hover={adminGlobal ? { bg: "rgba(234, 197, 62, 0.12)", color: "#EAC53E" } : { bg: "yellow.400", color: "black" }}
-                      _focus={adminGlobal ? { bg: "#173851", color: "#EAC53E" } : undefined}
+                      bg="#102B40"
+                      color="#B8C5D1"
+                      _hover={{ bg: "rgba(234, 197, 62, 0.12)", color: "#EAC53E" }}
+                      _focus={{ bg: "#173851", color: "#EAC53E" }}
                       onClick={() => navigate("/usuarios")}
                     >
                       Usuário
                     </MenuItem>
                     <MenuItem
                       icon={<FiAward />}
-                      bg={adminGlobal ? "#102B40" : "blue.600"}
-                      color={adminGlobal ? "#B8C5D1" : "white"}
-                      _hover={adminGlobal ? { bg: "rgba(234, 197, 62, 0.12)", color: "#EAC53E" } : { bg: "yellow.400", color: "black" }}
-                      _focus={adminGlobal ? { bg: "#173851", color: "#EAC53E" } : undefined}
+                      bg="#102B40"
+                      color="#B8C5D1"
+                      _hover={{ bg: "rgba(234, 197, 62, 0.12)", color: "#EAC53E" }}
+                      _focus={{ bg: "#173851", color: "#EAC53E" }}
                       onClick={() => navigate("/jogadores")}
                     >
                       Jogador
                     </MenuItem>
                     <MenuItem
                       icon={<FiShield />}
-                      bg={adminGlobal ? "#102B40" : "blue.600"}
-                      color={adminGlobal ? "#B8C5D1" : "white"}
-                      _hover={adminGlobal ? { bg: "rgba(234, 197, 62, 0.12)", color: "#EAC53E" } : { bg: "yellow.400", color: "black" }}
-                      _focus={adminGlobal ? { bg: "#173851", color: "#EAC53E" } : undefined}
+                      bg="#102B40"
+                      color="#B8C5D1"
+                      _hover={{ bg: "rgba(234, 197, 62, 0.12)", color: "#EAC53E" }}
+                      _focus={{ bg: "#173851", color: "#EAC53E" }}
                       onClick={() => navigate("/times")}
                     >
                       Time
@@ -380,7 +376,7 @@ const StoreAndAuthButton = ({ adminGlobal = false }: AvatarLoginProps) => {
             
             <MenuItem
               icon={<FiLogOut />}
-              bg={adminGlobal ? "#0B1D2D" : "blue.500"}
+              bg="#0B1D2D"
               _hover={{ bg: "red.600", color: "white" }}
               onClick={handleLogout}
             >

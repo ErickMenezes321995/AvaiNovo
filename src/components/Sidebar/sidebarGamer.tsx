@@ -106,8 +106,9 @@ const SidebarGamer = ({ children }: SidebarGamerProps) => {
               p={2}
               color="white"
               bg="#0B1D2D"
-              border="1px solid rgba(148, 163, 179, 0.22)"
-              boxShadow="0 14px 36px rgba(0, 0, 0, 0.38)"
+              border="1px solid rgba(234, 197, 62, 0.24)"
+              borderRadius="xl"
+              boxShadow="0 20px 48px rgba(0, 0, 0, 0.42)"
               zIndex={60}
             >
               <MenuItem
@@ -115,17 +116,19 @@ const SidebarGamer = ({ children }: SidebarGamerProps) => {
                 to="/perfil"
                 icon={<Icon as={FiUser} color="#EAC53E" />}
                 bg="transparent"
+                color="#B8C5D1"
                 borderRadius="md"
-                _hover={{ bg: "rgba(234, 197, 62, 0.1)" }}
+                _hover={{ bg: "rgba(234, 197, 62, 0.12)", color: "#EAC53E" }}
               >
                 Meu perfil
               </MenuItem>
-              <MenuDivider borderColor="rgba(148, 163, 179, 0.2)" />
+              <MenuDivider borderColor="rgba(234, 197, 62, 0.2)" />
               <MenuItem
-                icon={<Icon as={FiLogOut} color="#B8C5D1" />}
+                icon={<Icon as={FiLogOut} color="#EAC53E" />}
                 bg="transparent"
+                color="#B8C5D1"
                 borderRadius="md"
-                _hover={{ bg: "rgba(255, 255, 255, 0.07)" }}
+                _hover={{ bg: "red.600", color: "white" }}
                 onClick={signOut}
               >
                 Sair

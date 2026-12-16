@@ -928,6 +928,8 @@ const PerfilSimples: React.FC = () => {
       <Modal isOpen={isEditing} onClose={closeEditor} isCentered size="lg" scrollBehavior="inside">
         <ModalOverlay bg="blackAlpha.700" backdropFilter="blur(5px)" />
         <ModalContent
+          p={0}
+          sx={{ padding: "0 !important" }}
           mx={3}
           bg={profileSurface}
           color="white"
@@ -955,6 +957,7 @@ const PerfilSimples: React.FC = () => {
                   onChange={(event) => setNameDraft(event.target.value)}
                   autoComplete="name"
                   h="46px"
+                  color="white"
                   bg="rgba(255,255,255,0.06)"
                   borderColor="rgba(255,255,255,0.18)"
                   _hover={{ borderColor: "rgba(255,255,255,0.32)" }}
@@ -988,6 +991,7 @@ const PerfilSimples: React.FC = () => {
                     value={nicknameDraft}
                     onChange={(event) => setNicknameDraft(event.target.value)}
                     h="46px"
+                    color="white"
                     bg="rgba(255,255,255,0.06)"
                     borderColor="rgba(255,255,255,0.18)"
                     _hover={{ borderColor: "rgba(255,255,255,0.32)" }}

@@ -5,10 +5,12 @@ import {
   Badge,
   Box,
   Button,
+  Divider,
   Flex,
   Grid,
   Heading,
   HStack,
+  Image,
   Icon,
   SimpleGrid,
   Skeleton,
@@ -29,6 +31,7 @@ import {
   FiAward,
   FiCalendar,
   FiChevronRight,
+  FiClock,
   FiEye,
   FiMonitor,
   FiPlus,
@@ -36,11 +39,14 @@ import {
   FiUser,
   FiUsers,
 } from "react-icons/fi";
+import { FaTrophy } from "react-icons/fa";
 import { useEffect, useState, type ReactNode } from "react";
 import type { IconType } from "react-icons";
 import { Link as RouterLink, Navigate } from "react-router-dom";
 import SidebarFederacao from "../../components/Sidebar/sidebarFederacao";
+import { api } from "../../API";
 import { useAuth } from "../../Context/AuthContext";
+import { findMatchTeamById, loadMissingMatchTeams } from "../../utils/matchTeams";
 import { isTournamentOpenForRegistration, toUiTournamentStatus } from "../../utils/tournamentStatus";
 import { loadApiList } from "./federationDashboardApi";
 import {
@@ -80,6 +86,7 @@ type EntityId = number | string;
 interface Team {
   id: EntityId;
   name?: string | null;
+  logo?: string | null;
   captain_id?: EntityId | null;
 }
 
@@ -107,10 +114,17 @@ interface TournamentRegistration {
 interface Match {
   id: EntityId;
   tournament_id?: EntityId | null;
+  round_id?: EntityId | null;
   team1_id?: EntityId | null;
   team2_id?: EntityId | null;
   scheduled_at?: string | null;
   status?: string | null;
+}
+
+interface Round {
+  id: EntityId;
+  tournament_id: EntityId;
+  order_number: number;
 }
 
 interface DashboardErrors {
@@ -119,12 +133,15 @@ interface DashboardErrors {
   memberships: string | null;
   registrations: string | null;
   matches: string | null;
+  rounds: string | null;
+  matchTeams: string | null;
 }
 
 interface FederationDashboardData {
   loading: boolean;
   tournaments: Tournament[];
   teams: Team[];
+  rounds: Round[];
   memberships: TeamMembership[];
   registrations: TournamentRegistration[];
   matches: Match[];
@@ -177,12 +194,15 @@ const emptyDashboardErrors: DashboardErrors = {
   memberships: null,
   registrations: null,
   matches: null,
+  rounds: null,
+  matchTeams: null,
 };
 
 const emptyDashboardData: FederationDashboardData = {
   loading: true,
   tournaments: [],
   teams: [],
+  rounds: [],
   memberships: [],
   registrations: [],
   matches: [],
@@ -215,6 +235,15 @@ const isCancelledMatch = (status?: string | null) =>
 const isLiveMatch = (status?: string | null) =>
   normalizeDomainStatus(status) === "EMANDAMENTO";
 
+const selectUpcomingMatches = (matches: Match[]) => matches
+  .filter((match) => {
+    if (!match.scheduled_at || isLiveMatch(match.status) || isFinalizedMatch(match.status) || isCancelledMatch(match.status)) return false;
+    const scheduledTime = new Date(match.scheduled_at).getTime();
+    return Number.isFinite(scheduledTime) && scheduledTime >= Date.now();
+  })
+  .sort((first, second) => new Date(first.scheduled_at as string).getTime() - new Date(second.scheduled_at as string).getTime())
+  .slice(0, 6);
+
 const formatDate = (value?: string | null, withTime = false) => {
   if (!value) return "Data não informada";
   const normalizedValue = !withTime && /^\d{4}-\d{2}-\d{2}$/.test(value)
@@ -226,6 +255,13 @@ const formatDate = (value?: string | null, withTime = false) => {
     ? { dateStyle: "short", timeStyle: "short" }
     : { dateStyle: "short" }
   ).format(date);
+};
+
+const formatTime = (value?: string | null) => {
+  if (!value) return "Horário não informado";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Horário não informado";
+  return new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" }).format(date);
 };
 
 const getRegistrationStatus = (registration: TournamentRegistration) => {
@@ -370,6 +406,21 @@ const SectionHeading = ({
   </Flex>
 );
 
+const UpcomingMatchTeam = ({ team }: { team?: Team }) => (
+  <VStack minW={0} align="center" spacing={2}>
+    <Flex align="center" justify="center" w="64px" h="64px" flexShrink={0}>
+      {team?.logo ? (
+        <Image src={team.logo} alt={`Escudo ${team.name || "do time"}`} w="64px" h="64px" objectFit="contain" />
+      ) : (
+        <Icon as={FiShield} boxSize="2rem" color="#6F89A6" />
+      )}
+    </Flex>
+    <Text w="100%" minW={0} color="#F5F7FA" fontSize="sm" fontWeight="semibold" textAlign="center" noOfLines={2}>
+      {team?.name?.trim() || "Time não identificado"}
+    </Text>
+  </VStack>
+);
+
 const DashboardFederacao = ({ isLoading = false }: DashboardFederacaoProps) => {
   const { user, token } = useAuth();
   const federationName = getFederationName(user);
@@ -430,12 +481,45 @@ const DashboardFederacao = ({ isLoading = false }: DashboardFederacaoProps) => {
         loadApiList<TournamentRegistration>("/api/tournament_registrations/federation", token),
       ]);
 
+      const federationTournamentIds = new Set(tournamentIds.map(String));
+      const cardMatches = selectUpcomingMatches(selectRecordsForTournamentIds(matchResult.data ?? [], federationTournamentIds));
+      const [roundResults, matchTeamDetails] = await Promise.all([
+        Promise.all(federationTournaments.map((tournament) =>
+          loadApiList<Round>(`/api/rounds?tournament_id=${encodeURIComponent(String(tournament.id))}`, token)
+        )),
+        loadMissingMatchTeams(cardMatches, [], async (teamId) => {
+          const response = await api.get<unknown>(`/api/team/${encodeURIComponent(teamId)}`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (!response.data || typeof response.data !== "object" || Array.isArray(response.data)) {
+            throw new Error(`A API retornou dados inválidos para o time ${teamId}.`);
+          }
+          return response.data as Team;
+        }),
+      ]);
+
       if (cancelled) return;
+
+      const dashboardTeamsById = new Map((teamResult.data ?? []).map((team) => [String(team.id), team]));
+      matchTeamDetails.teams.forEach((team) => {
+        const key = String(team.id);
+        const listedTeam = dashboardTeamsById.get(key);
+        dashboardTeamsById.set(key, {
+          ...listedTeam,
+          ...team,
+          name: team.name ?? listedTeam?.name,
+          logo: team.logo ?? listedTeam?.logo,
+          captain_id: team.captain_id ?? listedTeam?.captain_id,
+        });
+      });
+      const roundLists = roundResults.flatMap((result) => result.data ?? []);
+      const federationRounds = selectRecordsForTournamentIds(roundLists, federationTournamentIds);
 
       setDashboardData({
         loading: false,
         tournaments: federationTournaments,
-        teams: teamResult.data ?? [],
+        teams: Array.from(dashboardTeamsById.values()),
+        rounds: federationRounds,
         memberships: membershipResult.data ?? [],
         registrations: registrationResult.data ?? [],
         matches: matchResult.data ?? [],
@@ -445,6 +529,10 @@ const DashboardFederacao = ({ isLoading = false }: DashboardFederacaoProps) => {
           memberships: membershipResult.error?.message ?? null,
           registrations: registrationResult.error?.message ?? null,
           matches: matchResult.error?.message ?? null,
+          rounds: roundResults.find((result) => result.error)?.error?.message ?? null,
+          matchTeams: matchTeamDetails.failures.length
+            ? `Não foi possível carregar os dados de ${matchTeamDetails.failures.length} time(s) das próximas partidas.`
+            : null,
         },
       });
     };
@@ -511,6 +599,7 @@ const DashboardFederacao = ({ isLoading = false }: DashboardFederacaoProps) => {
 
   const teamById = new Map(dashboardData.teams.map((team) => [String(team.id), team]));
   const tournamentById = new Map(dashboardData.tournaments.map((tournament) => [String(tournament.id), tournament]));
+  const roundById = new Map(dashboardData.rounds.map((round) => [String(round.id), round]));
   const registrationsByTournament = new Map<string, Set<string>>();
   federationRegistrations.forEach((registration) => {
     const tournamentId = registration.tournament_id ?? registration.tournamentId ?? registration.tournament?.id;
@@ -526,16 +615,7 @@ const DashboardFederacao = ({ isLoading = false }: DashboardFederacaoProps) => {
   const pendingMatchesCount = federationMatches.filter((match) =>
     !isFinalizedMatch(match.status) && !isCancelledMatch(match.status)
   ).length;
-  const upcomingMatches = federationMatches
-    .filter((match) => {
-      if (!match.scheduled_at || isLiveMatch(match.status) || isFinalizedMatch(match.status) || isCancelledMatch(match.status)) return false;
-      const scheduledTime = new Date(match.scheduled_at).getTime();
-      return Number.isFinite(scheduledTime) && scheduledTime >= Date.now();
-    })
-    .sort((first, second) =>
-      new Date(first.scheduled_at as string).getTime() - new Date(second.scheduled_at as string).getTime()
-    )
-    .slice(0, 6);
+  const upcomingMatches = selectUpcomingMatches(federationMatches);
   const recentRegistrations = [...federationRegistrations]
     .sort((first, second) => Number(second.id) - Number(first.id))
     .slice(0, 10);
@@ -546,19 +626,16 @@ const DashboardFederacao = ({ isLoading = false }: DashboardFederacaoProps) => {
     return tournament?.description?.trim() || `Torneio ${tournamentId}`;
   };
 
-  const participantName = (teamId?: EntityId | null) => {
-    if (teamId !== undefined && teamId !== null) {
-      const team = teamById.get(String(teamId));
-      if (team?.name?.trim()) return team.name.trim();
-    }
-    if (teamId !== undefined && teamId !== null) return `Time ${teamId}`;
-    return "A definir";
+  const roundTitle = (roundId?: EntityId | null) => {
+    if (roundId === undefined || roundId === null) return "Rodada não informada";
+    const round = roundById.get(String(roundId));
+    return round ? `Rodada ${round.order_number}` : "Rodada não identificada";
   };
 
   const teamCountError = dashboardData.errors.tournaments || dashboardData.errors.registrations;
   const playerCountError = teamCountError || dashboardData.errors.memberships || dashboardData.errors.teams;
   const pendingMatchCountError = dashboardData.errors.tournaments || dashboardData.errors.matches;
-  const nextMatchesError = dashboardData.errors.tournaments || dashboardData.errors.matches;
+  const nextMatchesError = dashboardData.errors.tournaments || dashboardData.errors.matches || dashboardData.errors.rounds || dashboardData.errors.matchTeams;
   const registrationsError = dashboardData.errors.tournaments || dashboardData.errors.registrations;
 
   if (!isAdmin) {
@@ -585,60 +662,10 @@ const DashboardFederacao = ({ isLoading = false }: DashboardFederacaoProps) => {
             <Text mt={2} color="#B5C4D8" fontSize={{ base: "sm", md: "md" }} lineHeight="1.6">
               Gerencie suas competições e acompanhe o desempenho da sua federação.
             </Text>
-            <Badge
-              mt={4}
-              display="inline-flex"
-              alignItems="center"
-              gap={2}
-              maxW="100%"
-              px={3}
-              py={2}
-              color="#F5F7FA"
-              bg="rgba(6, 35, 77, 0.7)"
-              border="1px solid rgba(255, 215, 0, 0.28)"
-              borderRadius="full"
-              textTransform="none"
-            >
-              <Icon as={FiShield} boxSize="0.95rem" flexShrink={0} color="#FFD700" />
-              <Text as="span" minW={0} noOfLines={1} title={federationName || undefined}>
-                {federationName || "Federação não identificada no usuário autenticado"}
-              </Text>
-            </Badge>
+          
           </Box>
-
-          <Tooltip label="O fluxo de criação federativa ainda não está disponível." hasArrow>
-            <Button
-              alignSelf={{ base: "stretch", lg: "center" }}
-              flexShrink={0}
-              minH="46px"
-              px={5}
-              isDisabled
-              leftIcon={<FiPlus />}
-              bgGradient="linear(to-r, #FFE15C, #FFC400)"
-              color="#03132B"
-              borderRadius="12px"
-              fontWeight="800"
-              opacity={0.62}
-              _disabled={{ cursor: "not-allowed", opacity: 0.62 }}
-            >
-              Novo torneio
-            </Button>
-          </Tooltip>
         </Flex>
 
-        <Alert
-          status="info"
-          alignItems="flex-start"
-          bg="rgba(8, 43, 82, 0.66)"
-          color="#D9E7F5"
-          border="1px solid rgba(23, 103, 184, 0.45)"
-          borderRadius="14px"
-        >
-          <AlertIcon color="#FFD700" mt="1px" />
-          <AlertDescription fontSize="sm" lineHeight="1.6">
-            Os dados desta visão geral são consultados com a sessão do administrador federativo e organizados pelos torneios vinculados à federação autenticada.
-          </AlertDescription>
-        </Alert>
 
         <SimpleGrid columns={{ base: 1, sm: 2, xl: 4 }} spacing={{ base: 3, md: 4 }}>
           {metrics.map((metric) => (
@@ -748,13 +775,15 @@ const DashboardFederacao = ({ isLoading = false }: DashboardFederacaoProps) => {
               title="Próximas partidas"
               action={(
                 <Button
+                  as={RouterLink}
+                  to="/dashboard-federacao/partidas-rodadas"
                   size="sm"
-                  variant="ghost"
+                  variant="solid"
                   rightIcon={<FiChevronRight />}
-                  isDisabled
-                  color="#FFD700"
-                  _disabled={{ opacity: 0.48, cursor: "not-allowed" }}
-                  _hover={{ bg: "rgba(255, 215, 0, 0.08)" }}
+                  color="#03132B"
+                  bg="#FFD700"
+                  _hover={{ bg: "#FFE15C" }}
+                  flexShrink={0}
                 >
                   Ver partidas
                 </Button>
@@ -762,9 +791,7 @@ const DashboardFederacao = ({ isLoading = false }: DashboardFederacaoProps) => {
             />
             {isLoading || dashboardData.loading ? (
               <VStack align="stretch" spacing={3}>
-                {[0, 1, 2].map((item) => (
-                  <Skeleton key={item} h="56px" startColor="#0B315E" endColor="#1767B8" borderRadius="10px" />
-                ))}
+                <Skeleton h="190px" startColor="#0B315E" endColor="#1767B8" borderRadius="12px" />
               </VStack>
             ) : nextMatchesError ? (
               <SectionError message={nextMatchesError} />
@@ -775,38 +802,68 @@ const DashboardFederacao = ({ isLoading = false }: DashboardFederacaoProps) => {
                 description="As partidas futuras dos torneios da federação aparecerão aqui."
               />
             ) : (
-              <VStack align="stretch" spacing={3}>
-                {upcomingMatches.map((match) => (
-                  <Flex
-                    key={match.id}
-                    direction={{ base: "column", sm: "row" }}
-                    align={{ base: "stretch", sm: "center" }}
-                    justify="space-between"
-                    gap={3}
-                    minW={0}
-                    p={3.5}
-                    bg="rgba(3, 19, 43, 0.54)"
-                    border="1px solid rgba(85, 130, 178, 0.24)"
-                    borderRadius="10px"
-                  >
-                    <Box minW={0} flex={1}>
-                      <Text color="#E6EDF5" fontSize="sm" fontWeight="semibold" noOfLines={1}>
-                        {participantName(match.team1_id)}
-                        {" vs. "}
-                        {participantName(match.team2_id)}
-                      </Text>
-                      <Text mt={1} color="#91A8C2" fontSize="xs" noOfLines={1}>
-                        {tournamentTitle(match.tournament_id)}
-                      </Text>
+              <VStack align="stretch" spacing={3} maxH="464px" overflowY="auto">
+                {upcomingMatches.map((match) => {
+                  const homeTeam = findMatchTeamById(match.team1_id, dashboardData.teams);
+                  const awayTeam = findMatchTeamById(match.team2_id, dashboardData.teams);
+                  const isScheduled = ["AGENDADO", "AGENDADA", "SCHEDULED"].includes(normalizeDomainStatus(match.status));
+
+                  return (
+                    <Box
+                      key={match.id}
+                      minW={0}
+                      p={4}
+                      bg="rgba(3, 19, 43, 0.54)"
+                      border="1px solid rgba(85, 130, 178, 0.3)"
+                      borderRadius="12px"
+                    >
+                      <Flex align="flex-start" justify="space-between" gap={3} mb={4} minW={0}>
+                        <Box minW={0} flex={1}>
+                          <HStack minW={0} spacing={2}>
+                            <Icon as={FaTrophy} flexShrink={0} color="#FFD700" />
+                            <Text color="#F5F7FA" fontSize="sm" fontWeight="bold" noOfLines={1}>
+                              {tournamentTitle(match.tournament_id)}
+                            </Text>
+                          </HStack>
+                          <Text mt={1} color="#91A8C2" fontSize="xs">
+                            {roundTitle(match.round_id)}
+                          </Text>
+                        </Box>
+                        <Badge
+                          flexShrink={0}
+                          color={isScheduled ? "#65CFFF" : "#C9D7E8"}
+                          bg={isScheduled ? "rgba(28, 168, 255, 0.12)" : "rgba(148, 163, 184, 0.12)"}
+                          textTransform="none"
+                        >
+                          {match.status?.trim() || "Status não informado"}
+                        </Badge>
+                      </Flex>
+
+                      <Grid
+                        minW={0}
+                        alignItems="center"
+                        templateColumns="minmax(0, 1fr) auto minmax(0, 1fr)"
+                        gap={{ base: 2, sm: 4 }}
+                      >
+                        <UpcomingMatchTeam team={homeTeam} />
+                        <Text color="#FFD700" fontSize="sm" fontWeight="800" letterSpacing="0.12em">VS</Text>
+                        <UpcomingMatchTeam team={awayTeam} />
+                      </Grid>
+
+                      <Divider my={3} borderColor="rgba(85, 130, 178, 0.24)" />
+                      <HStack justify="center" flexWrap="wrap" spacing={4} color="#B5C4D8" fontSize="xs">
+                        <HStack spacing={1.5}>
+                          <Icon as={FiCalendar} color="#91A8C2" />
+                          <Text>{formatDate(match.scheduled_at)}</Text>
+                        </HStack>
+                        <HStack spacing={1.5}>
+                          <Icon as={FiClock} color="#91A8C2" />
+                          <Text>{formatTime(match.scheduled_at)}</Text>
+                        </HStack>
+                      </HStack>
                     </Box>
-                    <VStack align={{ base: "flex-start", sm: "flex-end" }} spacing={1} flexShrink={0}>
-                      <Text color="#B5C4D8" fontSize="xs">{formatDate(match.scheduled_at, true)}</Text>
-                      <Badge color="#65CFFF" bg="rgba(28, 168, 255, 0.12)" textTransform="none">
-                        {match.status?.trim() || "Status não informado"}
-                      </Badge>
-                    </VStack>
-                  </Flex>
-                ))}
+                  );
+                })}
               </VStack>
             )}
           </Box>

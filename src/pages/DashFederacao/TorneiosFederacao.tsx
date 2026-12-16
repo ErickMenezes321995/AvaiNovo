@@ -680,7 +680,7 @@ const TorneiosFederacao = () => {
 
       <Modal isOpen={isDetailsOpen} onClose={closeDetailsModal} isCentered size="lg">
         <ModalOverlay bg="rgba(0, 7, 20, 0.74)" backdropFilter="blur(3px)" />
-        <ModalContent mx={3} overflow="hidden" color="#F5F7FA" bg="#061B38" border="1px solid rgba(92, 139, 190, 0.34)" borderRadius="18px" boxShadow="0 24px 70px rgba(0, 0, 0, 0.45)">
+        <ModalContent p={0} mx={3} overflow="hidden" color="#F5F7FA" bg="#061B38" border="1px solid rgba(92, 139, 190, 0.34)" borderRadius="18px" boxShadow="0 24px 70px rgba(0, 0, 0, 0.45)">
           <ModalHeader py={5} borderBottom="1px solid rgba(92, 139, 190, 0.18)">
             <HStack align="flex-start" spacing={3} pr={6}>
               <Flex align="center" justify="center" flexShrink={0} w="42px" h="42px" color="#FFD700" bg="rgba(255, 215, 0, 0.08)" border="1px solid rgba(255, 215, 0, 0.2)" borderRadius="12px">
@@ -694,7 +694,7 @@ const TorneiosFederacao = () => {
           </ModalHeader>
           <ModalCloseButton mt={2} color="#B5C4D8" />
           <ModalBody py={5}>
-            <SimpleGrid columns={{ base: 1, sm: 2 }} spacing={3}>
+            <SimpleGrid w="100%" minW={0} columns={{ base: 1, sm: 2 }} spacing={3}>
               {[
                 { label: "Modalidade", value: selectedTournament?.type || "—" },
                 { label: "Plataforma", value: selectedTournament?.platform || "—" },
@@ -722,6 +722,7 @@ const TorneiosFederacao = () => {
       <Modal isOpen={isFormOpen} onClose={handleFormClose} isCentered size="2xl" closeOnOverlayClick={!isSaving} closeOnEsc={!isSaving}>
         <ModalOverlay bg="rgba(0, 7, 20, 0.82)" backdropFilter="blur(5px)" />
         <ModalContent
+          p={0}
           w="640px"
           maxW="calc(100vw - 32px)"
           maxH="calc(100vh - 32px)"

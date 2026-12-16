@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import type { ElementType } from "react";
+import type { ElementType, ReactNode } from "react";
 import {
   Alert,
   AlertIcon,
@@ -38,6 +38,7 @@ import { useAuth } from "../../Context/AuthContext";
 import SidebarGamer from "../../components/Sidebar/sidebarGamer";
 import FederationNameChip from "../../components/FederationNameChip";
 import { toUiTournamentStatus } from "../../utils/tournamentStatus";
+import { findMatchTeamById, loadMissingMatchTeams } from "../../utils/matchTeams";
 
 type EntityId = number | string;
 
@@ -171,6 +172,13 @@ const formatDate = (value?: string | null) => {
   return new Intl.DateTimeFormat("pt-BR").format(date);
 };
 
+const formatMatchDateTime = (value?: string | null) => {
+  if (!value) return "Data e horário não informados";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Data e horário não informados";
+  return new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(date);
+};
+
 const getRegistrationLabel = (approved?: boolean | string | null) => {
   if (typeof approved === "boolean") return approved ? "Inscrição confirmada" : "Aguardando aprovação";
   if (typeof approved === "string") {
@@ -200,6 +208,15 @@ const getMatchLabel = (match: Match, teamId: EntityId) => {
   }
 
   return "Finalizada";
+};
+
+const getMatchStatusLabel = (status?: string | null) => {
+  const normalized = normalizeStatus(status);
+  if (isFinished(status)) return "Finalizada";
+  if (["LIVE", "AOVIVO", "EMANDAMENTO", "INPROGRESS"].includes(normalized)) return "Em andamento";
+  if (["AGENDADO", "AGENDADA", "SCHEDULED", "UPCOMING", "PROXIMA", "PROXIMO"].includes(normalized)) return "Agendada";
+  if (["CANCELADO", "CANCELADA", "CANCELED", "CANCELLED"].includes(normalized)) return "Cancelada";
+  return status?.trim() || "Status não informado";
 };
 
 const MetricCard = ({
@@ -272,6 +289,41 @@ const SectionHeading = ({
   </Flex>
 );
 
+const SectionHeadingWithAction = ({
+  icon,
+  title,
+  description,
+  action,
+}: {
+  icon: ElementType;
+  title: string;
+  description?: string;
+  action: ReactNode;
+}) => (
+  <Flex align="flex-start" justify="space-between" direction={{ base: "column", sm: "row" }} gap={3} mb={5}>
+    <Flex align="flex-start" gap={3} minW={0}>
+      <Flex
+        flexShrink={0}
+        w="2.5rem"
+        h="2.5rem"
+        align="center"
+        justify="center"
+        color="#EAC53E"
+        bg="rgba(234, 197, 62, 0.1)"
+        border="1px solid rgba(234, 197, 62, 0.2)"
+        borderRadius="xl"
+      >
+        <Icon as={icon} boxSize="1.1rem" />
+      </Flex>
+      <Box minW={0}>
+        <Heading color="white" fontSize="lg" lineHeight="1.25">{title}</Heading>
+        {description && <Text mt={1} color="#91A0AE" fontSize="sm" lineHeight="1.5">{description}</Text>}
+      </Box>
+    </Flex>
+    {action}
+  </Flex>
+);
+
 const panelStyles = {
   minW: 0,
   p: { base: 4, md: 5 },
@@ -285,6 +337,7 @@ const DashboardGamer = () => {
   const { user } = useAuth();
   const [profile, setProfile] = useState<OwnProfileResponse | null>(null);
   const [teams, setTeams] = useState<Team[]>([]);
+  const [latestMatchTeams, setLatestMatchTeams] = useState<Team[]>([]);
   const [linkedTeamIds, setLinkedTeamIds] = useState<EntityId[]>([]);
   const [primaryTeamId, setPrimaryTeamId] = useState<EntityId | null>(null);
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
@@ -306,6 +359,7 @@ const DashboardGamer = () => {
       setResourceErrors(emptyResourceErrors);
       setProfile(null);
       setTeams([]);
+      setLatestMatchTeams([]);
       setLinkedTeamIds([]);
       setPrimaryTeamId(null);
       setTournaments([]);
@@ -432,6 +486,7 @@ const DashboardGamer = () => {
     () => new Map<string, Team>(teams.map((team): [string, Team] => [String(team.id), team])),
     [teams]
   );
+  const recentMatchTeamsForLookup = useMemo(() => [...latestMatchTeams, ...teams], [latestMatchTeams, teams]);
   const ownTeam = ownTeamId === null ? undefined : teamById.get(String(ownTeamId));
   const tournamentById = useMemo(
     () => new Map<string, Tournament>(
@@ -474,6 +529,24 @@ const DashboardGamer = () => {
         return secondDate - firstDate;
       });
   }, [matches, ownTeamId]);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!myMatches.length) {
+      setLatestMatchTeams([]);
+      return () => { cancelled = true; };
+    }
+
+    void loadMissingMatchTeams(myMatches, teams, (teamId) =>
+      api.get<Team>(`/api/team/${encodeURIComponent(teamId)}`).then((response) => response.data)
+    ).then(({ teams: resolvedTeams, failures }) => {
+      if (cancelled) return;
+      setLatestMatchTeams(resolvedTeams);
+      failures.forEach(({ teamId, error }) => console.warn(`Could not resolve recent match team ${teamId}:`, error));
+    });
+
+    return () => { cancelled = true; };
+  }, [myMatches, teams]);
 
   const finishedMatches = useMemo(
     () => myMatches.filter((match) => isFinished(match.status)),
@@ -823,8 +896,9 @@ const DashboardGamer = () => {
             </Grid>
 
             <Box {...panelStyles}>
-              <SectionHeading
+              <SectionHeadingWithAction
                 icon={FiClock}
+                action={<Button as={RouterLink} to="/partidas-gamer" size="sm" w={{ base: "full", sm: "auto" }} flexShrink={0} rightIcon={<FiArrowUpRight />} variant="outline" color="#D7E0E8" borderColor="rgba(148, 163, 179, 0.26)" borderRadius="xl" _hover={{ bg: "rgba(255, 255, 255, 0.05)", borderColor: "rgba(234, 197, 62, 0.5)" }}>Ver todas as partidas</Button>}
                 title="Últimas partidas"
                 description="Confrontos do seu time e resultados registrados."
               />
@@ -855,32 +929,39 @@ const DashboardGamer = () => {
                         <Flex align="center" justify="space-between" gap={3} mb={3}>
                           <HStack minW={0} color="#8291A1" spacing={1.5}>
                             <Icon as={FiCalendar} boxSize="0.85rem" />
-                            <Text fontSize="xs" noOfLines={1}>{formatDate(match.scheduled_at)}</Text>
+                            <Text fontSize="xs" noOfLines={1}>{formatMatchDateTime(match.scheduled_at)}</Text>
                           </HStack>
                           <Badge
                             flexShrink={0}
-                            color={resultIsWin ? "#8FE0B6" : "#B8C5D1"}
-                            bg={resultIsWin ? "rgba(54, 179, 126, 0.12)" : "rgba(148, 163, 179, 0.1)"}
+                            color={isFinished(match.status) ? (resultIsWin ? "#8FE0B6" : "#FCA5A5") : ["LIVE", "AOVIVO", "EMANDAMENTO", "INPROGRESS"].includes(normalizeStatus(match.status)) ? "#FF9BA5" : "#B8C5D1"}
+                            bg={isFinished(match.status) ? (resultIsWin ? "rgba(54, 179, 126, 0.12)" : "rgba(220, 38, 38, 0.12)") : ["LIVE", "AOVIVO", "EMANDAMENTO", "INPROGRESS"].includes(normalizeStatus(match.status)) ? "rgba(255, 104, 120, 0.14)" : "rgba(148, 163, 179, 0.1)"}
                             borderRadius="full"
                             px={2}
                             py={0.5}
+                            title={resultLabel}
                           >
-                            {resultLabel}
+                            {getMatchStatusLabel(match.status)}
                           </Badge>
                         </Flex>
-                        <Flex align="center" justify="space-between" gap={3}>
-                          <Text flex="1" minW={0} color="white" fontSize="sm" fontWeight="semibold" noOfLines={2}>
-                            {team1Name}
-                          </Text>
-                          <HStack flexShrink={0} px={2.5} py={1} bg="#07111D" borderRadius="lg" spacing={2}>
+                        <Grid templateColumns="minmax(0, 1fr) auto minmax(0, 1fr)" alignItems="center" gap={2} minW={0}>
+                          <VStack gridColumn="1" align="center" minW={0} spacing={1}>
+                            <Avatar name={findMatchTeamById(match.team1_id, recentMatchTeamsForLookup)?.name?.trim() || (sameId(match.team1_id, ownTeamId) ? team1Name : "Time n\u00e3o identificado")} src={findMatchTeamById(match.team1_id, recentMatchTeamsForLookup)?.logo || undefined} boxSize="44px" flexShrink={0} bg="#132A3E" color="#EAC53E" border="1px solid rgba(234, 197, 62, 0.28)" />
+                            <Text w="full" minW={0} color="white" fontSize="xs" fontWeight="semibold" textAlign="center" noOfLines={1}>
+                              {findMatchTeamById(match.team1_id, recentMatchTeamsForLookup)?.name?.trim() || (sameId(match.team1_id, ownTeamId) ? team1Name : "Time n\u00e3o identificado")}
+                            </Text>
+                          </VStack>
+                          <HStack gridColumn="2" flexShrink={0} justify="center" px={2.5} py={1.5} bg="#07111D" borderRadius="lg" spacing={2}>
                             <Text color="white" fontWeight="800">{match.score_team1 ?? "–"}</Text>
                             <Text color="#8291A1">×</Text>
                             <Text color="white" fontWeight="800">{match.score_team2 ?? "–"}</Text>
                           </HStack>
-                          <Text flex="1" minW={0} color="white" fontSize="sm" fontWeight="semibold" textAlign="right" noOfLines={2}>
-                            {team2Name}
-                          </Text>
-                        </Flex>
+                          <VStack gridColumn="3" align="center" minW={0} spacing={1}>
+                            <Avatar name={findMatchTeamById(match.team2_id, recentMatchTeamsForLookup)?.name?.trim() || (sameId(match.team2_id, ownTeamId) ? team2Name : "Time n\u00e3o identificado")} src={findMatchTeamById(match.team2_id, recentMatchTeamsForLookup)?.logo || undefined} boxSize="44px" flexShrink={0} bg="#132A3E" color="#EAC53E" border="1px solid rgba(234, 197, 62, 0.28)" />
+                            <Text w="full" minW={0} color="white" fontSize="xs" fontWeight="semibold" textAlign="center" noOfLines={1}>
+                              {findMatchTeamById(match.team2_id, recentMatchTeamsForLookup)?.name?.trim() || (sameId(match.team2_id, ownTeamId) ? team2Name : "Time n\u00e3o identificado")}
+                            </Text>
+                          </VStack>
+                        </Grid>
                       </Box>
                     );
                   })}

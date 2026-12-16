@@ -29,6 +29,8 @@ function App() {
     "/dashboard-federacao",
       "/dashboard-federacao/torneios",
     "/dashboard-federacao/inscricoes",
+    "/dashboard-federacao/partidas-rodadas",
+    "/dashboard-federacao/minha-federacao",
     "/login",
     "/dashboard-gamer",
     "/torneios-gamer",
