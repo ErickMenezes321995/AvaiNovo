@@ -39,7 +39,7 @@ import {
   FiX,
 } from "react-icons/fi";
 import Sidebar from "../../components/Sidebar/Sidebar";
-import SidebarGamer from "../../components/Sidebar/sidebarGamer";
+import SidebarGamer from "../gamer/components/layout/SidebarGamer";
 import { api, isAxiosError } from "../../API";
 import { useAuth } from "../../Context/AuthContext";
 
