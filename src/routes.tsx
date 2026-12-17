@@ -18,26 +18,27 @@ import CadastroGamer from "./pages/cadastrogamer/index";
 import FederationSignupPage from "./pages/FederationCheckout/FederationSignupPage";
 import FederationPaymentPage from "./pages/FederationCheckout/FederationPaymentPage";
 import FederationConfirmationPage from "./pages/FederationCheckout/FederationConfirmationPage";
-import DashboardFederacao from "./pages/DashFederacao/dashboardFederacao";
-import TorneiosFederacao from "./pages/DashFederacao/TorneiosFederacao";
-import InscricoesFederacao from "./pages/DashFederacao/InscricoesFederacao";
-import PartidasRodadasFederacao from "./pages/DashFederacao/PartidasRodadasFederacao";
-import MinhaFederacao from "./pages/DashFederacao/MinhaFederacao";
-import LiveMatchPage from "./pages/LiveMatchPage/LiveMatchPage";
-import UserList from "./pages/ListaUser/ListaUser";
-import GamerList from "./pages/ListaGamer/index";
-import ListTimes from "./pages/ListaTimes/ListaTimes";
+import DashboardFederacao from "./pages/federation-admin/dashboard/dashboardFederacao";
+import TorneiosFederacao from "./pages/federation-admin/tournaments/TorneiosFederacao";
+import InscricoesFederacao from "./pages/federation-admin/registrations/InscricoesFederacao";
+import PartidasRodadasFederacao from "./pages/federation-admin/matches-rounds/PartidasRodadasFederacao";
+import MinhaFederacao from "./pages/federation-admin/federation/MinhaFederacao";
+import MeuPerfilFederacao from "./pages/federation-admin/my-profile/MeuPerfilFederacao";
+import LiveMatchPage from "./pages/global-admin/live-matches/LiveMatchPage";
+import UserList from "./pages/global-admin/users/ListaUser";
+import GamerList from "./pages/global-admin/gamers/ListaGamer";
+import ListTimes from "./pages/global-admin/teams/ListaTimes";
 import RequireRole from "../src/components/Auth/RequireRole";
 import Profiles from "../src/pages/Profiles/Profiles";
-import DashboardGamer from "./pages/DashboardGamer/DashboardGamer";
-import TorneiosGamer from "./pages/TorneiosGamer/TorneiosGamer";
-import TimesGamer from "./pages/TimesGamer/TimesGamer";
-import PartidasGamer from "./pages/PartidasGamer/PartidasGamer";
-import TournamentsList from "./pages/TournamentsList/TournamentsList";
+import DashboardGamer from "./pages/gamer/dashboard/DashboardGamer";
+import TorneiosGamer from "./pages/gamer/tournaments/TorneiosGamer";
+import TimesGamer from "./pages/gamer/teams/TimesGamer";
+import PartidasGamer from "./pages/gamer/matches/PartidasGamer";
+import TournamentsList from "./pages/global-admin/tournaments/list/TournamentsList";
 import Campeonatos from "./pages/Campeonatos/Campeonatos";
 import { TeamRegistrationWrapper } from "./pages/TorneioInscrição/TeamRegistrationWrapper";
-import  Partidas  from "./pages/Partidas/index";
-import Rodadas from "./pages/Rodadas/index";
+import  Partidas  from "./pages/global-admin/tournaments/matches/Partidas";
+import Rodadas from "./pages/global-admin/tournaments/rounds/Rodadas";
 import ClassificacaoMock from "./pages/Classificacao";
 // import Perfilproplayer from "./pages/PerfilProPlayer/index";
 import ForumMockApp from "./pages/forum/index";
@@ -53,7 +54,6 @@ export const AppRoutes = () => {
       <Route index element={<Home />} />
       <Route path="/" element={<Home />} />
       <Route path="sobre" element={<About />} />
-      {/* <Route path="team" element={<Teams />} /> */}
       <Route path="noticias" element={<News />} />
       <Route path="patrocinadores-parceiros" element={<Sponsors />} />
       <Route path="e-sports" element={<ESports />} />
@@ -150,6 +150,16 @@ export const AppRoutes = () => {
           <PrivateRoute>
             <RequireRole allowedRoles={["admin"]}>
               <MinhaFederacao />
+            </RequireRole>
+          </PrivateRoute>
+        }
+      />
+      <Route
+        path="dashboard-federacao/meu-perfil"
+        element={
+          <PrivateRoute>
+            <RequireRole allowedRoles={["admin"]}>
+              <MeuPerfilFederacao />
             </RequireRole>
           </PrivateRoute>
         }
