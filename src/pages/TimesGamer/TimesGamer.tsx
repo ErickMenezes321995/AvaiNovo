@@ -33,6 +33,7 @@ import {
   ModalFooter,
   ModalHeader,
   ModalOverlay,
+  Select,
   SimpleGrid,
   Spinner,
   Stack,
@@ -42,6 +43,7 @@ import {
   TabPanels,
   Tabs,
   Text,
+  Tooltip,
   VStack,
   useDisclosure,
   useToast,
@@ -60,6 +62,7 @@ import {
   FiTrash2,
   FiUpload,
   FiUsers,
+  FiUserPlus,
   FiX,
 } from "react-icons/fi";
 import { api, isAxiosError } from "../../API";
@@ -75,6 +78,12 @@ import {
 } from "./TeamJoinFlowComponents";
 
 type EntityId = number | string;
+type CoachPosition = "coach_1" | "coach_2";
+
+const COACH_POSITIONS: { slot: CoachPosition; label: string }[] = [
+  { slot: "coach_1", label: "Treinador 1" },
+  { slot: "coach_2", label: "Treinador 2" },
+];
 
 interface GamerProfile {
   id?: EntityId;
@@ -100,6 +109,7 @@ interface Team {
   name: string;
   logo?: string | null;
   captain_id?: EntityId | null;
+  captainId?: EntityId | null;
   captain_nickname?: string | null;
   active?: boolean;
   created_at?: string;
@@ -144,6 +154,7 @@ interface TeamMembership {
   playerId?: EntityId | null;
   team_id?: EntityId | null;
   teamId?: EntityId | null;
+  role?: string | null;
   joined_at?: string | null;
   left_at?: string | null;
 }
@@ -480,7 +491,10 @@ interface ListResult<T> {
   status?: number;
 }
 
-type DeleteTarget = { kind: "team" } | { kind: "member"; member: RosterMember };
+type DeleteTarget =
+  | { kind: "team" }
+  | { kind: "member"; member: RosterMember }
+  | { kind: "coach"; slot: CoachPosition };
 
 const invitationStatusLabels: Record<TeamParticipationRequestResponse["status"], string> = {
   PENDING: "Pendente",
@@ -529,6 +543,11 @@ const loadList = async <T,>(path: string, token: string): Promise<ListResult<T>>
 
 const sameId = (first?: EntityId | null, second?: EntityId | null) =>
   first !== undefined && first !== null && second !== undefined && second !== null && String(first) === String(second);
+
+const normalizeTeam = (team: Team): Team => ({
+  ...team,
+  captain_id: team.captain_id ?? team.captainId,
+});
 
 const formatDate = (value?: string | null) => {
   if (!value) return "Data não informada";
@@ -609,6 +628,9 @@ const TimesGamer = () => {
   const toast = useToast();
   const [profile, setProfile] = useState<OwnProfileResponse | null>(null);
   const [team, setTeam] = useState<Team | null>(null);
+  const [managedTeams, setManagedTeams] = useState<Team[]>([]);
+  const [managedTeamsError, setManagedTeamsError] = useState<string | null>(null);
+  const [managedTeamsLoaded, setManagedTeamsLoaded] = useState(false);
   const [roster, setRoster] = useState<RosterMember[]>([]);
   const [formation, setFormation] = useState<FormationAssignments>({});
   const [formationId, setFormationId] = useState(DEFAULT_FORMATION_ID);
@@ -628,6 +650,8 @@ const TimesGamer = () => {
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
   const [savingTeam, setSavingTeam] = useState(false);
+  const [coachSelections, setCoachSelections] = useState<Record<CoachPosition, string>>({ coach_1: "", coach_2: "" });
+  const [savingCoaches, setSavingCoaches] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<DeleteTarget | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [availableTeams, setAvailableTeams] = useState<TeamDirectoryItem[]>([]);
@@ -635,7 +659,6 @@ const TimesGamer = () => {
   const [availableTeamsError, setAvailableTeamsError] = useState<string | null>(null);
   const [sentRequestsError, setSentRequestsError] = useState<string | null>(null);
   const [sentRequestsLoaded, setSentRequestsLoaded] = useState(false);
-  const [currentGamerId, setCurrentGamerId] = useState<EntityId | null>(null);
   const [teamJoinRequests, setTeamJoinRequests] = useState<JoinRequestViewModel[]>([]);
   const [loadingTeamJoinRequests, setLoadingTeamJoinRequests] = useState(false);
   const [teamJoinRequestsError, setTeamJoinRequestsError] = useState<string | null>(null);
@@ -683,6 +706,11 @@ const TimesGamer = () => {
     isOpen: isLineupManagerOpen,
     onOpen: onLineupManagerOpen,
     onClose: onLineupManagerClose,
+  } = useDisclosure();
+  const {
+    isOpen: isCoachManagerOpen,
+    onOpen: onCoachManagerOpen,
+    onClose: onCoachManagerClose,
   } = useDisclosure();
 
   useEffect(() => {
@@ -740,7 +768,9 @@ const TimesGamer = () => {
       setTournamentsError(null);
       setProfile(null);
       setTeam(null);
-      setCurrentGamerId(null);
+      setManagedTeams([]);
+      setManagedTeamsError(null);
+      setManagedTeamsLoaded(false);
       setTeamJoinRequests([]);
       setRoster([]);
       setMemberCount(null);
@@ -761,23 +791,56 @@ const TimesGamer = () => {
         setProfile(profileData);
 
         const profileTeamId = profileData.gamer?.team_id;
-        let ownTeam: Team | undefined;
+        const managedTeamsResult = await loadList<Team>("/api/team/managed", token);
+        if (cancelled) return;
+        const managedTeams = (managedTeamsResult.data ?? []).map(normalizeTeam);
+        setManagedTeams(managedTeams);
+        setManagedTeamsError(managedTeamsResult.error);
+        setManagedTeamsLoaded(true);
+        let ownTeam = managedTeams.find((managedTeam) => sameId(managedTeam.id, profileTeamId));
+        let ownTeamDetailsLoaded = false;
 
-        if (profileTeamId !== undefined && profileTeamId !== null) {
-          const { data: linkedTeam } = await api.get<Team>(
+        if (!ownTeam && profileTeamId !== undefined && profileTeamId !== null) {
+          const { data: linkedTeamData } = await api.get<Team>(
             `/api/team/${encodeURIComponent(String(profileTeamId))}`,
             { headers: { Authorization: `Bearer ${token}` } }
           );
+          const linkedTeam = normalizeTeam(linkedTeamData);
           if (!sameId(linkedTeam.id, profileTeamId)) {
             throw new Error("A API retornou um time diferente do vínculo informado no perfil.");
           }
           ownTeam = linkedTeam;
-        } else {
-          const teamsResult = await loadList<Team>("/api/team", token);
-          if (!teamsResult.data) {
-            throw new Error(teamsResult.error || "Não foi possível carregar os times vinculados ao perfil.");
+          ownTeamDetailsLoaded = true;
+        } else if (!ownTeam) {
+          ownTeam = managedTeams.find((managedTeam) => sameId(managedTeam.captain_id, profileData.gamer?.id));
+          if (!ownTeam && managedTeams.length === 1) ownTeam = managedTeams[0];
+          if (!ownTeam) {
+            const teamsResult = await loadList<Team>("/api/team", token);
+            if (!teamsResult.data) {
+              throw new Error(teamsResult.error || managedTeamsResult.error || "Não foi possível carregar os times vinculados ao perfil.");
+            }
+            ownTeam = teamsResult.data
+              .map(normalizeTeam)
+              .find((item) => sameId(item.captain_id, profileData.gamer?.id));
           }
-          ownTeam = teamsResult.data.find((item) => sameId(item.captain_id, profileData.gamer?.id));
+        }
+        if (ownTeam && !ownTeamDetailsLoaded) {
+          const { data: teamDetailsData } = await api.get<Team>(
+            `/api/team/${encodeURIComponent(String(ownTeam.id))}`,
+            { headers: { Authorization: `Bearer ${token}` } }
+          );
+          const teamDetails = normalizeTeam(teamDetailsData);
+          if (!sameId(teamDetails.id, ownTeam.id)) {
+            throw new Error("A API retornou um time diferente do time selecionado.");
+          }
+          ownTeam = teamDetails;
+        }
+
+        if (!ownTeam && managedTeamsResult.error) {
+          throw new Error(`Não foi possível consultar os times gerenciáveis: ${managedTeamsResult.error}`);
+        }
+        if (!ownTeam && managedTeams.length > 1) {
+          throw new Error("Não foi possível identificar o time atual: o jogador gerencia mais de um time e o perfil não informou qual está vinculado.");
         }
         if (cancelled) return;
         setTeam(ownTeam ?? null);
@@ -791,19 +854,18 @@ const TimesGamer = () => {
           loadList<Tournament>("/api/tournaments", token),
         ]);
         if (cancelled) return;
-        setCurrentGamerId(playersResult.data?.[0]?.id ?? null);
         setInvitedPlayerDetails((playersResult.data ?? []).reduce<Record<string, GamerDirectoryPlayer>>((details, player) => {
           details[String(player.id)] = { id: player.id, nickname: player.nickname, avatar: player.avatar };
           return details;
         }, {}));
 
-        const memberships = membershipsResult.status === 404 ? [] : membershipsResult.data;
+        const memberships = membershipsResult.data;
         if (!memberships) {
           setMemberCount(null);
           setRosterError(membershipsResult.error || "Não foi possível carregar o elenco.");
         } else {
           const activeMemberships = memberships.filter((membership) =>
-            sameId(membership.team_id ?? membership.teamId, ownTeamId) && !membership.left_at
+            sameId(membership.team_id ?? membership.teamId, ownTeamId) && membership.left_at == null
           );
           setMemberCount(activeMemberships.length);
           const playersById = new Map<string, Player>(
@@ -883,11 +945,11 @@ const TimesGamer = () => {
 
         const teamNames = new Map(availableTeams.map((item) => [String(item.id), item.name]));
         if (team) teamNames.set(String(team.id), team.name);
-        const currentGamerId = profile.gamer?.id;
+        const profileGamerId = profile.gamer?.id;
         setOutgoingRequests(data
           .filter((request) => request.request_type === "JOIN_REQUEST"
             && request.status === "PENDING"
-            && (currentGamerId === undefined || sameId(request.requested_by_gamer_id, currentGamerId)))
+            && (profileGamerId === undefined || sameId(request.requested_by_gamer_id, profileGamerId)))
           .map((request) => ({
             id: String(request.id),
             teamId: request.team_id,
@@ -969,8 +1031,41 @@ const TimesGamer = () => {
     };
   }, [reloadKey, token]);
 
-  const captainIdentityId = currentGamerId ?? profile?.gamer?.id;
-  const isCaptain = Boolean(team && sameId(team.captain_id, captainIdentityId));
+  const authenticatedPlayerId = profile?.gamer?.id;
+  const isManagedTeam = Boolean(team && managedTeams.some((managedTeam) => sameId(managedTeam.id, team.id)));
+  const isCaptain = Boolean(team && sameId(team.captain_id, authenticatedPlayerId));
+  const currentMembership = roster.find(({ membership }) =>
+    sameId(membership.player_id ?? membership.playerId, authenticatedPlayerId)
+      && sameId(membership.team_id ?? membership.teamId, team?.id)
+      && membership.left_at == null
+  );
+  const membershipRole = currentMembership?.membership.role?.trim().toLowerCase();
+  const isCoach = Boolean(
+    !isCaptain
+      && isManagedTeam
+      && (membershipRole === "coach_1" || membershipRole === "coach_2")
+  );
+  const canManageTeam = isCaptain || isManagedTeam;
+  const canManageCommission = isCaptain || isManagedTeam;
+  const managedTeamPermissionError = managedTeamsError || (
+    managedTeamsLoaded
+      && team
+      && !isManagedTeam
+      && (isCaptain || membershipRole === "coach_1" || membershipRole === "coach_2")
+      ? "O time atual não foi retornado por /api/team/managed; as permissões compartilhadas não puderam ser confirmadas."
+      : null
+  );
+  useEffect(() => {
+    if (!managedTeamsLoaded || loading || !managedTeamPermissionError || !team) return;
+    toast({
+      title: "Não foi possível confirmar as permissões do time",
+      description: managedTeamPermissionError,
+      status: "warning",
+      duration: 6500,
+      isClosable: true,
+    });
+  }, [loading, managedTeamPermissionError, managedTeamsLoaded, team, toast]);
+  const canRemoveRosterMember = (_member: RosterMember) => canManageTeam;
   const playerName = profile?.gamer?.nickname?.trim() || profile?.user?.name?.trim() || "Jogador";
   const captainName = useMemo(() => {
     if (!team?.captain_id) return "Não informado";
@@ -983,9 +1078,19 @@ const TimesGamer = () => {
       )
     )?.player;
     if (captain?.nickname) return captain.nickname;
-    if (sameId(captainIdentityId, team.captain_id)) return playerName;
+    if (sameId(authenticatedPlayerId, team.captain_id)) return playerName;
     return "Não identificado";
-  }, [captainIdentityId, playerName, roster, team]);
+  }, [authenticatedPlayerId, playerName, roster, team]);
+
+  const availableCoachPlayers = useMemo(() => roster.flatMap(({ membership, player }) => {
+    const playerId = membership.player_id ?? membership.playerId ?? player?.id;
+    if (playerId === undefined || playerId === null || sameId(playerId, team?.captain_id)) return [];
+    return [{
+      value: String(playerId),
+      playerId,
+      nickname: player?.nickname?.trim() || "Jogador indisponível",
+    }];
+  }), [roster, team]);
 
   const formationPlayers = useMemo<FormationPlayer[]>(() => roster.flatMap(({ membership, player }) => {
     const playerId = player?.id ?? membership.player_id ?? membership.playerId;
@@ -1045,15 +1150,185 @@ const TimesGamer = () => {
   }, [formationPlayers, loading, team]);
 
   const openLineupManager = () => {
-    if (!isCaptain) return;
+    if (!canManageTeam) return;
     setLineupDraft({ ...formation });
     setLineupFormationId(formationId);
     setSelectedLineupPlayerId(null);
     onLineupManagerOpen();
   };
 
+  const getCoachPlayerId = (position: CoachPosition, rosterSource = roster) => {
+    const coach = rosterSource.find((member) => member.membership.role === position);
+    const playerId = coach?.membership.player_id ?? coach?.membership.playerId ?? coach?.player?.id;
+    return playerId === undefined || playerId === null ? "" : String(playerId);
+  };
+
+  const openCoachManager = () => {
+    if (!canManageCommission) return;
+    const nextSelections: Record<CoachPosition, string> = { coach_1: "", coach_2: "" };
+    COACH_POSITIONS.forEach(({ slot }) => {
+      const currentPlayerId = getCoachPlayerId(slot);
+      const isSelectable = availableCoachPlayers.some((player) => player.value === currentPlayerId);
+      const isAlreadySelected = Object.values(nextSelections).includes(currentPlayerId);
+      if (currentPlayerId && isSelectable && !isAlreadySelected) nextSelections[slot] = currentPlayerId;
+    });
+    setCoachSelections(nextSelections);
+    onCoachManagerOpen();
+  };
+
+  const updateCoachSelection = (position: CoachPosition, playerId: string) => {
+    const otherPosition = position === "coach_1" ? "coach_2" : "coach_1";
+    setCoachSelections((current) => {
+      if (playerId && current[otherPosition] === playerId) return current;
+      return { ...current, [position]: playerId };
+    });
+  };
+
+  const refreshCoachMemberships = async (teamId: EntityId, accessToken: string) => {
+    const { data } = await api.get<TeamMembership[]>(
+      `/api/team_memberships?team_id=${encodeURIComponent(String(teamId))}`,
+      { headers: { Authorization: `Bearer ${accessToken}` } }
+    );
+    if (!Array.isArray(data)) throw new Error("A API retornou um formato inesperado para os vínculos do time.");
+
+    const activeMemberships = data.filter((membership) =>
+      sameId(membership.team_id ?? membership.teamId, teamId) && membership.left_at == null
+    );
+    const playersById = new Map<string, Player | null>();
+    roster.forEach(({ membership, player }) => {
+      const playerId = membership.player_id ?? membership.playerId ?? player?.id;
+      if (playerId !== undefined && playerId !== null) playersById.set(String(playerId), player);
+    });
+    const refreshedRoster = activeMemberships.map((membership) => {
+      const playerId = membership.player_id ?? membership.playerId;
+      return {
+        membership,
+        player: playerId === undefined || playerId === null
+          ? null
+          : playersById.get(String(playerId)) ?? null,
+      };
+    });
+
+    setRoster(refreshedRoster);
+    return refreshedRoster;
+  };
+
+  const saveCoachAssignments = async () => {
+    if (savingCoaches) return;
+    if (!canManageCommission || !team || !token) {
+      toast({ title: "Não foi possível salvar os treinadores", description: "O time ou a sessão não está disponível.", status: "error", duration: 4500, isClosable: true });
+      return;
+    }
+
+    const selectedPlayerIds = COACH_POSITIONS
+      .map(({ slot }) => coachSelections[slot])
+      .filter(Boolean);
+    if (new Set(selectedPlayerIds).size !== selectedPlayerIds.length) {
+      toast({ title: "Seleção duplicada", description: "Escolha jogadores diferentes para cada posição.", status: "warning", duration: 4000, isClosable: true });
+      return;
+    }
+
+    const updates: { slot: CoachPosition; label: string; playerId: EntityId }[] = [];
+    for (const { slot, label } of COACH_POSITIONS) {
+      const selectedId = coachSelections[slot];
+      if (!selectedId || selectedId === getCoachPlayerId(slot)) continue;
+      const selectedPlayer = availableCoachPlayers.find((player) => player.value === selectedId);
+      if (!selectedPlayer) {
+        toast({ title: "Jogador inválido", description: "Selecione um integrante ativo do elenco.", status: "error", duration: 4000, isClosable: true });
+        return;
+      }
+      updates.push({ slot, label, playerId: selectedPlayer.playerId });
+    }
+
+    if (updates.length === 0) {
+      toast({ title: "Nenhuma alteração para salvar", status: "info", duration: 3000, isClosable: true });
+      onCoachManagerClose();
+      return;
+    }
+
+    setSavingCoaches(true);
+    try {
+      const results = await Promise.allSettled(updates.map(({ slot, playerId }) =>
+        api.put(
+          `/api/team/${encodeURIComponent(String(team.id))}/coaches/${slot}`,
+          { player_id: playerId },
+          { headers: { Authorization: `Bearer ${token}` } }
+        )
+      ));
+      const successfulUpdates: typeof updates = [];
+      const failedUpdates: (typeof updates[number] & { error: unknown })[] = [];
+      results.forEach((result, index) => {
+        const update = updates[index];
+        if (!update) return;
+        if (result.status === "fulfilled") successfulUpdates.push(update);
+        else failedUpdates.push({ ...update, error: result.reason });
+      });
+
+      if (successfulUpdates.length === 0) {
+        toast({
+          title: "Não foi possível salvar os treinadores",
+          description: failedUpdates.map(({ label, error }) => `${label}: ${getApiErrorMessage(error)}`).join(" "),
+          status: "error",
+          duration: 6000,
+          isClosable: true,
+        });
+        return;
+      }
+
+      let refreshedRoster: RosterMember[];
+      try {
+        refreshedRoster = await refreshCoachMemberships(team.id, token);
+      } catch (error) {
+        const successfulLabels = successfulUpdates.map(({ label }) => label).join(" e ");
+        const failedDescription = failedUpdates.map(({ label, error: updateError }) => `${label}: ${getApiErrorMessage(updateError)}`).join(" ");
+        toast({
+          title: failedUpdates.length ? "Atualização parcial" : "Treinadores salvos",
+          description: [
+            `${successfulLabels} foi atualizado, mas não foi possível recarregar os vínculos do time.`,
+            failedDescription,
+            getApiErrorMessage(error),
+          ].filter(Boolean).join(" "),
+          status: "warning",
+          duration: 7000,
+          isClosable: true,
+        });
+        onCoachManagerClose();
+        return;
+      }
+
+      setCoachSelections((current) => {
+        const next = { ...current };
+        successfulUpdates.forEach(({ slot }) => {
+          next[slot] = getCoachPlayerId(slot, refreshedRoster);
+        });
+        return next;
+      });
+
+      if (failedUpdates.length > 0) {
+        toast({
+          title: "Atualização parcial",
+          description: [
+            `${successfulUpdates.map(({ label }) => label).join(" e ")} atualizado(s).`,
+            failedUpdates.map(({ label, error }) => `${label}: ${getApiErrorMessage(error)}`).join(" "),
+          ].join(" "),
+          status: "warning",
+          duration: 6500,
+          isClosable: true,
+        });
+        return;
+      }
+
+      toast({ title: "Comissão técnica atualizada", description: "Os treinadores foram salvos com sucesso.", status: "success", duration: 4000, isClosable: true });
+      onCoachManagerClose();
+    } catch (error) {
+      toast({ title: "Não foi possível salvar os treinadores", description: getApiErrorMessage(error), status: "error", duration: 5000, isClosable: true });
+    } finally {
+      setSavingCoaches(false);
+    }
+  };
+
   const changeLineupFormation = (nextFormationId: string) => {
-    if (!isCaptain || nextFormationId === lineupFormationId) return;
+    if (!canManageTeam || nextFormationId === lineupFormationId) return;
     setLineupDraft((current) => remapFormationAssignments(current, lineupFormationId, nextFormationId));
     setLineupFormationId(nextFormationId);
     setSelectedLineupPlayerId(null);
@@ -1065,7 +1340,7 @@ const TimesGamer = () => {
   };
 
   const assignFormationPlayer = (slotId: string, playerId: string) => {
-    if (!isCaptain || !team || !lineupFormationSlots.some((slot) => slot.id === slotId) || !formationPlayersById.has(playerId)) return;
+    if (!canManageTeam || !team || !lineupFormationSlots.some((slot) => slot.id === slotId) || !formationPlayersById.has(playerId)) return;
 
     setLineupDraft((current) => {
       const next = Object.fromEntries(
@@ -1078,7 +1353,7 @@ const TimesGamer = () => {
   };
 
   const removeFormationPlayer = (slotId: string) => {
-    if (!isCaptain) return;
+    if (!canManageTeam) return;
     setLineupDraft((current) => {
       const next = { ...current };
       delete next[slotId];
@@ -1087,7 +1362,7 @@ const TimesGamer = () => {
   };
 
   const saveFormation = () => {
-    if (!isCaptain || !team) return;
+    if (!canManageTeam || !team) return;
 
     const validPlayerIds = new Set(formationPlayers.map((player) => player.id));
     const usedPlayerIds = new Set<string>();
@@ -1138,7 +1413,7 @@ const TimesGamer = () => {
   }, [registrations, team, tournaments]);
 
   useEffect(() => {
-    if (!token || !team || !isCaptain) {
+    if (!token || !team || !canManageTeam) {
       setTeamJoinRequests([]);
       setTeamJoinRequestsError(null);
       setLoadingTeamJoinRequests(false);
@@ -1185,10 +1460,10 @@ const TimesGamer = () => {
     return () => {
       cancelled = true;
     };
-  }, [isCaptain, reloadKey, team, token]);
+  }, [canManageTeam, reloadKey, team, token]);
 
   useEffect(() => {
-    if (!team || !isCaptain || !token) {
+    if (!team || !canManageTeam || !token) {
       setTeamInvitations([]);
       setTeamInvitationsError(null);
       setLoadingTeamInvitations(false);
@@ -1220,10 +1495,10 @@ const TimesGamer = () => {
     return () => {
       cancelled = true;
     };
-  }, [inviteRefreshKey, isCaptain, team, token]);
+  }, [canManageTeam, inviteRefreshKey, team, token]);
 
   useEffect(() => {
-    if (!isInvitePlayersOpen || !team || !isCaptain || !token) return;
+    if (!isInvitePlayersOpen || !team || !canManageTeam || !token) return;
 
     let cancelled = false;
     const loadInviteData = async () => {
@@ -1261,7 +1536,7 @@ const TimesGamer = () => {
     return () => {
       cancelled = true;
     };
-  }, [inviteRefreshKey, isCaptain, isInvitePlayersOpen, team, token]);
+  }, [canManageTeam, inviteRefreshKey, isInvitePlayersOpen, team, token]);
 
   const normalizedSearch = teamSearch.trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR");
   const filteredAvailableTeams = useMemo(() => availableTeams.filter((item) => {
@@ -1353,7 +1628,7 @@ const TimesGamer = () => {
     requestId: string,
     status: Extract<JoinRequestStatus, "ACCEPTED" | "REJECTED">
   ) => {
-    if (!team || !isCaptain || !token || respondingRequestId) return;
+    if (!team || !canManageTeam || !token || respondingRequestId) return;
     setRespondingRequestId(requestId);
     try {
       await api.patch<TeamParticipationRequestResponse>(
@@ -1386,7 +1661,7 @@ const TimesGamer = () => {
   };
 
   const handleSendInvitation = async (player: GamerDirectoryPlayer) => {
-    if (!team || !isCaptain || !token || sendingInvitationPlayerId !== null) return;
+    if (!team || !canManageTeam || !token || sendingInvitationPlayerId !== null) return;
     const currentInvitation = invitationsByPlayerId.get(String(player.id));
     if (currentInvitation?.status === "PENDING" || currentInvitation?.status === "ACCEPTED") return;
 
@@ -1510,7 +1785,7 @@ const TimesGamer = () => {
   };
 
   const openEditTeam = () => {
-    if (!team || !isCaptain) return;
+    if (!team || !canManageTeam) return;
     setTeamModalMode("edit");
     setTeamName(team.name);
     setLogoFile(null);
@@ -1547,7 +1822,7 @@ const TimesGamer = () => {
         await api.post<Team>("/api/team", formData, { headers });
         toast({ title: "Time criado", description: "A equipe foi cadastrada com sua conta como capitão.", status: "success" });
       } else {
-        if (!team || !isCaptain) return;
+        if (!team || !canManageTeam) return;
         const payload = {
           name: teamName.trim(),
           logo: logoFile ? null : team.logo,
@@ -1577,7 +1852,11 @@ const TimesGamer = () => {
   };
 
   const handleDelete = async () => {
-    if (!team || !isCaptain || !pendingDelete || !token) return;
+    if (!team || !pendingDelete || !token) return;
+    if (pendingDelete.kind === "coach" && deleting) return;
+    if (pendingDelete.kind === "team" && !canManageTeam) return;
+    if (pendingDelete.kind === "member" && !canRemoveRosterMember(pendingDelete.member)) return;
+    if (pendingDelete.kind === "coach" && !canManageCommission) return;
     setDeleting(true);
     try {
       if (pendingDelete.kind === "team") {
@@ -1594,7 +1873,7 @@ const TimesGamer = () => {
           : current
         );
         toast({ title: "Time excluído", description: "A equipe foi removida.", status: "success" });
-      } else {
+      } else if (pendingDelete.kind === "member") {
         await api.delete(`/api/team_memberships/${pendingDelete.member.membership.id}`, {
           headers: { Authorization: `Bearer ${token}` },
         });
@@ -1603,6 +1882,31 @@ const TimesGamer = () => {
         ));
         setMemberCount((current) => current === null ? null : Math.max(0, current - 1));
         toast({ title: "Integrante removido", status: "success" });
+      } else {
+        const { slot } = pendingDelete;
+        await api.delete(
+          `/api/team/${encodeURIComponent(String(team.id))}/coaches/${slot}`,
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+        setRoster((current) => current.map((member) =>
+          member.membership.role === slot
+            ? { ...member, membership: { ...member.membership, role: null } }
+            : member
+        ));
+        setPendingDelete(null);
+        try {
+          await refreshCoachMemberships(team.id, token);
+        } catch (error) {
+          toast({
+            title: "Função de treinador removida com sucesso.",
+            description: `A remoção foi concluída, mas não foi possível sincronizar os vínculos: ${getApiErrorMessage(error)}`,
+            status: "warning",
+            duration: 6500,
+            isClosable: true,
+          });
+          return;
+        }
+        toast({ title: "Função de treinador removida com sucesso.", status: "success", duration: 4500, isClosable: true });
       }
       setPendingDelete(null);
     } catch (error) {
@@ -1862,14 +2166,14 @@ const TimesGamer = () => {
       ) : sentRequestsLoaded && !sentRequestsError && !loadingTeamInvitations && !teamInvitationsError && teamInvitations.length === 0 ? (
         <EmptyMessage message="Você ainda não enviou solicitações de entrada." />
       ) : null}
-      {isCaptain && sentTeamInvitationsContent}
+      {canManageTeam && sentTeamInvitationsContent}
     </Stack>
   );
 
   const myTeamRequestsContent = !team ? (
     <EmptyMessage message="Entre em um time para acompanhar as solicitações da equipe." />
-  ) : !isCaptain ? (
-    <EmptyMessage message="As solicitações do time ficam disponíveis apenas para o capitão." />
+  ) : !canManageTeam ? (
+    <EmptyMessage message="As solicitações do time ficam disponíveis para o capitão e os treinadores." />
   ) : (
     <Stack spacing={3}>
       <Button
@@ -1935,7 +2239,7 @@ const TimesGamer = () => {
           {[
             { label: "Recebidos", count: receivedInvitations.length },
             { label: "Enviados", count: outgoingRequests.length + teamInvitations.length },
-            { label: "Meu Time", count: isCaptain ? teamJoinRequests.length : null },
+            { label: "Meu Time", count: canManageTeam ? teamJoinRequests.length : null },
           ].map((tab) => (
             <Tab
               key={tab.label}
@@ -2075,7 +2379,13 @@ const TimesGamer = () => {
                   <Box minW={0}>
                     <HStack mb={2} spacing={2} flexWrap="wrap">
                       <Badge color="#F5D75E" bg="rgba(234,197,62,0.1)" border="1px solid rgba(234,197,62,0.22)" borderRadius="full" px={2.5} py={1}>
-                        {isCaptain ? "Capitão" : "Integrante"}
+                        {isCaptain
+                          ? "Capitão"
+                          : membershipRole === "coach_1"
+                            ? "Treinador 1"
+                            : membershipRole === "coach_2"
+                              ? "Treinador 2"
+                              : "Integrante"}
                       </Badge>
                       {typeof team.active === "boolean" && (
                         <Badge color={team.active ? "#91E0B5" : "#AAB8C5"} bg={team.active ? "rgba(68,193,133,0.1)" : "rgba(148,163,179,0.1)"} borderRadius="full" px={2.5} py={1}>
@@ -2109,14 +2419,16 @@ const TimesGamer = () => {
                 </SimpleGrid>
               </Grid>
 
-              {isCaptain && (
+              {canManageTeam && (
                 <Flex mt={5} pt={4} borderTop="1px solid rgba(148,163,179,0.15)" gap={3} flexWrap="wrap">
                   <Button size="sm" leftIcon={<FiEdit2 />} variant="outline" color="#EAC53E" borderColor="rgba(234,197,62,0.35)" onClick={openEditTeam} _hover={{ bg: "rgba(234,197,62,0.08)" }}>
                     Editar time
                   </Button>
-                  <Button size="sm" leftIcon={<FiTrash2 />} variant="ghost" color="#FCA5A5" onClick={() => setPendingDelete({ kind: "team" })} _hover={{ bg: "rgba(248,113,113,0.1)" }}>
-                    Excluir time
-                  </Button>
+                  {isCaptain && (
+                    <Button size="sm" leftIcon={<FiTrash2 />} variant="ghost" color="#FCA5A5" onClick={() => setPendingDelete({ kind: "team" })} _hover={{ bg: "rgba(248,113,113,0.1)" }}>
+                      Excluir time
+                    </Button>
+                  )}
                 </Flex>
               )}
             </Box>
@@ -2130,7 +2442,7 @@ const TimesGamer = () => {
                     description="Formação atual do elenco no campo."
                   />
                 </Box>
-                {isCaptain && (
+                {canManageTeam && (
                   <Button
                     flexShrink={0}
                     w={{ base: "full", sm: "auto" }}
@@ -2158,14 +2470,22 @@ const TimesGamer = () => {
                 </>
               ) : (
                 <EmptyMessage
-                  message={isCaptain
+                  message={canManageTeam
                     ? "A escalação ainda não foi definida. Use o gerenciamento para posicionar os jogadores no campo."
                     : "O capitão ainda não definiu a escalação deste time."}
                 />
               )}
             </Box>
 
-            <SimpleGrid columns={{ base: 1, xl: 2 }} spacing={5} alignItems="start">
+            <SimpleGrid
+              templateColumns={{
+                base: "minmax(0, 1fr)",
+                md: "repeat(2, minmax(0, 1fr))",
+                xl: "minmax(0, 28fr) minmax(0, 40fr) minmax(0, 32fr)",
+              }}
+              spacing={5}
+              alignItems="start"
+            >
               <Box {...panelStyles}>
                 <PanelHeading icon={FiUsers} title="Elenco" description="Jogadores vinculados à equipe." />
                 {rosterError && (
@@ -2182,7 +2502,14 @@ const TimesGamer = () => {
                       const player = member.player;
                       const memberGamerId = player?.id ?? member.membership.player_id ?? member.membership.playerId;
                       const isMemberCaptain = sameId(memberGamerId, team.captain_id);
-                      const memberFunction = isMemberCaptain ? "Capitão" : "Integrante";
+                      const memberRole = member.membership.role?.trim().toLowerCase();
+                      const memberFunction = isMemberCaptain
+                        ? "Capitão"
+                        : memberRole === "coach_1"
+                          ? "Treinador 1"
+                          : memberRole === "coach_2"
+                            ? "Treinador 2"
+                            : "Integrante";
                       const memberFormationSlot = selectedFormationSlots.find((slot) => formation[slot.id] === String(memberGamerId));
                       const memberName = player?.nickname || (isMemberCaptain ? captainName : null)
                         || "Cadastro de jogador indisponível";
@@ -2209,7 +2536,7 @@ const TimesGamer = () => {
                               <Text color="white" fontSize="sm" fontWeight="700" noOfLines={1}>
                                 {memberName}
                               </Text>
-                              <Badge color={memberFunction === "Capitão" ? "#F5D75E" : "#AAB8C5"} bg="rgba(255,255,255,0.06)" borderRadius="full" px={2}>
+                              <Badge color={memberFunction !== "Integrante" ? "#F5D75E" : "#AAB8C5"} bg="rgba(255,255,255,0.06)" borderRadius="full" px={2}>
                                 {memberFunction}
                               </Badge>
                             </Flex>
@@ -2220,7 +2547,7 @@ const TimesGamer = () => {
                               {player?.role ? ` · ${player.role}` : ""}
                             </Text>
                           </Box>
-                          {isCaptain && (
+                          {canRemoveRosterMember(member) && (
                             <IconButton
                               aria-label={`Remover ${player?.nickname || "integrante"} do time`}
                               icon={<FiTrash2 />}
@@ -2238,6 +2565,114 @@ const TimesGamer = () => {
                 ) : (
                   <EmptyMessage message="Ainda não há integrantes ativos vinculados ao time." />
                 )}
+              </Box>
+
+              <Box {...panelStyles}>
+                <Stack spacing={3} mb={4}>
+                  <Flex align="flex-start" gap={3} minW={0}>
+                    <Flex
+                      flexShrink={0}
+                      boxSize="2.5rem"
+                      align="center"
+                      justify="center"
+                      color="#EAC53E"
+                      bg="rgba(234, 197, 62, 0.1)"
+                      border="1px solid rgba(234, 197, 62, 0.2)"
+                      borderRadius="xl"
+                    >
+                      <Icon as={FiUsers} boxSize="1.1rem" />
+                    </Flex>
+                    <Box minW={0}>
+                      <Heading color="white" fontSize="lg" lineHeight="1.25" noOfLines={1}>
+                        Comissão técnica
+                      </Heading>
+                      <Text mt={1} color="#91A0AE" fontSize="sm" lineHeight="1.5" noOfLines={1}>
+                        Treinadores escolhidos pelo capitão.
+                      </Text>
+                    </Box>
+                  </Flex>
+                  {canManageCommission && (
+                    <Button
+                      w="full"
+                      minH="2.5rem"
+                      size="sm"
+                      leftIcon={<FiUserPlus />}
+                      color="#07111D"
+                      bg="#EAC53E"
+                      onClick={openCoachManager}
+                      _hover={{ bg: "#F5D75E", transform: "translateY(-1px)" }}
+                    >
+                      Gerenciar treinadores
+                    </Button>
+                  )}
+                </Stack>
+
+                <Stack spacing={2}>
+                  {COACH_POSITIONS.map(({ slot, label }) => {
+                    const coach = roster.find((member) => member.membership.role === slot);
+                    const player = coach?.player;
+
+                    return (
+                      <Box
+                        key={slot}
+                        minW={0}
+                        p={2.5}
+                        bg="#07111D"
+                        border="1px solid rgba(148, 163, 179, 0.15)"
+                        borderRadius="10px"
+                      >
+                        <Text mb={2} color="#91A0AE" fontSize="xs" fontWeight="700">
+                          {label}
+                        </Text>
+                        {coach ? (
+                          <Flex align="center" gap={2.5} minW={0}>
+                            <Avatar
+                              size="sm"
+                              name={player?.nickname || "Jogador indisponível"}
+                              src={player?.avatar || undefined}
+                              bg="rgba(234,197,62,0.12)"
+                              color="#EAC53E"
+                            />
+                            <Text flex="1" minW={0} color="white" fontSize="sm" fontWeight="700" noOfLines={1}>
+                              {player?.nickname || "Jogador indisponível"}
+                            </Text>
+                            <Badge
+                              flexShrink={0}
+                              ml="auto"
+                              color="#F5D75E"
+                              bg="rgba(234,197,62,0.06)"
+                              border="1px solid rgba(234,197,62,0.32)"
+                              borderRadius="full"
+                              px={2.5}
+                              py={1}
+                            >
+                              Treinador
+                            </Badge>
+                            {canManageCommission && (
+                              <Tooltip label="Remover função de treinador" hasArrow>
+                                <IconButton
+                                  aria-label={`Remover função de ${label.toLowerCase()}`}
+                                  icon={<FiTrash2 />}
+                                  size="sm"
+                                  variant="ghost"
+                                  color="#FCA5A5"
+                                  bg="transparent"
+                                  isDisabled={deleting}
+                                  onClick={() => setPendingDelete({ kind: "coach", slot })}
+                                  _hover={{ bg: "rgba(248,113,113,0.1)" }}
+                                />
+                              </Tooltip>
+                            )}
+                          </Flex>
+                        ) : (
+                          <Text color="#8291A1" fontSize="sm">
+                            Nenhum treinador definido
+                          </Text>
+                        )}
+                      </Box>
+                    );
+                  })}
+                </Stack>
               </Box>
 
               <Box {...panelStyles}>
@@ -2395,7 +2830,7 @@ const TimesGamer = () => {
         </ModalContent>
       </Modal>
 
-      <Modal isOpen={isInvitePlayersOpen} onClose={onInvitePlayersClose} isCentered scrollBehavior="inside">
+      <Modal isOpen={isInvitePlayersOpen && canManageTeam} onClose={onInvitePlayersClose} isCentered scrollBehavior="inside">
         <ModalOverlay bg="rgba(2, 8, 15, 0.82)" backdropFilter="blur(7px)" />
         <ModalContent
           p={0}
@@ -2583,7 +3018,7 @@ const TimesGamer = () => {
                           border="1px solid"
                           borderColor={invitationIsFinal ? "rgba(148,163,179,0.18)" : "#EAC53E"}
                           isLoading={sameId(sendingInvitationPlayerId, player.id)}
-                          isDisabled={!isCaptain || invitationIsFinal || sendingInvitationPlayerId !== null}
+                          isDisabled={!canManageTeam || invitationIsFinal || sendingInvitationPlayerId !== null}
                           onClick={() => void handleSendInvitation(player)}
                           _hover={invitationIsFinal ? undefined : { bg: "#F5D75E", borderColor: "#F5D75E" }}
                         >
@@ -2605,7 +3040,7 @@ const TimesGamer = () => {
       </Modal>
 
       <Modal
-        isOpen={isLineupManagerOpen && isCaptain}
+        isOpen={isLineupManagerOpen && canManageTeam}
         onClose={closeLineupManager}
         isCentered
         size="6xl"
@@ -2793,7 +3228,86 @@ const TimesGamer = () => {
         </ModalContent>
       </Modal>
 
-      <Modal isOpen={isTeamModalOpen} onClose={onTeamModalClose} isCentered size="md">
+      <Modal isOpen={isCoachManagerOpen && canManageCommission} onClose={onCoachManagerClose} isCentered>
+        <ModalOverlay bg="rgba(2, 8, 15, 0.82)" backdropFilter="blur(7px)" />
+        <ModalContent
+          p={0}
+          sx={{ padding: "0 !important" }}
+          mx={4}
+          maxW="460px"
+          overflow="hidden"
+          bg="#0B1D2D"
+          color="white"
+          border="1px solid rgba(234,197,62,0.22)"
+          borderRadius="2xl"
+          boxShadow="0 24px 80px rgba(0,0,0,0.48)"
+        >
+          <Box px={{ base: 4, sm: 5 }} py={4} borderBottom="1px solid rgba(148,163,179,0.14)">
+            <ModalHeader p={0} pr={10} color="white" fontSize="lg" lineHeight="1.25">
+              Gerenciar treinadores
+            </ModalHeader>
+            <Text mt={1} color="#91A0AE" fontSize="sm">
+              Selecione os integrantes da comissão técnica.
+            </Text>
+          </Box>
+          <ModalCloseButton top={3} right={3} color="#AAB8C5" borderRadius="lg" _hover={{ bg: "rgba(255,255,255,0.07)", color: "white" }} />
+
+          <ModalBody p={{ base: 4, sm: 5 }}>
+            <Stack spacing={4}>
+              {COACH_POSITIONS.map(({ slot, label }) => {
+                const otherSlot = slot === "coach_1" ? "coach_2" : "coach_1";
+
+                return (
+                  <FormControl key={slot}>
+                    <FormLabel mb={2} color="#C4CFD8" fontSize="sm" fontWeight="600">
+                      {label}
+                    </FormLabel>
+                    <Select
+                      value={coachSelections[slot]}
+                      onChange={(event) => updateCoachSelection(slot, event.target.value)}
+                      minH="2.75rem"
+                      color="white"
+                      bg="#0C1B2B"
+                      borderColor="rgba(148,163,179,0.22)"
+                      borderRadius="lg"
+                      _hover={{ borderColor: "rgba(234,197,62,0.42)" }}
+                      _focus={{ borderColor: "#EAC53E", boxShadow: "0 0 0 1px #EAC53E" }}
+                      sx={{ "option": { color: "#07111D" } }}
+                    >
+                      {!coachSelections[slot] && <option value="">Selecione um integrante</option>}
+                      {availableCoachPlayers.map((player) => (
+                        <option key={player.value} value={player.value} disabled={coachSelections[otherSlot] === player.value}>
+                          {player.nickname}
+                        </option>
+                      ))}
+                    </Select>
+                  </FormControl>
+                );
+              })}
+            </Stack>
+          </ModalBody>
+
+          <ModalFooter gap={3} p={{ base: 4, sm: 5 }} borderTop="1px solid rgba(148,163,179,0.14)">
+            <Button flex={{ base: 1, sm: "initial" }} minH="2.75rem" variant="ghost" color="#AAB8C5" isDisabled={savingCoaches} onClick={onCoachManagerClose}>
+              Cancelar
+            </Button>
+            <Button
+              flex={{ base: 1, sm: "initial" }}
+              minH="2.75rem"
+              isLoading={savingCoaches}
+              isDisabled={savingCoaches}
+              color="#07111D"
+              bg="#EAC53E"
+              onClick={() => void saveCoachAssignments()}
+              _hover={{ bg: "#F5D75E" }}
+            >
+              Salvar alterações
+            </Button>
+          </ModalFooter>
+        </ModalContent>
+      </Modal>
+
+      <Modal isOpen={isTeamModalOpen && (teamModalMode === "create" || canManageTeam)} onClose={onTeamModalClose} isCentered size="md">
         <ModalOverlay bg="blackAlpha.700" backdropFilter="blur(6px)" />
         <ModalContent p={0} sx={{ padding: "0 !important" }} mx={4} overflow="hidden" bg="#0B1D2D" color="white" border="1px solid rgba(234,197,62,0.22)" borderRadius="2xl">
           <ModalHeader borderBottom="1px solid rgba(148,163,179,0.14)">
@@ -2858,7 +3372,15 @@ const TimesGamer = () => {
       </Modal>
 
       <AlertDialog
-        isOpen={Boolean(pendingDelete)}
+        isOpen={Boolean(
+          pendingDelete && (
+            pendingDelete.kind === "team"
+              ? canManageTeam
+              : pendingDelete.kind === "member"
+                ? canRemoveRosterMember(pendingDelete.member)
+                : canManageCommission
+          )
+        )}
         leastDestructiveRef={cancelRef}
         onClose={() => setPendingDelete(null)}
         isCentered
@@ -2866,19 +3388,29 @@ const TimesGamer = () => {
         <AlertDialogOverlay bg="blackAlpha.700" backdropFilter="blur(4px)">
           <AlertDialogContent mx={4} bg="#0B1D2D" color="white" border="1px solid rgba(148,163,179,0.2)" borderRadius="2xl">
             <AlertDialogHeader fontSize="lg" fontWeight="bold">
-              {pendingDelete?.kind === "team" ? "Excluir time definitivamente?" : "Remover integrante?"}
+              {pendingDelete?.kind === "team"
+                ? "Excluir time definitivamente?"
+                : pendingDelete?.kind === "coach"
+                  ? "Remover treinador"
+                  : "Remover integrante?"}
             </AlertDialogHeader>
             <AlertDialogBody color="#AAB8C5">
               {pendingDelete?.kind === "team"
                 ? "A exclusão será feita pelo endpoint existente e não poderá ser desfeita."
-                : `O vínculo de ${pendingDelete?.kind === "member" ? pendingDelete.member.player?.nickname || "um integrante" : "um integrante"} com este time será removido.`}
+                : pendingDelete?.kind === "coach"
+                  ? "Deseja retirar a função de treinador deste jogador? Ele continuará fazendo parte do elenco."
+                  : `O vínculo de ${pendingDelete?.kind === "member" ? pendingDelete.member.player?.nickname || "um integrante" : "um integrante"} com este time será removido.`}
             </AlertDialogBody>
             <AlertDialogFooter gap={3}>
               <Button ref={cancelRef} variant="ghost" color="#AAB8C5" onClick={() => setPendingDelete(null)}>
                 Cancelar
               </Button>
               <Button isLoading={deleting} color="white" bg="#A83E3E" onClick={handleDelete} _hover={{ bg: "#BF4848" }}>
-                {pendingDelete?.kind === "team" ? "Confirmar exclusão" : "Remover integrante"}
+                {pendingDelete?.kind === "team"
+                  ? "Confirmar exclusão"
+                  : pendingDelete?.kind === "coach"
+                    ? "Remover"
+                    : "Remover integrante"}
               </Button>
             </AlertDialogFooter>
           </AlertDialogContent>
