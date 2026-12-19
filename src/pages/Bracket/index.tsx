@@ -13,7 +13,7 @@ import {
   Text,
   VStack,
 } from "@chakra-ui/react";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { FiAward, FiClock, FiRadio } from "react-icons/fi";
 import { calculateBracketGeometry, getPhaseNames } from "./bracketLayout";
 
@@ -301,6 +301,7 @@ const MatchCard = ({
   team2: Team;
   isFinal: boolean;
 }) => {
+  const navigate = useNavigate();
   const winnerId = getMatchWinnerId(match);
   const team1Won = winnerId != null && winnerId === getId(match.team1_id);
   const team2Won = winnerId != null && winnerId === getId(match.team2_id);
@@ -322,6 +323,17 @@ const MatchCard = ({
       borderColor={isFinal ? "rgba(228,221,40,0.52)" : colors.border}
       borderRadius="xl"
       color="white"
+      cursor={statusInfo.live ? "pointer" : "default"}
+      role={statusInfo.live ? "link" : undefined}
+      tabIndex={statusInfo.live ? 0 : undefined}
+      aria-label={statusInfo.live ? `Assistir à partida ${team1.name} contra ${team2.name}` : undefined}
+      onClick={statusInfo.live ? () => navigate(`/live/${encodeURIComponent(String(match.id))}`) : undefined}
+      onKeyDown={statusInfo.live ? (event: React.KeyboardEvent<HTMLDivElement>) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          navigate(`/live/${encodeURIComponent(String(match.id))}`);
+        }
+      } : undefined}
       boxShadow={isFinal ? "0 10px 30px rgba(228,221,40,0.08)" : "0 8px 26px rgba(0,0,0,0.2)"}
       transition="transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease"
       _hover={{

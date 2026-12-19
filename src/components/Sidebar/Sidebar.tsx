@@ -24,10 +24,12 @@ import {
   FaGamepad,
   FaTrophy,
 } from "react-icons/fa";
+import { FiRadio } from "react-icons/fi";
 import Logo from "../../assets/LogoRealDeal.png";
 import AvatarLogin from "../../components/Header/AvatarLogin";
 import { MdPerson } from "react-icons/md";
 import { useLocation } from "react-router-dom";
+import { useAuth } from "../../Context/AuthContext";
 
 export interface SidebarNavItem {
   icon: ElementType;
@@ -48,10 +50,16 @@ const defaultNavItems: SidebarNavItem[] = [
   { icon: FaTrophy, label: "Campeonatos", href: "/torneio" },
 ];
 
-const Sidebar = ({ children, navItems = defaultNavItems }: SidebarProps) => {
+const Sidebar = ({ children, navItems }: SidebarProps) => {
   const { isOpen, onOpen, onClose } = useDisclosure();
   const [collapsed, setCollapsed] = useState(false);
   const location = useLocation();
+  const { user } = useAuth();
+  const isGlobalAdmin = user?.role?.trim().toLowerCase() === "admin" &&
+    typeof user.access_scope === "string" && user.access_scope.trim().toUpperCase() === "GLOBAL";
+  const visibleNavItems = navItems ?? (isGlobalAdmin
+    ? [...defaultNavItems, { icon: FiRadio, label: "Live", href: "/admin/live" }]
+    : defaultNavItems);
 
   const toggleCollapse = () => setCollapsed(!collapsed);
 
@@ -86,7 +94,7 @@ const Sidebar = ({ children, navItems = defaultNavItems }: SidebarProps) => {
       </Flex>
 
       <VStack align="start" spacing={2}>
-        {navItems
+        {visibleNavItems
           .filter((item) => item.href)
           .map((item) => {
             const isActive = location.pathname === item.href || location.pathname.startsWith(`${item.href}/`);
