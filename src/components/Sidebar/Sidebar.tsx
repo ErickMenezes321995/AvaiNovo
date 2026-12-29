@@ -24,7 +24,7 @@ import {
   FaGamepad,
   FaTrophy,
 } from "react-icons/fa";
-import { FiRadio } from "react-icons/fi";
+import { FiGrid, FiRadio } from "react-icons/fi";
 import Logo from "../../assets/LogoRealDeal.png";
 import AvatarLogin from "../../components/Header/AvatarLogin";
 import { MdPerson } from "react-icons/md";
@@ -58,7 +58,7 @@ const Sidebar = ({ children, navItems }: SidebarProps) => {
   const isGlobalAdmin = user?.role?.trim().toLowerCase() === "admin" &&
     typeof user.access_scope === "string" && user.access_scope.trim().toUpperCase() === "GLOBAL";
   const visibleNavItems = navItems ?? (isGlobalAdmin
-    ? [...defaultNavItems, { icon: FiRadio, label: "Live", href: "/admin/live" }]
+    ? [{ icon: FiGrid, label: "Dashboard", href: "/dashboard" }, ...defaultNavItems, { icon: FiRadio, label: "Live", href: "/admin/live" }]
     : defaultNavItems);
 
   const toggleCollapse = () => setCollapsed(!collapsed);
