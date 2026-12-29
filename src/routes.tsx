@@ -42,6 +42,7 @@ import LiveAdmin from "./pages/global-admin/live-matches/LiveAdmin";
 import GerenciarLiveAdmin from "./pages/global-admin/live-matches/GerenciarLiveAdmin";
 import PublicLive from "./pages/public-live/PublicLive";
 import RequireGlobalAdmin from "./pages/global-admin/RequireGlobalAdmin";
+import GlobalAdminDashboard from "./pages/global-admin/dashboard/GlobalAdminDashboard";
 import ClassificacaoMock from "./pages/Classificacao";
 // import Perfilproplayer from "./pages/PerfilProPlayer/index";
 import ForumMockApp from "./pages/forum/index";
@@ -184,6 +185,16 @@ export const AppRoutes = () => {
       <Route path="jogadores" element={<RequireRole allowedRoles={["admin", "player"]}><GamerList /></RequireRole>}/>
       <Route path="times"element={<PrivateRoute><RequireRole allowedRoles={["admin", "player"]}><ListTimes /></RequireRole></PrivateRoute>}/>
       <Route path="perfil"element={<PrivateRoute><RequireRole allowedRoles={["admin", "player"]}><Profiles /></RequireRole></PrivateRoute>}/>
+      <Route
+        path="dashboard"
+        element={
+          <PrivateRoute>
+            <RequireGlobalAdmin>
+              <GlobalAdminDashboard />
+            </RequireGlobalAdmin>
+          </PrivateRoute>
+        }
+      />
       <Route
         path="admin/live"
         element={
